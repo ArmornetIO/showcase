@@ -22,7 +22,7 @@
 		<NodeDrawer
 			open={trigger.drawerOpen}
 			position={e('__drawerPosition', 'bottom')}
-			type={e('__drawerType', 'control-plane') as MeshNodeType}
+			type={e('__drawerType', 'server') as MeshNodeType}
 			icon={s('__drawerIcon', 'CP')}
 			title={s('__drawerTitle', 'Node Details')}
 			nodeId={s('__drawerNodeId', 'ctrl.plane.01')}

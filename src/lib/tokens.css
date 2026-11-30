@@ -781,6 +781,14 @@
 	--radius-surface: 10px; /* the outer card / panel / drawer */
 }
 
+/* ── Stacking (STY-26/27) ─────────────────────────────────────────────────
+   The first tier of the ordered scale styling.md asks for. Sticky chrome sits
+   above page content and below every overlay (scrim, dialog, popover, menu,
+   tooltip, toast), whose tiers join here, above it, as they move off numbers. */
+:root {
+	--z-sticky-chrome: 40;
+}
+
 [data-radius='sharp'] {
 	/* Not zero at the surface tier — a hairline keeps a card reading as a card
 	   against the page rather than as a region of it. */
@@ -1749,3 +1757,26 @@ body {
 .halo-blue    { --halo-rgb: 56, 189, 248; }
 .halo-amber   { --halo-rgb: 252, 211, 77; }
 .halo-red     { --halo-rgb: 252, 165, 165; }
+
+/* ── agent point ─────────────────────────────────────────────────────────
+   The element an org's agent pointed at. app-ui sets data-agent-point for a
+   beat (runMoves.ts); it is drawn here because any component can be the
+   target, and the ring matches the one on the chat line that asked for it. */
+[data-agent-point] {
+	outline: 2px solid var(--palette-amber);
+	outline-offset: 3px;
+	animation: agent-point 1.2s ease-out 2;
+}
+@keyframes agent-point {
+	from {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--palette-amber) 45%, transparent);
+	}
+	to {
+		box-shadow: 0 0 0 12px transparent;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-agent-point] {
+		animation: none;
+	}
+}

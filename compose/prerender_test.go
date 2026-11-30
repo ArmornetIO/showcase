@@ -2,6 +2,7 @@ package compose_test
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -118,5 +119,31 @@ func TestIndexRemainsTheShellWithoutA200(t *testing.T) {
 		if status != http.StatusOK || !strings.Contains(body, "id=spa") {
 			t.Errorf("%s = %d %q, want the index shell", path, status, body)
 		}
+	}
+}
+
+// The sitemap's source: every baked page by its URL, the client shell left out,
+// and the prefix filter matching whole segments.
+func TestPrerenderedListsBakedPages(t *testing.T) {
+	a := compose.App{Name: "site", Path: "/", Files: fstest.MapFS{
+		"index.html":         file(""),
+		"200.html":           file(""),
+		"privacy.html":       file(""),
+		"docs/how-to/x.html": file(""),
+		"docs/index.html":    file(""),
+		"docsindex.html":     file(""),
+		"docs/og.png":        file(""),
+	}}
+	sorted := func(s []string) string { slices.Sort(s); return strings.Join(s, " ") }
+	got := sorted(compose.Prerendered(a))
+	if want := "/ /docs /docs/how-to/x /docsindex /privacy"; got != want {
+		t.Errorf("Prerendered = %q, want %q", got, want)
+	}
+	if got := sorted(compose.Prerendered(a, "/docs")); got != "/docs /docs/how-to/x" {
+		t.Errorf("under /docs = %q", got)
+	}
+	a.Path = "/showcase"
+	if got := compose.Prerendered(a, "/showcase/privacy"); len(got) != 1 || got[0] != "/showcase/privacy" {
+		t.Errorf("mounted = %q", got)
 	}
 }

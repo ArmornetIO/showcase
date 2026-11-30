@@ -667,7 +667,7 @@
 			<p class="m-0 max-w-[70ch] text-[0.88rem] leading-relaxed">
 				Card faces, character sheets and building notes were written before some of the engine
 				was, and a good many sentences promise things the code never learned to do. Every entry
-				below was checked against <code class="text-[0.8rem]">internal/breach</code> — the Go
+				below was checked against <code class="text-[0.8rem]">engine/breach</code> — the Go
 				engine an online table actually resolves against. They are collected here so nobody plans
 				a turn around one.
 			</p>

@@ -1,5 +1,5 @@
 // ── Bridge scene — "the model is already on your machine" ──────────────────
-// The replay for the agent-bridge post (docs/blog/agent-bridge.md, spec 044).
+// The replay for the agent-bridge post (docs/blog/agent-bridge.md).
 //
 // It has to carry one idea: the agent does NOT reach out to a model service. It
 // asks something already running beside it, and the question never leaves the
@@ -63,7 +63,7 @@ export const BRIDGE_SCENE: Scene = {
 			place: { mode: 'pinned', x: 520, y: 560 },
 			tags: ['device'],
 			node: {
-				type: 'agentic',
+				type: 'agent',
 				state: 'dormant',
 				label: 'agent',
 				r: 40,
@@ -71,10 +71,8 @@ export const BRIDGE_SCENE: Scene = {
 				opacity: 1,
 			},
 		},
-		// The responder — your coding assistant. `daemon` rather than `agentic`
-		// because it is NOT an agent: it holds no seat on the mesh and has no
-		// identity in the console. It is a model source, and the silhouette
-		// should not claim otherwise.
+		// The responder — your coding assistant. External, because it is NOT an
+		// agent: it holds no seat on the mesh and has no identity in the console.
 		{
 			id: 'responder',
 			name: 'armornet agent bridge',
@@ -82,7 +80,7 @@ export const BRIDGE_SCENE: Scene = {
 			place: { mode: 'pinned', x: 850, y: 560 },
 			tags: ['device'],
 			node: {
-				type: 'daemon',
+				type: 'external',
 				state: 'dormant',
 				label: 'your assistant',
 				r: 34,

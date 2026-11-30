@@ -2076,6 +2076,13 @@
         "default": "[]"
       },
       {
+        "name": "actions",
+        "type": "ClusterAction[]",
+        "optional": true,
+        "description": "Host buttons in the floating cluster, for a tool that opens beside the\n page rather than inside the console.",
+        "default": "[]"
+      },
+      {
         "name": "flagsHref",
         "type": "string",
         "optional": true,
@@ -2107,6 +2114,20 @@
   "DevCogCluster": {
     "component": "DevCogCluster",
     "props": [
+      {
+        "name": "actions",
+        "type": "ClusterAction[]",
+        "optional": true,
+        "description": "Host buttons, drawn above inspect so the built-ins never move.",
+        "default": "[]"
+      },
+      {
+        "name": "tour",
+        "type": "{ name: string; onplay: () => void } | null",
+        "optional": true,
+        "description": "A tour has a step on this page: a chip says so and starts it here.",
+        "default": "null"
+      },
       {
         "name": "inspecting",
         "type": "boolean",
@@ -2228,6 +2249,22 @@
       {
         "name": "onselect",
         "type": "(id: string) => void",
+        "optional": false
+      }
+    ],
+    "interfaces": []
+  },
+  "ToursGroup": {
+    "component": "ToursGroup",
+    "props": [
+      {
+        "name": "tours",
+        "type": "ToursController",
+        "optional": false
+      },
+      {
+        "name": "nits",
+        "type": "NitsController",
         "optional": false
       }
     ],
@@ -2545,6 +2582,47 @@
         "optional": false,
         "description": "Display name shown above the bubble. Defaults to the role's generic label.",
         "default": "'CLAUDE'"
+      }
+    ],
+    "interfaces": []
+  },
+  "ChatParts": {
+    "component": "ChatParts",
+    "props": [
+      {
+        "name": "parts",
+        "type": "ChatPart[]",
+        "optional": false
+      },
+      {
+        "name": "markdown",
+        "type": "(body: string) => string | undefined",
+        "optional": true,
+        "description": "Renders a text part's markdown to safe HTML. Injected, not imported: the\nrenderer is the host's (app-ui passes docengine, the one publishing uses),\nso the library carries no second markdown dialect. Absent, or returning\nundefined, the text shows as written."
+      },
+      {
+        "name": "onapply",
+        "type": "(id: string) => void",
+        "optional": true,
+        "description": "Apply a proposal part, by its id."
+      },
+      {
+        "name": "ondismiss",
+        "type": "(id: string) => void",
+        "optional": true,
+        "description": "Dismiss a proposal part, by its id."
+      },
+      {
+        "name": "onsavetour",
+        "type": "(id: string, name: string, share: SaveTourShare) => void",
+        "optional": true,
+        "description": "Save a composed tour, by its part id."
+      },
+      {
+        "name": "onpoint",
+        "type": "(hook: string) => void",
+        "optional": true,
+        "description": "Show a move's target on the page again. Absent, targets are plain text."
       }
     ],
     "interfaces": []
@@ -2948,6 +3026,12 @@
         "type": "TimelineVariant",
         "optional": true,
         "default": "'rail'"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names the timeline for the org's agent; else its first event's title."
       }
     ],
     "interfaces": []
@@ -3159,6 +3243,24 @@
         "description": "Extra chips for the header metadata row (mode, version, last seen…)."
       },
       {
+        "name": "header",
+        "type": "Snippet",
+        "optional": true,
+        "description": "Replaces the title block and metadata row (status pill, title, id chip)\n for a page that has more to say about the node than its name. The icon\n and close button stay."
+      },
+      {
+        "name": "summary",
+        "type": "Snippet",
+        "optional": true,
+        "description": "A full-width band between the header and the tabs, for anything that\n needs attention. It draws its own padding, so an empty one takes no room."
+      },
+      {
+        "name": "accent",
+        "type": "string",
+        "optional": true,
+        "description": "The node's own colour (a mode's hue) instead of its type's, so the\n drawer wears the colour of the node that was clicked."
+      },
+      {
         "name": "overview",
         "type": "Snippet",
         "optional": true
@@ -3222,6 +3324,12 @@
         "name": "deploy",
         "type": "Snippet",
         "optional": true
+      },
+      {
+        "name": "links",
+        "type": "Snippet",
+        "optional": true,
+        "description": "What the agent sends to other agents. Optional: the tab shows only when\n a page passes it, so pages that predate links are unchanged."
       }
     ],
     "interfaces": []
@@ -3362,6 +3470,29 @@
         "type": "Snippet",
         "optional": true,
         "description": "Pinned under the body, e.g. a save/cancel rail."
+      }
+    ],
+    "interfaces": []
+  },
+  "AgentMark": {
+    "component": "AgentMark",
+    "props": [
+      {
+        "name": "mode",
+        "type": "string",
+        "optional": false,
+        "description": "The mode's wire value. Unknown modes draw the fallback glyph."
+      },
+      {
+        "name": "line",
+        "type": "LineState",
+        "optional": false
+      },
+      {
+        "name": "size",
+        "type": "number",
+        "optional": true,
+        "default": "32"
       }
     ],
     "interfaces": []
@@ -3551,6 +3682,91 @@
         "type": "string",
         "optional": true,
         "description": "Tailwind height class applied to the container, e.g. \"h-32\"."
+      }
+    ],
+    "interfaces": []
+  },
+  "RecordList": {
+    "component": "RecordList",
+    "props": [
+      {
+        "name": "items",
+        "type": "Item[]",
+        "optional": false
+      },
+      {
+        "name": "key",
+        "type": "(item: Item) => string",
+        "optional": false,
+        "description": "A stable id per item: keys the loop, `selected`, and which details are open."
+      },
+      {
+        "name": "record",
+        "type": "(item: Item) => Record<string, unknown>",
+        "optional": false,
+        "description": "What the org's agent reads of an item: plain values, the same facts the item shows."
+      },
+      {
+        "name": "item",
+        "type": "Snippet<[Item, { selected: boolean; open: boolean }]>",
+        "optional": false,
+        "description": "Draws one item. When items are clickable the whole item is the button, so it\n holds no controls of its own; put those in `detail`."
+      },
+      {
+        "name": "detail",
+        "type": "Snippet<[Item]>",
+        "optional": true,
+        "description": "Records under the item, shown when it is opened. Makes items expandable."
+      },
+      {
+        "name": "layout",
+        "type": "RecordLayout",
+        "optional": true,
+        "default": "'rows'"
+      },
+      {
+        "name": "group",
+        "type": "(item: Item) => string",
+        "optional": true,
+        "description": "Heading an item sits under; consecutive items with the same heading share it."
+      },
+      {
+        "name": "onSelect",
+        "type": "(item: Item) => void",
+        "optional": true,
+        "description": "Clicking an item calls this; without it, an item with `detail` toggles open."
+      },
+      {
+        "name": "selected",
+        "type": "string | null",
+        "optional": true,
+        "description": "Key of the selected item, highlighted.",
+        "default": "null"
+      },
+      {
+        "name": "minCard",
+        "type": "string",
+        "optional": true,
+        "description": "Smallest card width in the grid layout.",
+        "default": "'16rem'"
+      },
+      {
+        "name": "empty",
+        "type": "string",
+        "optional": true,
+        "default": "'Nothing here yet.'"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names the list for the org's agent; else its accessible label, else its first item."
+      },
+      {
+        "name": "itemType",
+        "type": "string",
+        "optional": true,
+        "description": "The schema type of an item (e.g. `Finding`), so the agent sees it redacted by type."
       }
     ],
     "interfaces": []
@@ -4479,6 +4695,12 @@
         "description": "Component-level cell renderer — receives (colKey, row).\nTakes priority over per-column `col.cell` when provided."
       },
       {
+        "name": "header",
+        "type": "Snippet<[TableColumn<Row>]>",
+        "optional": true,
+        "description": "Header cell renderer, for a heading that does something (sort, filter). Defaults to `col.header`."
+      },
+      {
         "name": "footer",
         "type": "Snippet",
         "optional": true
@@ -4518,6 +4740,31 @@
         "type": "CompareRow[]",
         "optional": true,
         "default": "[]"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names the table for the org's agent; else its first column header is used."
+      },
+      {
+        "name": "rowType",
+        "type": "string",
+        "optional": true,
+        "description": "The schema type of a row (e.g. `Risk`), so the agent sees it redacted by type."
+      },
+      {
+        "name": "flush",
+        "type": "boolean",
+        "optional": true,
+        "description": "Drop the table's frame so it meets the edges of the surface it sits in.",
+        "default": "false"
+      },
+      {
+        "name": "gutter",
+        "type": "string",
+        "optional": true,
+        "description": "Inline padding of each row's first and last cell (table variant)."
       }
     ],
     "interfaces": []
@@ -4641,6 +4888,22 @@
         "name": "onchange",
         "type": "(page: number) => void",
         "optional": true
+      },
+      {
+        "name": "sizes",
+        "type": "{ value: string; label: string }[]",
+        "optional": true,
+        "description": "Rows-per-page choices. With `onsize`, a picker sits beside the range so\nthe reader sets how much of the table one page shows. Values are\nstrings so a choice that is not a number (\"fit\") can be one of them."
+      },
+      {
+        "name": "size",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onsize",
+        "type": "(value: string) => void",
+        "optional": true
       }
     ],
     "interfaces": []
@@ -4648,6 +4911,19 @@
   "TableWrap": {
     "component": "TableWrap",
     "props": [
+      {
+        "name": "flush",
+        "type": "boolean",
+        "optional": true,
+        "description": "Drop the frame (border, radius, fill) so the table meets the edges of\n the surface it sits in, as a table inside a panel does.",
+        "default": "false"
+      },
+      {
+        "name": "gutter",
+        "type": "string",
+        "optional": true,
+        "description": "Inline padding of each row's first and last cell, so a flush table's\n text lines up with the surface's own gutter. Defaults to the cell padding."
+      },
       {
         "name": "children",
         "type": "Snippet",
@@ -5674,7 +5950,14 @@
         "name": "dock",
         "type": "Snippet<[CanvasSection]>",
         "optional": true,
-        "description": "Right-margin dock for a section."
+        "description": "A section's dock: what is attached to it."
+      },
+      {
+        "name": "dockSide",
+        "type": "'left' | 'right'",
+        "optional": true,
+        "description": "Which margin the dock sits in. Left puts it beside the structure verbs,\n so everything about a section is in one gutter and the text runs to the\n right edge.",
+        "default": "'right'"
       },
       {
         "name": "pinDock",
@@ -5738,6 +6021,44 @@
     ],
     "interfaces": []
   },
+  "DraftSwap": {
+    "component": "DraftSwap",
+    "props": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false,
+        "description": "The original's path from the app root, as the panel names it."
+      },
+      {
+        "name": "seed",
+        "type": "boolean",
+        "optional": false
+      },
+      {
+        "name": "original",
+        "type": "Component<Record<string, unknown>>",
+        "optional": false
+      },
+      {
+        "name": "draft",
+        "type": "Component<Record<string, unknown>>",
+        "optional": false
+      },
+      {
+        "name": "props",
+        "type": "Record<string, unknown>",
+        "optional": false
+      },
+      {
+        "name": "bound",
+        "type": "Record<string, unknown>",
+        "optional": false,
+        "description": "The bindable props, as accessors, so `bind:` reaches the page."
+      }
+    ],
+    "interfaces": []
+  },
   "Frame": {
     "component": "Frame",
     "props": [
@@ -5775,6 +6096,17 @@
         "name": "value",
         "type": "number | string",
         "optional": false
+      }
+    ],
+    "interfaces": []
+  },
+  "GameDevTools": {
+    "component": "GameDevTools",
+    "props": [
+      {
+        "name": "extra",
+        "type": "{ label: string; content: Snippet }",
+        "optional": true
       }
     ],
     "interfaces": []
@@ -5908,6 +6240,13 @@
         "default": "true"
       },
       {
+        "name": "innerCut",
+        "type": "number",
+        "optional": true,
+        "description": "How wide the filled variant cuts the inner wall, in the mark's 24-unit\nbox. A dark cut through a light shield reads thinner than a light cut\nthrough a dark one, so a light-on-dark filled mark may want it wider to\nlook the same weight.",
+        "default": "0.4"
+      },
+      {
         "name": "glow",
         "type": "boolean",
         "optional": true,
@@ -5963,6 +6302,12 @@
         "optional": true,
         "description": "The hairline inside the shield wall. Drop it below ~32px — it silts up.",
         "default": "true"
+      },
+      {
+        "name": "innerCut",
+        "type": "number",
+        "optional": true,
+        "description": "How wide the filled variant cuts that hairline; see ArmornetCrestMesh."
       },
       {
         "name": "glow",
@@ -6125,6 +6470,13 @@
         "default": "'64px'"
       },
       {
+        "name": "collapseRail",
+        "type": "boolean",
+        "optional": true,
+        "description": "Collapse the icon rail while true, for a panel that needs the width\n(an agent drawer pushing the page). The user's saved choice is left\nalone and returns when this goes false; the toggle hides meanwhile,\nsince the width is not the user's to give back. Default false.",
+        "default": "false"
+      },
+      {
         "name": "rawContent",
         "type": "boolean",
         "optional": true,
@@ -6165,6 +6517,13 @@
         "optional": true,
         "description": "0–1, applied to the backdrop layer as `--backdrop-strength`.",
         "default": "0.85"
+      },
+      {
+        "name": "reserveEnd",
+        "type": "number",
+        "optional": true,
+        "description": "Pixels to give up at the inline end (the right, left to right) for a panel the host docks beside the\npage (fixed-positioned, outside this shell). The content narrows; a\n`LayoutHeader` keeps the full width, so the panel docks under it.\nPadding on `<main>`, not a third grid column: `<main>` stays the\ninline-size container, so the pages' `@3xl:` queries see the width they\nreally have. Default 0.",
+        "default": "0"
       }
     ],
     "interfaces": []
@@ -6422,14 +6781,14 @@
         "type": "number",
         "optional": true,
         "description": "Scale the node NAME relative to everything else in the disc.\n The default sizing assumes a mesh label is a short code (`DEP·ANALYSIS`)\n sitting above a readout that is the point of the node. A layer whose\n labels ARE the content — a roadmap initiative — needs the opposite\n emphasis, and scaling it here keeps the wrap, the chord and the readout\n offsets all consistent with the new size.",
-        "default": "1"
+        "default": "DEFAULT_LABEL_SCALE"
       },
       {
         "name": "typeLabels",
         "type": "boolean",
         "optional": true,
         "description": "Print the node's TYPE above its name (`AGENTIC`, `PROXY`, …).\n That taxonomy is the mesh's own, so a layer borrowing these silhouettes\n to stand for something else — a roadmap initiative, say — would be\n labelling every node with a word that means nothing in its domain.",
-        "default": "true"
+        "default": "false"
       },
       {
         "name": "depthSortedParticles",
@@ -6453,6 +6812,12 @@
         "name": "onLink",
         "type": "(edge: StudioEdge) => void",
         "optional": true
+      },
+      {
+        "name": "onPortPress",
+        "type": "(nodeId: string, portId: string) => void",
+        "optional": true,
+        "description": "A port was pressed to start drawing a link from `nodeId`, so a caller can\n show what that node links to while the operator picks the far end."
       },
       {
         "name": "onFacetSelect",
@@ -6531,6 +6896,11 @@
       {
         "name": "onLink",
         "type": "(edge: StudioEdge) => void",
+        "optional": true
+      },
+      {
+        "name": "onPortPress",
+        "type": "(nodeId: string, portId: string) => void",
         "optional": true
       },
       {
@@ -6692,14 +7062,14 @@
         "type": "number",
         "optional": true,
         "description": "Scale the node NAME relative to everything else — passed through to\n MeshStudio, whose prop this is. A caption that has been moved OUT of the\n disc has the room to be legible and nothing to be legible against unless\n it is allowed to grow.",
-        "default": "1"
+        "default": "DEFAULT_LABEL_SCALE"
       },
       {
         "name": "typeLabels",
         "type": "boolean",
         "optional": true,
         "description": "Print the node's TYPE as an eyebrow above its name (passed through to\n MeshStudio). On a mesh of infrastructure the kind of node is half the\n story; on a mesh whose labels are already real names it is the same word\n stamped on everything. Defaults on, matching MeshStudio.",
-        "default": "true"
+        "default": "false"
       },
       {
         "name": "scene",
@@ -7237,7 +7607,7 @@
         "name": "coreLabel",
         "type": "string",
         "optional": true,
-        "default": "'CONTROL PLANE'"
+        "default": "'SERVER'"
       },
       {
         "name": "coreValue",
@@ -7902,6 +8272,12 @@
         "name": "onchange",
         "type": "(id: string) => void",
         "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names it for the org's agent."
       }
     ],
     "interfaces": []
@@ -8094,6 +8470,26 @@
         "optional": true
       },
       {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names this button for the org's agent; else its text is used."
+      },
+      {
+        "name": "opens",
+        "type": "boolean",
+        "optional": true,
+        "description": "It only opens a drawer, dialog or menu, or follows a link, and saves\n nothing, so an agent may press it. Any other button is only pointed at.",
+        "default": "false"
+      },
+      {
+        "name": "hook",
+        "type": "boolean",
+        "optional": true,
+        "description": "Register the page hook. Off inside Save, which registers its own.",
+        "default": "true"
+      },
+      {
         "name": "children",
         "type": "Snippet",
         "optional": false
@@ -8277,6 +8673,63 @@
     ],
     "interfaces": []
   },
+  "Save": {
+    "component": "Save",
+    "props": [
+      {
+        "name": "guard",
+        "type": "SaveGuard",
+        "optional": true,
+        "default": "'sensitive'"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names this save for the agent and for the org's tightening list."
+      },
+      {
+        "name": "variant",
+        "type": "ButtonVariant",
+        "optional": true,
+        "default": "'primary'"
+      },
+      {
+        "name": "size",
+        "type": "ButtonSize",
+        "optional": true,
+        "default": "'md'"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "optional": true,
+        "default": "false"
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "optional": true,
+        "default": "false"
+      },
+      {
+        "name": "class",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onclick",
+        "type": "(e?: MouseEvent) => void | Promise<void>",
+        "optional": true
+      },
+      {
+        "name": "children",
+        "type": "Snippet",
+        "optional": false
+      }
+    ],
+    "interfaces": []
+  },
   "SegmentGroup": {
     "component": "SegmentGroup",
     "props": [
@@ -8294,6 +8747,12 @@
         "name": "onchange",
         "type": "(v: string) => void",
         "optional": false
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names it for the org's agent."
       },
       {
         "name": "disabled",
@@ -8321,6 +8780,12 @@
         "name": "onchange",
         "type": "(v: string) => void",
         "optional": false
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names it for the org's agent."
       }
     ],
     "interfaces": []
@@ -8623,7 +9088,7 @@
       {
         "name": "readTime",
         "type": "string",
-        "optional": false
+        "optional": true
       },
       {
         "name": "title",
@@ -8638,7 +9103,8 @@
       {
         "name": "author",
         "type": "ArticleCardAuthor",
-        "optional": false
+        "optional": true,
+        "description": "Optional: a generated doc has no byline, and an empty avatar reads as broken."
       },
       {
         "name": "href",
@@ -8656,6 +9122,12 @@
         "type": "CardVariant",
         "optional": true,
         "default": "'cyan'"
+      },
+      {
+        "name": "thumb",
+        "type": "Snippet",
+        "optional": true,
+        "description": "Art for the thumbnail band in place of the numeral (a scene, a figure).\nIt is inert: the whole card is one link, and a control inside the band\nwould be a second target the reader cannot see."
       },
       {
         "name": "class",
@@ -10197,6 +10669,13 @@
         "name": "label",
         "type": "string",
         "optional": false
+      },
+      {
+        "name": "accent",
+        "type": "boolean",
+        "optional": true,
+        "description": "The marketing site's bar: a short teal dash before the words, the words\nin teal, and the rule fading out after. Plain is the console's grey.",
+        "default": "false"
       }
     ],
     "interfaces": []
@@ -10292,6 +10771,36 @@
         "default": "false"
       },
       {
+        "name": "icon",
+        "type": "IconName",
+        "optional": true,
+        "description": "Drawn in a bordered square above the title."
+      },
+      {
+        "name": "count",
+        "type": "number | string",
+        "optional": true,
+        "description": "A number the tile is about (articles in a topic, agents in a group), set large in the display face."
+      },
+      {
+        "name": "countLabel",
+        "type": "string",
+        "optional": true,
+        "description": "The unit under `count`, in small capitals."
+      },
+      {
+        "name": "onclick",
+        "type": "(e: MouseEvent) => void",
+        "optional": true,
+        "description": "Makes the tile a button: for a tile that filters or selects rather than\nnavigates. Ignored when `href` is set, which keeps the tile one target."
+      },
+      {
+        "name": "pressed",
+        "type": "boolean",
+        "optional": true,
+        "description": "The button form's toggle state, for a tile that is one of a set of filters."
+      },
+      {
         "name": "class",
         "type": "string",
         "optional": true
@@ -10335,6 +10844,18 @@
         "name": "children",
         "type": "Snippet",
         "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names it for the org's agent; else its label text is used."
+      },
+      {
+        "name": "saves",
+        "type": "'versioned' | 'sensitive'",
+        "optional": true,
+        "description": "It saves when ticked: an agent's fill follows the Save rule."
       }
     ],
     "interfaces": []
@@ -10415,6 +10936,18 @@
         "optional": true,
         "description": "Order is meaning (a priority list): chips are numbered, draggable,\n and move with Alt+←/→ when focused.",
         "default": "false"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names it for the org's agent."
+      },
+      {
+        "name": "saves",
+        "type": "'versioned' | 'sensitive'",
+        "optional": true,
+        "description": "It saves when it changes: an agent's fill follows the Save rule."
       }
     ],
     "interfaces": []
@@ -10740,6 +11273,18 @@
         "name": "onkeydown",
         "type": "(e: KeyboardEvent & { currentTarget: HTMLInputElement }) => void",
         "optional": true
+      },
+      {
+        "name": "agent",
+        "type": "'off'",
+        "optional": true,
+        "description": "\"off\" keeps the value from the org's agent entirely (secrets,\n type-to-confirm); it can only point at the field."
+      },
+      {
+        "name": "saves",
+        "type": "'versioned' | 'sensitive'",
+        "optional": true,
+        "description": "The field saves when it changes; an agent's fill follows the Save rule."
       }
     ],
     "interfaces": []
@@ -11236,6 +11781,18 @@
         "name": "onchange",
         "type": "(e: Event & { currentTarget: HTMLTextAreaElement }) => void",
         "optional": true
+      },
+      {
+        "name": "agent",
+        "type": "'off'",
+        "optional": true,
+        "description": "\"off\" keeps the value from the org's agent entirely (secrets,\n type-to-confirm); it can only point at the field."
+      },
+      {
+        "name": "saves",
+        "type": "'versioned' | 'sensitive'",
+        "optional": true,
+        "description": "The field saves when it changes; an agent's fill follows the Save rule."
       }
     ],
     "interfaces": []
@@ -11269,6 +11826,18 @@
         "name": "onchange",
         "type": "(checked: boolean) => void",
         "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": "Names it for the org's agent; else its label is used."
+      },
+      {
+        "name": "saves",
+        "type": "'versioned' | 'sensitive'",
+        "optional": true,
+        "description": "It saves when flipped: an agent's fill follows the Save rule."
       }
     ],
     "interfaces": []
@@ -11993,6 +12562,18 @@
         "type": "number",
         "optional": true,
         "default": "0"
+      },
+      {
+        "name": "captions",
+        "type": "boolean",
+        "optional": true,
+        "default": "true"
+      },
+      {
+        "name": "beat",
+        "type": "number",
+        "optional": true,
+        "default": "0"
       }
     ],
     "interfaces": []
@@ -12314,6 +12895,17 @@
         "type": "'icon' | 'hud'",
         "optional": true,
         "default": "'icon'"
+      }
+    ],
+    "interfaces": []
+  },
+  "TourLayer": {
+    "component": "TourLayer",
+    "props": [
+      {
+        "name": "playback",
+        "type": "TourPlayback",
+        "optional": false
       }
     ],
     "interfaces": []

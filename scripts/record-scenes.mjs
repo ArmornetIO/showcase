@@ -5,6 +5,7 @@
 //   npm run record:scenes -- --scene tui-sign-in   # one, any id in the catalogue
 //   node scripts/record-scenes.mjs --fps 10        # skip the build, film build/
 //   … --stills /tmp/frames                         # also one PNG a second, to look at
+//   … --figure axa-broker                          # a hand-built figure (src/routes/figure)
 //
 // Films /scene/record from `build/` (the npm script runs `vite build` first).
 //
@@ -35,7 +36,8 @@ const flag = (n, d) => {
 	const i = args.indexOf(`--${n}`);
 	return i >= 0 && args[i + 1] ? args[i + 1] : d;
 };
-const ids = args.includes('--scene') ? [flag('scene')] : README_SCENES;
+const FIGURE = flag('figure');
+const ids = FIGURE ? [FIGURE] : args.includes('--scene') ? [flag('scene')] : README_SCENES;
 // GIF delays are whole centiseconds, so the step is too: the clock advances by
 // exactly what the viewer will wait, and the GIF plays at the scene's speed.
 const FRAME_MS = Math.round(100 / Number(flag('fps', 12))) * 10;
@@ -131,9 +133,9 @@ async function film(context, id) {
 	const page = await context.newPage();
 	await page.clock.install({ time: 0 });
 	await page.clock.pauseAt(1000);
-	await page.goto(`${ORIGIN}/showcase/scene/record?id=${encodeURIComponent(id)}`);
+	await page.goto(`${ORIGIN}/showcase/${FIGURE ? 'figure' : 'scene'}/record?id=${encodeURIComponent(id)}`);
 	const stage = await page.waitForSelector('[data-scene]', { timeout: 15000 }).catch(() => null);
-	if (!stage) throw new Error(`no scene "${id}" in the catalogue`);
+	if (!stage) throw new Error(`no ${FIGURE ? 'figure' : 'scene'} "${id}"`);
 	await page.evaluate(() => document.fonts.ready);
 	const runMs = Number(await stage.getAttribute('data-run-ms'));
 	// The player fits its camera two animation frames after mount.

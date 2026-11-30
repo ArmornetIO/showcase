@@ -585,7 +585,6 @@
 						<b>{sel.name}</b> · {marks(sel.lock.marks)} marks
 						{#if !fit.canAfford}
 							<span class="short">· you have {marks(fit.balance)}</span>
-							{#if shop}<button class="get" onclick={onshop}>Get marks</button>{/if}
 						{/if}
 					</p>
 				{:else if trying && sel.lock?.kind === 'reward'}
@@ -614,10 +613,20 @@
 			>
 				{#if current >= 0}<Icon name="check" size={11} /> Saved{:else if editingName}Update{:else}Save{/if}
 			</button>
-			{#if trying && sel?.lock?.kind === 'price'}
-				<button class="primary" disabled={fit.pending || !fit.canAfford} onclick={() => fit.buy(sel.key)}>
+			{#if trying && sel?.lock?.kind === 'price' && fit.canAfford}
+				<button class="primary" disabled={fit.pending} onclick={() => fit.buy(sel.key)}>
 					Buy · {marks(sel.lock.marks)}
 				</button>
+			{:else if trying && sel?.lock?.kind === 'price'}
+				<!-- Short of marks, the way forward is buying them, so that is the
+				     main action rather than a disabled Buy beside a small link. -->
+				{#if shop}
+					<button class="primary" onclick={onshop}>
+						<Icon name="plus" size={11} /> Get marks
+					</button>
+				{:else}
+					<button class="primary" disabled>Need {marks(fit.shortfall)} more marks</button>
+				{/if}
 			{:else if trying}
 				<button class="primary" disabled>Not for sale</button>
 			{:else}
@@ -1339,16 +1348,6 @@
 	}
 	.info .short {
 		color: #fb7185;
-	}
-	.info .get {
-		margin-left: 6px;
-		padding: 0;
-		border: 0;
-		border-bottom: 1px solid currentColor;
-		background: none;
-		color: var(--trim);
-		font: inherit;
-		cursor: pointer;
 	}
 	.info .reward {
 		color: #f5b942;

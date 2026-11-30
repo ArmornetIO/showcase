@@ -68,6 +68,8 @@
 		variant?: 'outline' | 'filled';
 		/** The hairline inside the shield wall. Drop it below ~32px — it silts up. */
 		innerWall?: boolean;
+		/** How wide the filled variant cuts that hairline; see ArmornetCrestMesh. */
+		innerCut?: number;
 		/** Blurred underlay. Atmosphere; off for anything that has to reproduce flat. */
 		glow?: boolean;
 		title?: string;
@@ -80,6 +82,7 @@
 		color = 'var(--accent)',
 		variant = 'outline',
 		innerWall = true,
+		innerCut,
 		glow = true,
 		title = 'Armornet',
 		class: cls = '',
@@ -93,6 +96,7 @@
 	{color}
 	{variant}
 	{innerWall}
+	{innerCut}
 	{glow}
 	{title}
 	class={cls}

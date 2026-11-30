@@ -40,7 +40,7 @@ export function boardNodes(match: BreachMatch): StudioNode[] {
 	return [
 		{
 			id: CORE_ID,
-			type: 'control-plane',
+			type: 'server',
 			state: match.chainHeld.length >= 4 ? 'degraded' : 'healthy',
 			label: 'PROTECTED CORE',
 			value: `${held}/${CHAIN.length}`,
@@ -56,7 +56,7 @@ export function boardNodes(match: BreachMatch): StudioNode[] {
 			const hot = match.heat[s.territory] >= 55;
 			return {
 				id: s.id,
-				type: 'agentic',
+				type: 'agent',
 				state: foothold ? 'offline' : hot ? 'degraded' : 'healthy',
 				label: s.name,
 				value: String(match.hardeningOf(s.id)),

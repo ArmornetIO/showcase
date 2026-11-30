@@ -1,5 +1,5 @@
 // The default Insider Threat map's walkable floor, as the office engine reads
-// it (internal/breach/office/nav.go). The engine walks its bots on this, so a
+// it (engine/breach/office/nav.go). The engine walks its bots on this, so a
 // bot goes where a player could and is where every client draws it.
 import { composeMap } from 'showcase';
 import { MAPS } from '../examples/breach/insider/maps.js';

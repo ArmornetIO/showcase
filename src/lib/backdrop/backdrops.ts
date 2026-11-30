@@ -139,6 +139,9 @@ export const BACKDROPS: BackdropMeta[] = [
 
 export const BACKDROP_IDS: BackdropId[] = BACKDROPS.map((b) => b.id);
 
+/** Möbius backdrops are paused everywhere until this flips back. */
+export const MOBIUS_ON = false;
+
 /** True when the id is a Möbius composition rather than a standalone family. */
 export function isMobius(id: BackdropId): id is PresetId {
 	return (PRESET_IDS as string[]).includes(id);

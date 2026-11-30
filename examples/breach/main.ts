@@ -7,7 +7,7 @@ import './app.css';
 import Breach from './Breach.svelte';
 import Rulebook from './Rulebook.svelte';
 import { BreachMatch } from './internal/match.svelte.js';
-import { isRulesPath, playHref } from './api.js';
+import { browserModeOpen, isRulesPath, playHref } from './api.js';
 
 const target = document.getElementById('app')!;
 
@@ -46,7 +46,7 @@ if (!rules) {
 	const AWAY_MS = 2 * 60_000;
 	let lastInput = Date.now();
 	const away = () => document.hidden || Date.now() - lastInput > AWAY_MS;
-	const inGame = () => match.stage !== 'select' || !!match.remote;
+	const inGame = () => match.stage !== 'select' || !!match.remote || browserModeOpen();
 	const reloadIfStale = async () => {
 		if (inGame() || !away()) return;
 		if ((await buildWatch.check()) && !inGame()) location.reload();

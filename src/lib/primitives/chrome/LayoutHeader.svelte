@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { getContext, onMount, type Snippet } from 'svelte';
 	import type { BreadcrumbItem } from '../../navigation/Breadcrumbs.svelte';
 
 	interface LayoutHeaderProps {
@@ -90,6 +90,26 @@
 		gutter
 	}: LayoutHeaderProps = $props();
 
+	// A host can supply every header's whole path (the console mockup derives it
+	// from its sidebar). When it does, that path stands in for both the page's
+	// own crumbs and its eyebrow label; with none, nothing changes.
+	const hostTrail = getContext<(() => BreadcrumbItem[]) | undefined>('layout-header-trail');
+	// The host's trail ends at the section; the page knows what is open in it (a
+	// vendor, a risk). Its crumbs continue the trail past what the trail already
+	// names, and lend their links to names it shares, so "Vendors" leads back.
+	const trail = $derived.by(() => {
+		const host = hostTrail?.() ?? [];
+		if (!host.length) return host;
+		const named = new Set(host.map((c) => c.label));
+		return [
+			...host.map((c) => ({
+				...c,
+				href: c.href ?? crumbs.find((p) => p.label === c.label && p.href)?.href
+			})),
+			...crumbs.filter((p) => !named.has(p.label))
+		];
+	});
+
 	/** Only the vars the caller actually overrode — an empty style otherwise. */
 	const headerVars = $derived(
 		[
@@ -137,51 +157,94 @@
 		     vocabulary — one line that reads "where you came from // where you are".
 		     It is deliberately outside the toggle button: a link inside a button is
 		     both a navigation and a disclosure, and neither wins cleanly. -->
-		{#if crumbs.length > 0}
-			<nav class="crumbs" aria-label="Breadcrumb">
-				{#each crumbs as c, i (c.href ?? c.label)}
-					{#if i > 0}<span class="crumb-sep" aria-hidden="true">/</span>{/if}
-					{#if c.href}
-						<a class="crumb" class:crumb-far={i < crumbs.length - 1} href={c.href}>{c.label}</a>
-					{:else}
-						<span class="crumb" class:crumb-far={i < crumbs.length - 1}>{c.label}</span>
-					{/if}
-				{/each}
-				<span class="crumb-sep" aria-hidden="true">/</span>
-			</nav>
-		{/if}
-		{#if collapsible}
-			<button
-				class="header-toggle"
-				type="button"
-				onclick={() => (expanded = !expanded)}
-				aria-expanded={expanded}
-				aria-label={expanded ? 'Collapse header' : 'Expand header'}
-			>
-				<svg
-					class="chevron"
-					class:rotated={expanded}
-					width="11"
-					height="11"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<polyline points="6 9 12 15 18 9" />
-				</svg>
-				<span class="header-eyebrow">{eyebrow}</span>
+		{#if trail.length}
+			<div class="trail-row">
+				{#if collapsible}
+					<button
+						class="header-toggle"
+						type="button"
+						onclick={() => (expanded = !expanded)}
+						aria-expanded={expanded}
+						aria-label={expanded ? 'Collapse header' : 'Expand header'}
+					>
+						<svg
+							class="chevron"
+							class:rotated={expanded}
+							width="11"
+							height="11"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<polyline points="6 9 12 15 18 9" />
+						</svg>
+					</button>
+				{/if}
+				<nav class="crumbs" aria-label="Breadcrumb">
+					{#each trail as c, i (i)}
+						{#if i > 0}<span class="crumb-sep" aria-hidden="true">/</span>{/if}
+						{#if i === trail.length - 1}
+							<span class="header-eyebrow trail-here" aria-current="page">{c.label}</span>
+						{:else if c.href}
+							<a class="crumb" class:crumb-far={i < trail.length - 2} href={c.href}>{c.label}</a>
+						{:else}
+							<span class="crumb" class:crumb-far={i < trail.length - 2}>{c.label}</span>
+						{/if}
+					{/each}
+				</nav>
 				{#if badge}{@render badge()}{/if}
-			</button>
+			</div>
 		{:else}
-			<!-- Nothing to disclose: the page name is text, not a control. -->
-			<span class="header-static">
-				<span class="header-eyebrow">{eyebrow}</span>
-				{#if badge}{@render badge()}{/if}
-			</span>
+			{#if crumbs.length > 0}
+				<nav class="crumbs" aria-label="Breadcrumb">
+					{#each crumbs as c, i (c.href ?? c.label)}
+						{#if i > 0}<span class="crumb-sep" aria-hidden="true">/</span>{/if}
+						{#if c.href}
+							<a class="crumb" class:crumb-far={i < crumbs.length - 1} href={c.href}>{c.label}</a>
+						{:else}
+							<span class="crumb" class:crumb-far={i < crumbs.length - 1}>{c.label}</span>
+						{/if}
+					{/each}
+					<span class="crumb-sep" aria-hidden="true">/</span>
+				</nav>
+			{/if}
+			{#if collapsible}
+				<button
+					class="header-toggle"
+					type="button"
+					onclick={() => (expanded = !expanded)}
+					aria-expanded={expanded}
+					aria-label={expanded ? 'Collapse header' : 'Expand header'}
+				>
+					<svg
+						class="chevron"
+						class:rotated={expanded}
+						width="11"
+						height="11"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<polyline points="6 9 12 15 18 9" />
+					</svg>
+					<span class="header-eyebrow">{eyebrow}</span>
+					{#if badge}{@render badge()}{/if}
+				</button>
+			{:else}
+				<!-- Nothing to disclose: the page name is text, not a control. -->
+				<span class="header-static">
+					<span class="header-eyebrow">{eyebrow}</span>
+					{#if badge}{@render badge()}{/if}
+				</span>
+			{/if}
 		{/if}
 		{#if eyebrowActions}
 			<div class="eyebrow-right">{@render eyebrowActions()}</div>
@@ -222,7 +285,10 @@
 <style>
 	.layout-header {
 		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-		margin-bottom: 2rem;
+		/* 1rem, not 2: the console's pages fit one screen, and every one of them
+		   was overriding the old 2rem to get there. A page that wants more air
+		   sets --layout-header-gap on the header's container. */
+		margin-bottom: var(--layout-header-gap, 1rem);
 	}
 
 	/* Same measure and centring as the page body. Overridable per page for
@@ -250,9 +316,17 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		/* On a phone the eyebrow and the actions don't fit one line; without wrap
+		   the eyebrow drew over the buttons and the last actions left the screen. */
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
 		min-height: 2.5rem;
 		padding-block: 0.5rem;
+	}
+	.eyebrow-row > .header-toggle,
+	.eyebrow-row > .trail-row {
+		flex-shrink: 0;
+		max-width: 100%;
 	}
 
 	/* A header with no icon/sub/meta collapses to just the title, so this row is
@@ -327,6 +401,16 @@
 		color: var(--fg-dim);
 		opacity: 0.5;
 	}
+	.trail-row {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+	}
+	.trail-here {
+		color: var(--accent);
+		white-space: nowrap;
+	}
 	/* Narrow: keep only the nearest ancestor. A trail that wraps onto two lines
 	   costs more room than the orientation it buys. */
 	@media (max-width: 720px) {
@@ -339,7 +423,10 @@
 	.eyebrow-right {
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: 0.5rem;
+		min-width: 0;
 		margin-left: auto;
 	}
 
@@ -357,6 +444,18 @@
 		cursor: pointer;
 		color: var(--accent);
 		transition: color 0.15s;
+	}
+	/* On the trail row the toggle is the bare 11px chevron. Grow its hit area
+	   up, down and left only, so it never steals taps from the crumb beside it. */
+	@media (pointer: coarse) {
+		.header-toggle {
+			position: relative;
+		}
+		.header-toggle::after {
+			content: '';
+			position: absolute;
+			inset: -14px 0 -14px -14px;
+		}
 	}
 	.header-toggle:hover {
 		color: var(--accent-bright);

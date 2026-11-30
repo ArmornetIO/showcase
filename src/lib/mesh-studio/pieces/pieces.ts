@@ -267,7 +267,7 @@ export function windowFrame(w: number, h: number, cy: number, cols: number, rows
 // into "a lump", however good the shading is.
 
 /** The plain token — a house. Square footprint, pitched roof, nothing else.
- *  The Monopoly piece: the simplest solid that still reads as a building rather
+ *  The board-game house: the simplest solid that still reads as a building rather
  *  than a block, and the baseline every other piece is a variation on. */
 const HOUSE: Piece = [
 	box(-0.46, 0.46, -0.46, 0.46, 0, 0.92),

@@ -3,9 +3,25 @@
 // anyone noticing it had.
 import type { Snippet } from 'svelte';
 import type { NitsController } from '../qa/nits.svelte.js';
+import type { DevGlyph } from '../icons.js';
 
 /** When a control's change takes effect. Rendered as a badge, never a sentence. */
 export type AppliesWhen = 'live' | 'reload' | 'resize';
+
+/**
+ * A host's own button in the floating cluster, stacked above inspect and the
+ * cog. For a host tool that is a surface beside the page rather than a tab in
+ * the console: a group lives inside the panel, and the panel covers the page.
+ */
+export interface ClusterAction {
+	id: string;
+	/** Accessible name and tooltip. */
+	label: string;
+	glyph: DevGlyph;
+	/** Drawn as on while the host's surface is open. */
+	pressed?: boolean;
+	onclick: () => void;
+}
 
 /** One tab of the console. */
 export interface ToolGroup {

@@ -51,6 +51,8 @@
 		label: string;
 		current: boolean;
 		select: () => void;
+		/** Wears a NEW badge on the switch, so it is seen from the other game's screen too. */
+		fresh?: boolean;
 	}
 </script>
 
@@ -71,6 +73,8 @@
 	interface Props {
 		/** The game's name on the bar. */
 		name: string;
+		/** A NEW badge beside the name, while the game is just out. */
+		fresh?: boolean;
 		/** The headline, one sentence a line. */
 		lines: readonly string[];
 		/** The index of a headline line set in Armornet Orange. */
@@ -87,20 +91,34 @@
 		/** Play was pressed and the page is on its way to sign in. */
 		leaving: boolean;
 		onplay: () => void;
+		/** Play's words. A game set up on this screen starts here, rather than
+		 *  entering a lobby. */
+		playLabel?: string;
 		/** The rulebook. Without one, the bar and Learn more leave the link out. */
 		rules?: string;
+		/** The rulebook as an overlay the game opens itself, in place of a page. */
+		onrules?: () => void;
 		howTitle: string;
 		steps: readonly StartStep[];
-		versus: readonly [StartSide, StartSide];
+		/** Two sides, or every player at the table when each plays for themself. */
+		versus: readonly StartSide[];
 		facts: readonly string[];
 		path: StartPath;
 		learn: StartLearn;
 		/** The game's standings. Without them the leaderboard says it is coming. */
 		standings?: () => Promise<Leader[] | null>;
 		/** The side column's two panels (SidePanel). Without them the stage
-		 *  takes the whole frame. */
-		sides?: Snippet;
+		 *  takes the whole frame. Handed the Play card's contents, for a game
+		 *  that stands them in its own column (`playAt`). */
+		sides?: Snippet<[play: Snippet]>;
 		sidesLabel?: string;
+		/** Which side of the stage the column stands. On the right it is a
+		 *  little wider, for one card rather than two panels. */
+		sidesAt?: 'left' | 'right';
+		/** Where Play stands: the middle of the dock, or inside the game's side
+		 *  column, rendered by its `sides` snippet. The dock is then two cards,
+		 *  and how the game plays takes the middle's width. */
+		playAt?: 'dock' | 'sides';
 		/** The game's scene, fitted to `HeroBox`. */
 		hero: Snippet<[HeroBox]>;
 		/** The scene fills the stage, under the bar, rather than starting below it. */
@@ -118,6 +136,7 @@
 
 	let {
 		name,
+		fresh = false,
 		lines,
 		accent,
 		tagline,
@@ -125,7 +144,9 @@
 		account,
 		leaving,
 		onplay,
+		playLabel: playWords = 'Enter game',
 		rules,
+		onrules,
 		howTitle,
 		steps,
 		versus,
@@ -135,6 +156,8 @@
 		standings,
 		sides,
 		sidesLabel,
+		sidesAt = 'left',
+		playAt = 'dock',
 		hero,
 		bleed = false,
 		headline = 'side',
@@ -166,6 +189,8 @@
 	let headW = $state(0);
 	let heroW = $state(0);
 	let heroH = $state(0);
+	/** The bar wraps to a second row when a long name meets four modes. */
+	let barH = $state(40);
 	/** Matches the stylesheet's one-column breakpoint. */
 	const wide = $derived(vw >= 1000);
 	const box = $derived<HeroBox>({ w: heroW, h: heroH, dockH, headW, wide });
@@ -208,37 +233,43 @@
 		return () => clearTimeout(timer);
 	});
 
-	const playLabel = $derived(leaving ? 'Opening sign in…' : 'Enter game');
+	const playLabel = $derived(leaving ? 'Opening sign in…' : playWords);
 
 	// Breach's name and sides are short. A longer name is spaced tighter on a
 	// phone, and longer sides are set to the Play card's width, rather than
-	// either running past its edge.
+	// either running past its edge. Three or four players break evenly over
+	// two lines instead, after a "vs".
 	const longName = $derived(name.length > 10);
-	const vsLen = $derived(versus[0].label.length + versus[1].label.length);
-	const vsFit = $derived(vsLen > 9);
+	const vsLen = $derived(versus.reduce((n, s) => n + s.label.length, 0));
+	const many = $derived(versus.length > 2);
+	const vsFit = $derived(vsLen > 9 && !many);
 </script>
 
 <svelte:window bind:innerWidth={vw} />
 
 <div class="ss" class:halloween={season === 'halloween'}>
-	<div class="frame" class:solo={!sides}>
+	<div class="frame" class:solo={!sides} class:right={sidesAt === 'right'}>
 		<!-- ── The two sides ─────────────────────────────────────────────────── -->
-		{#if sides}
-			<aside class="teams" aria-label={sidesLabel}>
-				{@render sides()}
-			</aside>
+		{#if sidesAt === 'left'}
+			{@render column()}
 		{/if}
 
 		<!-- ── The stage ─────────────────────────────────────────────────────── -->
-		<main class="stage" class:head-top={headline === 'top'}>
-			<nav class="bar" class:long={longName}>
-				<span class="mark"><Icon name="armornet" size={18} /> <b>{name}</b></span>
+		<main class="stage" class:head-top={headline === 'top'} style:--bar-h="{barH}px">
+			<nav class="bar" class:long={longName} bind:clientHeight={barH}>
+				<span class="mark"
+					><Icon name="armornet" size={18} /> <b>{name}</b>{#if fresh}<span class="new"
+							><Icon name="star" size={10} />New</span
+						>{/if}</span
+				>
 				<div class="pills">
 					<button type="button" aria-label="How it plays" onclick={() => (learnOpen = true)}>
 						<Icon name="info" size={14} /> <span class="how-lbl">How it plays</span>
 					</button>
 					{#if rules}
 						<a href={rules}><Icon name="file-text" size={14} /> Rules</a>
+					{:else if onrules}
+						<button type="button" class="rules" onclick={onrules}><Icon name="file-text" size={14} /> Rules</button>
 					{/if}
 					<button type="button" aria-label="Leaderboard" onclick={openBoard}>
 						<Icon name="bar-chart-2" size={14} /> <span class="lbl">Leaderboard</span>
@@ -248,7 +279,9 @@
 				{#if titles && titles.length > 1}
 					<div class="titles" role="group" aria-label="Game mode">
 						{#each titles as t (t.label)}
-							<button type="button" aria-pressed={t.current} onclick={t.select}>{t.label}</button>
+							<button type="button" aria-pressed={t.current} onclick={t.select}
+								>{t.label}{#if t.fresh}<span class="new">New</span>{/if}</button
+							>
 						{/each}
 					</div>
 				{/if}
@@ -275,7 +308,7 @@
 				</p>
 			</div>
 
-			<div class="dock" bind:clientHeight={dockH}>
+			<div class="dock" class:duo={playAt === 'sides'} bind:clientHeight={dockH}>
 				<section class="card how" aria-label={howTitle}>
 					<h2>{howTitle}</h2>
 					<ol>
@@ -296,26 +329,17 @@
 					</ol>
 				</section>
 
-				<section class="card match" class:fit={vsFit} style:--vs-len={vsFit ? vsLen : undefined} aria-label="Start a match">
-					<div class="versus">
-						<span class="side" style:--tone={versus[0].tone}>{versus[0].label}</span>
-						<span class="vs">vs</span>
-						<span class="side" style:--tone={versus[1].tone}>{versus[1].label}</span>
-					</div>
-					<div class="facts">
-						{#each facts as f (f)}<span>{f}</span>{/each}
-					</div>
-					<div class="ctas">
-						<button type="button" class="play" disabled={leaving} onclick={onplay}>
-							<Icon name="play" size={14} />
-							{playLabel}
-						</button>
-						<button type="button" class="more" onclick={() => (learnOpen = true)}>Learn more</button>
-					</div>
-					{#if account === false}
-						<p class="next">Next, sign in with Google or GitHub.</p>
-					{/if}
-				</section>
+				{#if playAt === 'dock'}
+					<section
+						class="card match"
+						class:fit={vsFit}
+						class:many
+						style:--vs-len={vsFit ? vsLen : undefined}
+						aria-label="Start a match"
+					>
+						{@render playParts()}
+					</section>
+				{/if}
 
 				<section class="card path" aria-label={path.title} style:--hot={path.tone}>
 					<h2>{path.title}</h2>
@@ -327,7 +351,49 @@
 				</section>
 			</div>
 		</main>
+
+		{#if sidesAt === 'right'}
+			{@render column()}
+		{/if}
 	</div>
+
+	<!-- In the markup on the side it stands, so the tab order reads as the screen does. -->
+	{#snippet column()}
+		{#if sides}
+			<aside class="teams" aria-label={sidesLabel}>
+				{@render sides(sidePlay)}
+			</aside>
+		{/if}
+	{/snippet}
+
+	<!-- Play as a game's own card holds it: the Play card without its card. -->
+	{#snippet sidePlay()}
+		<div class="play-parts" class:fit={vsFit} class:many style:--vs-len={vsFit ? vsLen : undefined}>
+			{@render playParts()}
+		</div>
+	{/snippet}
+
+	{#snippet playParts()}
+		<div class="versus">
+			{#each versus as side, i (i)}
+				{#if i > 0}<span class="vs">vs</span>{' '}{/if}
+				<span class="side" style:--tone={side.tone}>{side.label}</span>
+			{/each}
+		</div>
+		<div class="facts">
+			{#each facts as f (f)}<span>{f}</span>{/each}
+		</div>
+		<div class="ctas">
+			<button type="button" class="play" disabled={leaving} onclick={onplay}>
+				<Icon name="play" size={14} />
+				{playLabel}
+			</button>
+			<button type="button" class="more" onclick={() => (learnOpen = true)}>Learn more</button>
+		</div>
+		{#if account === false}
+			<p class="next">Next, sign in with Google or GitHub.</p>
+		{/if}
+	{/snippet}
 
 	<Modal open={learnOpen} title={learn.title} size="lg" onclose={() => (learnOpen = false)}>
 		<div class="learn">
@@ -360,6 +426,15 @@
 			<div class="learn-foot">
 				{#if rules}
 					<a href={rules}>Read the full rules <Icon name="arrow-right" size={13} /></a>
+				{:else if onrules}
+					<button
+						type="button"
+						class="rules-link"
+						onclick={() => {
+							learnOpen = false;
+							onrules();
+						}}>Read the full rules <Icon name="arrow-right" size={13} /></button
+					>
 				{/if}
 				<button
 					type="button"
@@ -442,11 +517,14 @@
 	.frame.solo {
 		grid-template-columns: 1fr;
 	}
+	.frame.right {
+		grid-template-columns: 1fr minmax(320px, 380px);
+	}
 
 	/* ── The side column: two panels, one above the other ───────────────── */
 	.teams {
 		display: grid;
-		grid-template-rows: 1fr 1fr;
+		grid-auto-rows: 1fr;
 		gap: 12px;
 		min-height: 0;
 	}
@@ -527,6 +605,11 @@
 		gap: 2px;
 		margin-left: auto;
 		padding: 0 4px;
+		/* Four nowrap titles are ~526px; on a phone the pill scrolls on its own
+		   instead of widening the lobby, which a sideways swipe then panned. */
+		max-width: 100%;
+		overflow-x: auto;
+		scrollbar-width: none;
 	}
 	.titles button {
 		height: 32px;
@@ -549,6 +632,71 @@
 	.titles button[aria-pressed='true'] {
 		background: rgba(94, 234, 212, 0.14);
 		color: var(--fg, #e2e8f0);
+	}
+	.titles button:has(.new) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	/* ── NEW ─────────────────────────────────────────────────────────────── */
+	/* Armornet Orange with a glint across it and a slow glow, so it is the
+	   first thing on the bar the eye lands on. */
+	.new {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		margin-left: 10px;
+		padding: 2px 7px;
+		border-radius: 999px;
+		overflow: hidden;
+		background: linear-gradient(180deg, #fdba74, #f97316);
+		color: #1a0b04;
+		font-size: 0.6rem;
+		font-weight: 900;
+		letter-spacing: 0.14em;
+		line-height: 1.3;
+		text-transform: uppercase;
+		animation: new-glow 2.4s ease-in-out infinite;
+	}
+	.titles .new {
+		margin-left: 0;
+		padding: 1px 6px;
+		font-size: 0.55rem;
+	}
+	.new::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+		transform: translateX(-120%);
+		animation: new-glint 3.2s ease-in-out infinite;
+	}
+	@keyframes new-glow {
+		0%,
+		100% {
+			box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.55);
+		}
+		50% {
+			box-shadow: 0 0 14px 2px rgba(249, 115, 22, 0.45);
+		}
+	}
+	@keyframes new-glint {
+		0%,
+		55% {
+			transform: translateX(-120%);
+		}
+		85%,
+		100% {
+			transform: translateX(120%);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.new,
+		.new::after {
+			animation: none;
+		}
 	}
 	.pills {
 		gap: 2px;
@@ -591,7 +739,7 @@
 	   headline in the flow, under the scene. */
 	@media (min-width: 1000px) {
 		.head-top .headline {
-			top: 76px;
+			top: calc(var(--bar-h, 40px) + 36px);
 			left: 36px;
 			right: 36px;
 			max-width: none;
@@ -799,6 +947,27 @@
 		line-height: 1.35;
 		color: var(--fg-dim, #97a3aa);
 	}
+	/* Play in the game's column: two cards along the bottom, one height, and
+	   how the game plays across the middle's width with its steps side by
+	   side. Wide only: one column stacks the cards anyway. */
+	@media (min-width: 1000px) {
+		.dock.duo,
+		.head-top .dock.duo {
+			grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+			align-items: stretch;
+		}
+		.duo .how h2 {
+			margin-bottom: 20px;
+		}
+		.duo .how ol {
+			flex-direction: row;
+			gap: 18px;
+		}
+		.duo .how li {
+			flex: 1;
+			align-content: start;
+		}
+	}
 	/* A five on a die, since the icon set has no dice. */
 	.die {
 		display: grid;
@@ -833,14 +1002,17 @@
 
 	/* The match card is the one that matters, so it stands taller and carries
 	   the notch the reference cuts into its middle card. */
-	.match {
-		position: relative;
+	.match,
+	.play-parts {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 10px;
-		padding-top: 18px;
 		text-align: center;
+	}
+	.match {
+		position: relative;
+		padding-top: 18px;
 		border-color: color-mix(in srgb, var(--accent, #5eead4) 30%, transparent);
 	}
 	.versus {
@@ -856,11 +1028,22 @@
 		color: var(--tone);
 		text-shadow: 0 0 18px color-mix(in srgb, var(--tone) 50%, transparent);
 	}
-	.match.fit {
+	.fit {
 		container-type: inline-size;
 	}
-	.match.fit .versus {
+	.fit .versus {
 		font-size: min(1.5rem, calc((100cqi - 28px) / (var(--vs-len) * 0.8)));
+	}
+	/* Running text, so a line can break after a "vs" and balance the two. */
+	.many .versus {
+		display: block;
+		max-width: 100%;
+		font-size: 1.1rem;
+		line-height: 1.3;
+		text-wrap: balance;
+	}
+	.many .vs {
+		margin: 0 6px;
 	}
 	.vs {
 		font-family: var(--mono);
@@ -1016,13 +1199,22 @@
 		gap: 16px;
 		width: 100%;
 	}
-	.learn-foot a {
+	.learn-foot a,
+	.learn-foot .rules-link {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
 		color: var(--accent, #5eead4);
 		font-size: 0.82rem;
 		text-decoration: none;
+	}
+	.learn-foot .rules-link {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		font-size: 0.82rem;
+		cursor: pointer;
 	}
 	.learn-foot .play {
 		flex: none;
@@ -1096,8 +1288,12 @@
 		}
 		.teams {
 			order: 5;
-			grid-template-rows: none;
+			grid-auto-rows: auto;
 			grid-template-columns: 1fr 1fr;
+		}
+		/* The panels come from the game's snippet, out of this file's sight. */
+		.teams:has(> :global(:only-child)) {
+			grid-template-columns: 1fr;
 		}
 		.how {
 			order: 6;
@@ -1134,6 +1330,9 @@
 		.mark {
 			padding: 0 12px 0 10px;
 		}
+		.mark .new {
+			margin-left: 6px;
+		}
 		.pills button,
 		.pills a {
 			padding: 0 10px;
@@ -1157,7 +1356,8 @@
 		}
 	}
 	@media (max-width: 420px) {
-		.pills a {
+		.pills a,
+		.pills .rules {
 			display: none;
 		}
 	}

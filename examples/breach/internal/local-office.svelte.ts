@@ -1,8 +1,8 @@
 // ── An offline office, hosted by the rules themselves ────────────────────────
 // local-table.ts's idea for Insider Threat: the office match runs in
-// cmd/breachwasm, the same internal/breach/office the server runs, so an
+// cmd/breachwasm, the same engine/breach/office the server runs, so an
 // offline street has bots doing their real jobs and an insider among them.
-// This plays the table's part (internal/breach/table.go): it beats the clock at
+// This plays the table's part (engine/breach/table.go): it beats the clock at
 // the server's rate, passes on poses and moves, and keeps what the server would
 // have sent this seat, in the networked socket's shapes.
 
@@ -12,7 +12,7 @@ import type { Perceived, Pose } from '../net.svelte.js';
 import type { OfficeActions, Refusal } from '../insider/OfficeHud.svelte';
 import { OfficeEngine, type OfficeSeat } from './rules-engine.js';
 
-/** internal/breach/registry.go's streetBeat. */
+/** engine/breach/registry.go's streetBeat. */
 const BEAT_MS = 100;
 
 export class LocalOffice {

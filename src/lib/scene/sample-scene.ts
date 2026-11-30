@@ -56,7 +56,7 @@ export const SAMPLE_SCENE: Scene = {
 			place: { mode: 'solved' as const },
 			tags: ['agent'],
 			node: {
-				type: 'agentic' as const,
+				type: 'agent' as const,
 				state: 'healthy' as const,
 				label: `agent-${n}`,
 				r: 34,
@@ -73,7 +73,7 @@ export const SAMPLE_SCENE: Scene = {
 			place: { mode: 'pinned', x: 760, y: 190 },
 			tags: ['proxy'],
 			node: {
-				type: 'proxy',
+				type: 'relay',
 				state: 'healthy',
 				label: 'proxy',
 				r: 30,

@@ -67,6 +67,12 @@ export interface StudioNode {
 	/** Per-mode traffic level (0..1), parallel to `modes`. Drives the spoke flow
 	 *  when expanded and the outline energy-trace when collapsed. */
 	modeFlows?: number[];
+	/** Per-mode badge glyph (raw SVG inner markup, 24-unit box), parallel to
+	 *  `modes`. Tells apart several facets of one mode — five relays all share the
+	 *  relay glyph, so the badge carries which ecosystem each one serves. */
+	modeBadges?: (string | undefined)[];
+	/** Per-mode caption, parallel to `modes`; falls back to the mode's label. */
+	modeLabels?: (string | undefined)[];
 	/** Overall node traffic level (0..1). Drives the outline energy-trace for
 	 *  ANY node (single- or multi-mode) that's handling traffic. */
 	flow?: number;

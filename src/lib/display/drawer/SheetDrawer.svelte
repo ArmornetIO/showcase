@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { SvelteSet } from 'svelte/reactivity';
 	export type SheetDrawerSize = 'sm' | 'md' | 'lg' | 'xl';
 	/** `scroll` — the sheet scrolls its body. `fill` — the body is a flex column
 	 *  the child fills and scrolls itself (tables with sticky headers). */
@@ -18,6 +19,13 @@
 	// Open sheets, oldest first. A sheet can open another on top of itself (a
 	// settings sheet opening a person editor); Escape belongs to the top one.
 	const stack: symbol[] = [];
+	// Reactive twin of `stack`, so chrome beside the sheet (the console's chat)
+	// can rise over the scrim while one is open.
+	const openSheets = new SvelteSet<symbol>();
+	/** Whether any sheet is open. */
+	export function sheetOpen(): boolean {
+		return openSheets.size > 0;
+	}
 </script>
 
 <script lang="ts">
@@ -31,8 +39,10 @@
 	// in here keeps its own sticky chrome instead of pushing the close button off
 	// screen. `actions` sits in the header rail for controls that belong to the
 	// sheet as a whole (New / Import / Refresh); `footer` pins under the body.
-	import type { Snippet } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
+	import { instanceKey, registerHook } from '../../agent/hooks.svelte.js';
 	import Icon from '../../icons/Icon.svelte';
+	import type { BreadcrumbItem } from '../../navigation/Breadcrumbs.svelte';
 
 	interface Props {
 		open: boolean;
@@ -74,6 +84,26 @@
 		footer
 	}: Props = $props();
 
+	// A host that draws page breadcrumbs as the full path (LayoutHeader's
+	// 'layout-header-trail' context) gets the same path here, ending in this
+	// sheet's own title, in place of the eyebrow. Hosts without one are unchanged.
+	const hostTrail = getContext<(() => BreadcrumbItem[]) | undefined>('layout-header-trail');
+
+	// An open sheet is part of what the person is looking at (the snapshot's focus).
+	let sheetEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!sheetEl || !open) return;
+		const key = instanceKey('drawer', {}, sheetEl, title);
+		return registerHook({
+			id: `drawer:${key}`,
+			decl: { name: 'drawer', kind: 'read', description: 'An open side sheet.', moves: ['read', 'point'] },
+			summary: () => `${title} (open)`,
+			read: () => ({ open, title, eyebrow }),
+			element: () => sheetEl
+		});
+	});
+	const trail = $derived(hostTrail?.() ?? []);
+
 	// Resolved BEFORE the DOM update so the class is on the element's first frame —
 	// set it afterwards and the entrance animation has already begun.
 	let handoff = $state(false);
@@ -86,7 +116,9 @@
 		if (!open) return;
 		liveSheets += 1;
 		stack.push(me);
+		openSheets.add(me);
 		return () => {
+			openSheets.delete(me);
 			stack.splice(stack.indexOf(me), 1);
 			liveSheets -= 1;
 			lastClosedAt = performance.now();
@@ -115,10 +147,15 @@
 		onclick={() => dismissible && onclose()}
 		role="presentation"
 	></div>
-	<aside class="drawer size-{size}" class:sd-handoff={handoff} aria-label={title}>
+	<aside bind:this={sheetEl} class="drawer size-{size}" class:sd-handoff={handoff} aria-label={title}>
 		<header class="sd-head">
 			<div class="sd-titles">
-				{#if eyebrow}<span class="sd-eyebrow">{eyebrow}</span>{/if}
+				{#if trail.length}
+					<nav class="sd-trail" aria-label="Breadcrumb">
+						{#each trail as c, i (i)}<span>{c.label}</span><span class="sep" aria-hidden="true">/</span
+							>{/each}<span class="here" aria-current="page">{title}</span>
+					</nav>
+				{:else if eyebrow}<span class="sd-eyebrow">{eyebrow}</span>{/if}
 				<h2 class="sd-title">{title}</h2>
 			</div>
 			<div class="sd-rail">
@@ -141,39 +178,58 @@
 	.scrim {
 		position: fixed;
 		inset: 0;
-		background: rgba(3, 6, 10, 0.55);
+		background: var(--sheet-scrim, rgba(3, 6, 10, 0.55));
 		backdrop-filter: blur(2px);
-		z-index: 40;
+		/* Above AppShell's icon rail (45): an xl sheet at 96vw reaches under it on
+		   a 1280px screen. Below the z-50 popovers. */
+		z-index: 46;
 		animation: sd-fade 160ms ease;
 	}
 	.drawer {
+		/* A host restyles the sheet by setting these on an ancestor (they inherit
+		   through a portal's wrapper): --sheet-scrim, --sheet-face,
+		   --sheet-face-backdrop, --sheet-edge, --sheet-glow, and --sheet-head /
+		   --sheet-head-backdrop for sticky chrome. Hooks rather than a variant prop,
+		   so a console draft can try a look on one sheet and switch it off again.
+		   The defaults are the sheet as it has always looked. */
 		/* Published so flush content can paint its own sticky chrome (a table head)
-		   in the sheet's colour instead of guessing at a card token and banding. */
-		--sheet-surface: #0b1017;
+		   in the sheet's colour instead of guessing at a card token and banding.
+		   A pair, because a translucent face has no flat colour that matches it:
+		   chrome over one takes the blur as well. */
+		--sheet-surface: var(--sheet-head, #0b1017);
+		--sheet-backdrop: var(--sheet-head-backdrop, none);
 		position: fixed;
 		top: 0;
-		right: 0;
+		/* AppShell publishes the width held for chrome docked at its end (the
+		   console's chat); the sheet opens beside it rather than over it. */
+		right: var(--shell-reserve-end, 0px);
 		bottom: 0;
-		z-index: 41;
+		z-index: 47;
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		background: linear-gradient(160deg, var(--sheet-surface), #070b10);
-		border-left: 1px solid var(--border);
-		box-shadow: -24px 0 60px -20px rgba(0, 0, 0, 0.7);
+		background: var(--sheet-face, linear-gradient(160deg, #0b1017, #070b10));
+		backdrop-filter: var(--sheet-face-backdrop, none);
+		border-left: 1px solid var(--sheet-edge, var(--border));
+		box-shadow: var(--sheet-glow, -24px 0 60px -20px rgba(0, 0, 0, 0.7));
 		animation: sd-slide 200ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
+	/* Never under the shell's nav: AppShell publishes its column as --shell-start
+	   (0 on mobile, where the nav is a top bar). Outside a shell it is unset. */
+	.drawer {
+		--sheet-max: calc(100vw - var(--shell-start, 0px) - var(--shell-reserve-end, 0px));
+	}
 	.size-sm {
-		width: min(440px, 96vw);
+		width: min(440px, 96vw, var(--sheet-max));
 	}
 	.size-md {
-		width: min(640px, 96vw);
+		width: min(640px, 96vw, var(--sheet-max));
 	}
 	.size-lg {
-		width: min(900px, 96vw);
+		width: min(900px, 96vw, var(--sheet-max));
 	}
 	.size-xl {
-		width: min(1200px, 96vw);
+		width: min(1200px, 96vw, var(--sheet-max));
 	}
 	@keyframes sd-fade {
 		from {
@@ -200,6 +256,24 @@
 		flex-direction: column;
 		gap: 0.3rem;
 		min-width: 0;
+	}
+	/* The page's trail, then this sheet: the same mono path the page header draws. */
+	.sd-trail {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		font-family: var(--mono);
+		font-size: 0.6rem;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--fg-dim);
+	}
+	.sd-trail .sep {
+		opacity: 0.5;
+	}
+	.sd-trail .here {
+		color: var(--accent);
 	}
 	.sd-eyebrow {
 		font-family: var(--mono);

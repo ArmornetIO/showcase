@@ -1,0 +1,29 @@
+/* ── The type, and why it was never heavy ────────────────────────────────────
+   Every label on this HUD asks for `font-mono` + `font-black`. Tailwind v4's
+   `font-mono` is the SYSTEM stack — SF Mono on a Mac — and SF Mono ships no
+   black. So the browser was quietly serving 600, or synthesising a smeared
+   bold, on the exact type that has to survive at 8px over a lit plate.
+
+   Two rules, in one place, rather than a `font-family` on two hundred spans:
+
+   1. Numerals stay MONOSPACED, on the real mono face, which does ship a 700.
+      Tabular figures are load-bearing here — a clock counting down and a score
+      changing must not reflow the plate they sit in.
+
+   2. WORDS — every uppercase label, name and verb — go to the UI face at 700.
+      It has an x-height built for small sizes. Orbitron would be heavier still
+      and is right where the game shouts (a title, a takeover); as a label face
+      at 8px it is exactly the arcade-first legibility trade this HUD keeps
+      losing.
+
+   A stylesheet of its own rather than `Breach.svelte`'s scoped style, so that a
+   host drawing a piece of the HUD away from the board wears the same type by
+   wearing the same class. */
+.hud-type .font-mono {
+	font-family: var(--mono);
+}
+
+.hud-type .font-mono.uppercase.font-black {
+	font-family: var(--sans);
+	font-weight: 700;
+}

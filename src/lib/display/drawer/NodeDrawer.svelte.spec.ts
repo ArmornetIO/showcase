@@ -5,7 +5,7 @@ import NodeDrawer from './NodeDrawer.svelte';
 import type { MeshNodeType } from './NodeDrawer.svelte';
 
 const BASE = {
-	open: true, type: 'control-plane' as MeshNodeType, icon: 'CP',
+	open: true, type: 'server' as MeshNodeType, icon: 'CP',
 	title: 'Armornet Core',
 	nodeId: 'ctrl.plane.01', nodeState: 'healthy' as const,
 	onclose: () => {},
@@ -48,33 +48,33 @@ describe('NodeDrawer', () => {
 	});
 
 	it('all mesh node types render without throwing', async () => {
-		const types: MeshNodeType[] = ['control-plane', 'agentic', 'proxy', 'daemon'];
+		const types: MeshNodeType[] = ['server', 'agent', 'relay', 'library', 'external'];
 		for (const type of types) {
 			expect(() => render(NodeDrawer, { ...BASE, type })).not.toThrow();
 		}
 	});
 
-	it('control-plane shows Agents and Push Queue tabs', async () => {
-		render(NodeDrawer, { ...BASE, type: 'control-plane' });
+	it('server shows Agents and Push Queue tabs', async () => {
+		render(NodeDrawer, { ...BASE, type: 'server' });
 		await expect.element(page.getByRole('tab', { name: 'Agents' })).toBeInTheDocument();
 		await expect.element(page.getByRole('tab', { name: 'Push Queue' })).toBeInTheDocument();
 	});
 
-	it('agentic shows Queries and Tools tabs', async () => {
-		render(NodeDrawer, { ...BASE, type: 'agentic' });
+	it('agent shows Queries and Tools tabs', async () => {
+		render(NodeDrawer, { ...BASE, type: 'agent' });
 		await expect.element(page.getByRole('tab', { name: 'Queries' })).toBeInTheDocument();
 		await expect.element(page.getByRole('tab', { name: 'Tools' })).toBeInTheDocument();
 	});
 
-	it('proxy shows Intercepts and Block Log tabs', async () => {
-		render(NodeDrawer, { ...BASE, type: 'proxy' });
+	it('relay shows Intercepts and Block Log tabs', async () => {
+		render(NodeDrawer, { ...BASE, type: 'relay' });
 		await expect.element(page.getByRole('tab', { name: 'Intercepts' })).toBeInTheDocument();
 		await expect.element(page.getByRole('tab', { name: 'Block Log' })).toBeInTheDocument();
 	});
 
-	it('daemon shows Task Log tab', async () => {
-		render(NodeDrawer, { ...BASE, type: 'daemon' });
-		await expect.element(page.getByRole('tab', { name: 'Task Log' })).toBeInTheDocument();
+	it('library shows History tab', async () => {
+		render(NodeDrawer, { ...BASE, type: 'library' });
+		await expect.element(page.getByRole('tab', { name: 'History' })).toBeInTheDocument();
 	});
 
 	it('tab buttons render with role="tab"', async () => {

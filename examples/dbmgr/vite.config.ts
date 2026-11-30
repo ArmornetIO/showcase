@@ -42,7 +42,8 @@ export default defineConfig({
 		// Its own port, alongside showcase (5173) and breach (5199).
 		port: 5200,
 		fs: { allow: [repo('../..')] },
-		// `npm run dev` here talks to a locally running `dbmgr ui`.
-		proxy: { '/api': 'http://localhost:8090' }
+		// `npm run dev` here talks to a locally running `dbmgr ui`, which binds
+		// 127.0.0.1 only; "localhost" can resolve to ::1 first and miss it.
+		proxy: { '/api': 'http://127.0.0.1:8090' }
 	}
 });

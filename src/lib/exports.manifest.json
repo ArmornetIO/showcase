@@ -250,6 +250,17 @@
 					]
 				},
 				{
+					"component": "Save",
+					"types": [
+						"SaveGuard"
+					],
+					"note": [
+						"Every action that saves goes through Save. Its guard is enforced",
+						"inside the component, never by a prompt: sensitive (the default) can never",
+						"be pressed by an agent; versioned may be, after the operator's Apply."
+					]
+				},
+				{
 					"component": "IconButton",
 					"types": [
 						"IconButtonVariant"
@@ -289,6 +300,10 @@
 				},
 				{
 					"component": "EdgeToolbarCard"
+				},
+				{
+					"component": "ArticleCard",
+					"from": "./primitives/cards/ArticleCard.svelte"
 				},
 				{
 					"component": "Tile",
@@ -511,8 +526,6 @@
 				{
 					"types": [
 						"CanvasCamera",
-						"TourStep",
-						"TourController",
 						"CanvasContextValue",
 						"SelectionHandler"
 					]
@@ -1162,7 +1175,8 @@
 				},
 				{
 					"symbols": [
-						"DEFAULT_TUNING"
+						"DEFAULT_TUNING",
+						"DEFAULT_LABEL_SCALE"
 					],
 					"note": [
 						"A consumer that lays out its own nodes must size them against the same tuning",
@@ -1333,6 +1347,13 @@
 					]
 				},
 				{
+					"component": "RecordList",
+					"types": [
+						"RecordLayout"
+					],
+					"from": "./display/list/RecordList.svelte"
+				},
+				{
 					"component": "FilterToolbar"
 				},
 				{
@@ -1384,6 +1405,9 @@
 				},
 				{
 					"component": "SheetDrawer",
+					"symbols": [
+						"sheetOpen"
+					],
 					"types": [
 						"SheetDrawerSize",
 						"SheetDrawerBody"
@@ -1457,6 +1481,12 @@
 				},
 				{
 					"component": "PeerCard"
+				},
+				{
+					"component": "AgentMark",
+					"types": [
+						"LineState"
+					]
 				},
 				{
 					"component": "CodeBlock"
@@ -1705,6 +1735,16 @@
 					"component": "ChatThread",
 					"types": [
 						"ChatEntry"
+					]
+				},
+				{
+					"component": "ChatParts",
+					"types": [
+						"ChatMove",
+						"ChatPart",
+						"ChatVote",
+						"ProposalState",
+						"SaveTourShare"
 					]
 				},
 				{
@@ -2253,6 +2293,29 @@
 				},
 				{
 					"symbols": [
+						"registerHook",
+						"liveHooks",
+						"onHookChange",
+						"hookChanged",
+						"instanceKey",
+						"hookLabel",
+						"hookPolicy"
+					],
+					"types": [
+						"HookDecl",
+						"LiveHook",
+						"Move",
+						"MoveKind",
+						"MoveResult",
+						"ParamSpec"
+					],
+					"note": [
+						"Page hooks: components register what an agent may read or do;",
+						"app-ui reads liveHooks() and owns the transport."
+					]
+				},
+				{
+					"symbols": [
 						"WireError",
 						"WireReader",
 						"WireWriter"
@@ -2327,6 +2390,22 @@
 						"build meta and header, so it works for SvelteKit and plain Vite apps alike."
 					]
 				}
+			]
+		},
+		{
+			"title": "Tours",
+			"exports": [
+				{
+					"from": "./tour/tour.js",
+					"symbols": ["createTour", "parseTours", "dueTour", "textKey"],
+					"types": ["PageTour", "PageTourStep", "TourTrigger", "TourSwitch", "TourCompareMode", "TourController", "TourStepBase"]
+				},
+				{
+					"from": "./tour/playback.svelte.js",
+					"symbols": ["TourPlayback", "takeResume", "positionPath", "findStep"],
+					"types": ["TourPlaybackOptions", "TourRect"]
+				},
+				{ "component": "TourLayer", "from": "./tour/TourLayer.svelte" }
 			]
 		}
 	]

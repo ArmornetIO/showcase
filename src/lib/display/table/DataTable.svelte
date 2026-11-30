@@ -36,6 +36,8 @@
 
 <script lang="ts" generics="Row extends Record<string, unknown>">
 	import TableWrap from './TableWrap.svelte';
+	import { untrack } from 'svelte';
+	import { hookChanged, instanceKey, registerHook } from '../../agent/hooks.svelte.js';
 
 	interface DataTableProps {
 		variant?: 'table' | 'kv' | 'compare';
@@ -50,6 +52,8 @@
 		 * Takes priority over per-column `col.cell` when provided.
 		 */
 		cell?: Snippet<[string, Row]>;
+		/** Header cell renderer, for a heading that does something (sort, filter). Defaults to `col.header`. */
+		header?: Snippet<[TableColumn<Row>]>;
 		footer?: Snippet;
 		empty?: string;
 		// ── kv mode ─────────────────────────────────────────────────────────────
@@ -60,6 +64,15 @@
 		// ── compare mode ─────────────────────────────────────────────────────────
 		compareColumns?: CompareColumn[];
 		compareRows?: CompareRow[];
+		// ── page hook ────────────────────────────────────────────────
+		/** Names the table for the org's agent; else its first column header is used. */
+		name?: string;
+		/** The schema type of a row (e.g. `Risk`), so the agent sees it redacted by type. */
+		rowType?: string;
+		/** Drop the table's frame so it meets the edges of the surface it sits in. */
+		flush?: boolean;
+		/** Inline padding of each row's first and last cell (table variant). */
+		gutter?: string;
 	}
 
 	let {
@@ -69,18 +82,65 @@
 		onRowClick,
 		selected = null,
 		cell,
+		header,
 		footer,
 		empty = 'No records.',
 		kvRows = [],
 		kvTitle,
 		kvKeyWidth = '140px',
 		compareColumns = [],
-		compareRows = []
+		compareRows = [],
+		name,
+		rowType,
+		flush = false,
+		gutter
 	}: DataTableProps = $props();
+
+	// A table reads as its column names, its row count and up to 200 visible rows,
+	// and takes `select` (open a row by its index) when rows are clickable.
+	const READ_CAP = 200;
+	let tableEl = $state<HTMLElement | null>(null);
+	let hookId = '';
+	$effect(() => {
+		if (!tableEl || variant !== 'table') return;
+		const key = instanceKey('table', { name }, tableEl, columns[0]?.header);
+		hookId = `table:${key}`;
+		return registerHook({
+			id: hookId,
+			decl: {
+				name: 'table',
+				kind: 'move',
+				description: 'A table of rows.',
+				moves: onRowClick ? ['read', 'select', 'point'] : ['read', 'point'],
+				params: { row: { type: 'number' } },
+				type: rowType ? `${rowType}[]` : undefined
+			},
+			summary: () => `${key}: ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}`,
+			read: () => ({
+				columns: columns.map((c) => c.header),
+				count: rows.length,
+				rows: rows.slice(0, READ_CAP).map((r) => Object.fromEntries(columns.map((c) => [c.key, r[c.key]]))),
+				...(rows.length > READ_CAP ? { cut: `first ${READ_CAP} of ${rows.length}` } : {})
+			}),
+			element: () => tableEl,
+			apply: async (m) => {
+				if (m.move === 'read' || m.move === 'point') return { ok: true };
+				const i = m.params?.row;
+				if (m.move !== 'select' || !onRowClick) return { error: 'this table does not open rows' };
+				if (typeof i !== 'number' || !rows[i]) return { error: 'no such row' };
+				onRowClick(rows[i]);
+				return { ok: true };
+			}
+		});
+	});
+	$effect(() => {
+		void rows.length;
+		untrack(() => hookId && hookChanged(hookId));
+	});
 </script>
 
 {#if variant === 'kv'}
-	<div class="kv-panel">
+	<div class="kv-panel" class:flush>
 		{#if kvTitle}
 			<div class="kv-header">{kvTitle}</div>
 		{/if}
@@ -147,12 +207,14 @@
 	</div>
 
 {:else}
-	<TableWrap>
-		<table>
+	<TableWrap {flush} {gutter}>
+		<table bind:this={tableEl}>
 			<thead>
 				<tr>
 					{#each columns as col}
-						<th style:text-align={col.align ?? 'left'} style:width={col.width}>{col.header}</th>
+						<th style:text-align={col.align ?? 'left'} style:width={col.width}
+							>{#if header}{@render header(col)}{:else}{col.header}{/if}</th
+						>
 					{/each}
 				</tr>
 			</thead>
@@ -196,6 +258,10 @@
 	.kv-panel {
 		border: 1px solid var(--border);
 		background: var(--bg-elev);
+	}
+	.kv-panel.flush {
+		border: 0;
+		background: transparent;
 	}
 	.kv-header {
 		padding: 6px 12px;

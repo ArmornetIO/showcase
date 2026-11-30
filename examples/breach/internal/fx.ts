@@ -222,7 +222,7 @@ export const CARD_FX: Record<string, CardFx> = {
 	attribute: { leaves: 'nothing', vector: 'trace', impact: 'burst', hue: '#34D399', word: 'names', icon: 'flag', power: 1, powerLabel: 'WIN', squad: { count: 2, shape: 'runner' } },
 
 	// ── The counters, and the attacks that earned them ────────────────────────
-	// `leaves`, `power` and `squad` here MUST match cardFx in internal/breach/
+	// `leaves`, `power` and `squad` here MUST match cardFx in engine/breach/
 	// cardfx.go — those three decide state and Go owns them. A card missing from
 	// this table is not invisible, which is worse: `fxFor` hands back the
 	// faction default, so every one of them renders the same hue, the same verb

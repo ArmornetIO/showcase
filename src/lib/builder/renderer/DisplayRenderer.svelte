@@ -5,8 +5,10 @@
 	import Ticker from '../../display/metric/Ticker.svelte';
 	import LogRow from '../../display/code/LogRow.svelte';
 	import PeerCard from '../../display/entity/PeerCard.svelte';
+	import AgentMark, { type LineState } from '../../display/entity/AgentMark.svelte';
 	import ChatMessage from '../../display/chat/ChatMessage.svelte';
 	import ChatThread from '../../display/chat/ChatThread.svelte';
+	import ChatParts, { type ChatPart } from '../../display/chat/ChatParts.svelte';
 	import type { ChatEntry } from '../../display/chat/ChatThread.svelte';
 	import Backdrop from '../../backdrop/Backdrop.svelte';
 	import { DEFAULT_BLEND, type BlendMode } from '../../backdrop/backdrops.js';
@@ -90,6 +92,9 @@
 		message={s('message', 'Agent mesh initialized')}
 	/>
 
+{:else if componentId === 'AgentMark'}
+	<AgentMark mode={s('mode', 'language')} line={e('line', 'live') as LineState} size={n('size', 32)} />
+
 {:else if componentId === 'PeerCard'}
 	<PeerCard
 		name={s('name', 'threat-scraper-01')}
@@ -113,6 +118,8 @@
 		disabled={b('disabled')}
 		onSend={() => {}}
 	/>
+{:else if componentId === 'ChatParts'}
+	<ChatParts parts={parseJson<ChatPart[]>(s('parts', '[]'), [])} />
 {:else if componentId === 'HorizonBackdrop'}
 	<!--
 		The backdrop is `position: absolute; inset: 0` and has no intrinsic size —

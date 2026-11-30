@@ -50,7 +50,13 @@
 		background: var(--bg-elev);
 		padding: 40px;
 		font-size: 13px;
+		/* Fill the container MINUS any margin a caller adds (`mx-6`): plain 100%
+		   plus a margin ran the card off the page edge. Older engines take the
+		   prefixed spellings; 100% is the last resort. */
 		width: 100%;
+		width: -webkit-fill-available;
+		width: -moz-available;
+		width: stretch;
 	}
 	.es-icon :global(svg) {
 		width: 24px;

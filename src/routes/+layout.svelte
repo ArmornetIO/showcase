@@ -22,6 +22,7 @@
 	import type { CmdGroup, CmdItem } from '$lib/primitives/actions/CommandPalette.svelte';
 	import Icon from '$lib/icons/Icon.svelte';
 	import ThemePicker from '$lib/theme/ThemePicker.svelte';
+	import { readStored, writeStored } from '$lib/storage.js';
 	import '$lib/tokens.css';
 
 	let { children }: { children: Snippet } = $props();
@@ -33,6 +34,7 @@
 		const stopTheme = theme.start();
 		const stopAppearance = appearance.start();
 		advancedSettings.hydrate();
+		navHidden = readStored(NAV_HIDDEN_KEY, false, (raw) => raw === '1');
 		return () => {
 			stopTheme();
 			stopAppearance();
@@ -64,10 +66,19 @@
 	const isBreach = $derived(page.url.pathname.endsWith('/examples/breach'));
 	// What the scene recorder films: no sidebar and no DevCog, or both are in
 	// every GIF.
-	const isRecording = $derived(page.url.pathname.endsWith('/scene/record'));
+	const isRecording = $derived(/\/(scene|figure)\/record$/.test(page.url.pathname));
 	// A local mockup that wants the whole window adds itself here. Mockups are
 	// gitignored, so such a line is a local edit you keep out of your commits.
-	const isFullScreen = $derived(
+	// The operator's own "hide the nav" — for looking at a mockup the way it ships,
+	// full width. Kept apart from the route list below because those pages can
+	// never have a sidebar, while this one has to be undone from the page itself.
+	const NAV_HIDDEN_KEY = 'showcase:nav-hidden';
+	let navHidden = $state(false);
+	function setNavHidden(hidden: boolean) {
+		navHidden = hidden;
+		writeStored(NAV_HIDDEN_KEY, hidden ? '1' : '0');
+	}
+	const isRouteFullScreen = $derived(
 		isBuilder ||
 			isBreach ||
 			// `AuthSplit` is `position: fixed; inset: 0` — it covers the shell
@@ -79,10 +90,17 @@
 			page.url.pathname.endsWith('/mockups/logo-nanotech') ||
 			isRecording ||
 			// The timeline is the content; a sidebar is width it does not get.
-			page.url.pathname.endsWith('/mockups/product-roadmap')
+			page.url.pathname.endsWith('/mockups/product-roadmap') ||
+			// A game: the board is the whole screen.
+			page.url.pathname.endsWith('/examples/breach/path-to-prod') ||
+			// A game: the tower is the whole screen.
+			page.url.pathname.endsWith('/examples/breach/chain-of-command') ||
+			// The studio has its own bars; the showcase's sidebar would crowd them.
+			page.url.pathname.includes('/mockups/game-studio')
 	);
+	const isFullScreen = $derived(isRouteFullScreen || navHidden);
 
-	// The flags UI left the cog for the host's admin page (spec 018). The showcase
+	// The flags UI left the cog for the host's admin page. The showcase
 	// app has no admin page and no flags of its own to serve, so it wires none —
 	// the engine is still exported for hosts that do.
 
@@ -243,6 +261,11 @@
 			e.preventDefault();
 			paletteOpen = true;
 		}
+		// ⌘\ — the editor convention for toggling a sidebar.
+		if ((e.metaKey || e.ctrlKey) && e.key === '\\' && !isRouteFullScreen) {
+			e.preventDefault();
+			setNavHidden(!navHidden);
+		}
 	}
 </script>
 
@@ -339,6 +362,19 @@
 	<main class="min-h-screen bg-[var(--bg)]">
 		{@render children()}
 	</main>
+	{#if navHidden && !isRouteFullScreen}
+		<!-- The only way back besides ⌘\, so it stays on screen — dim until
+		     hovered, so it is not mistaken for part of the mockup. -->
+		<button
+			type="button"
+			class="edge-tab edge-tab--show"
+			onclick={() => setNavHidden(false)}
+			title="Show nav (⌘\)"
+			aria-label="Show nav"
+		>
+			<Icon name="chevron-right" size={12} />
+		</button>
+	{/if}
 {:else}
 	<!-- eslint-disable-next-line @typescript-eslint/no-explicit-any -->
 	<!--
@@ -357,6 +393,15 @@
 		{@render children()}
 	</AppShell>
 	<ShowcaseSidebar />
+	<button
+		type="button"
+		class="edge-tab edge-tab--hide"
+		onclick={() => setNavHidden(true)}
+		title="Hide nav (⌘\)"
+		aria-label="Hide nav"
+	>
+		<Icon name="chevron-left" size={12} />
+	</button>
 {/if}
 
 <!-- Outside the `isFullScreen` fork on purpose: ⌘K is bound to the window, so a
@@ -402,6 +447,45 @@
 {/if}
 
 <style>
+	/* One tab, on whichever edge the nav currently ends at. Against the window
+	   edge when hidden because every corner of a full-bleed mockup is already
+	   somebody's card; 220px is AppShell's default sidebar width. */
+	.edge-tab {
+		position: fixed;
+		top: 50%;
+		transform: translateY(-50%);
+		z-index: 60;
+		display: grid;
+		place-items: center;
+		width: 0.875rem;
+		height: 3rem;
+		border: 1px solid var(--border);
+		border-left: 0;
+		border-radius: 0 var(--radius-control) var(--radius-control) 0;
+		background: color-mix(in srgb, var(--bg-elev) 80%, transparent);
+		color: var(--fg-dim);
+		opacity: 0.55;
+		transition:
+			opacity 150ms,
+			color 150ms;
+	}
+	.edge-tab:hover,
+	.edge-tab:focus-visible {
+		opacity: 1;
+		color: var(--accent);
+	}
+	.edge-tab--show {
+		left: 0;
+	}
+	.edge-tab--hide {
+		left: 220px;
+	}
+	/* AppShell drops the sidebar for a top bar at this width. */
+	@media (max-width: 640px) {
+		.edge-tab--hide {
+			display: none;
+		}
+	}
 	/* ── Global: selected mockup link ring ── */
 	:global(.compare-selected-nav) {
 		outline: 1.5px solid var(--accent) !important;

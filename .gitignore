@@ -201,6 +201,9 @@ src/routes/mockups/*
 !src/routes/mockups/hype-cycle-scorecard/
 !src/routes/mockups/magic-quadrant-scorecard/
 !src/routes/mockups/product-roadmap/
+# The Game studio: every awareness-training game's screens, cards, pop-ups and
+# mini-games in one place, drawn by each game's own components.
+!src/routes/mockups/game-studio/
 # A 440 KB copy of app-ui's generated API island; it would only ever be stale.
 src/routes/docs/api/api.data.json
 

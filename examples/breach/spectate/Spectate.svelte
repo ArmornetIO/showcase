@@ -5,7 +5,7 @@
 	//
 	// This is a GALLERY, not a seat. It is the one surface in the example that
 	// deliberately sees what no player may: both hands, every foothold, the whole
-	// log. That hole is cut server-side (internal/breach/spectate.go) and opened
+	// log. That hole is cut server-side (engine/breach/spectate.go) and opened
 	// only for a god admin — this file cannot widen it, and asking to watch as
 	// anybody else is refused before a byte of board is built.
 	//

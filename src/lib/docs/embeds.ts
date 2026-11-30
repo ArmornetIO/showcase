@@ -17,7 +17,12 @@
  */
 import { mount, unmount } from 'svelte';
 import ComponentRenderer from '../builder/ComponentRenderer.svelte';
+import ScenePlayer from '../scene/ScenePlayer.svelte';
 import { REGISTRY_MAP, type ComponentMeta, type PropDef } from '../builder/registry.js';
+import { diagramScene } from './diagram.js';
+
+/** A diagram's box. The mesh fits itself to whatever it is given. */
+const DIAGRAM_HEIGHT = 380;
 
 /**
  * Fence body → raw string per key: one `key: value` line per prop.
@@ -143,6 +148,28 @@ export function hydrateEmbeds(root: HTMLElement): () => void {
 		el.dataset.hydrated = 'true';
 		mounted.push(
 			mount(ComponentRenderer, { target: el, props: { componentId: meta.id, props, w, h } })
+		);
+	}
+	// A ```d2 fence arrives as a plain code block. Drawn as the mesh when it
+	// parses; left as the readable source when it does not.
+	for (const code of root.querySelectorAll<HTMLElement>('pre > code.language-d2')) {
+		const pre = code.parentElement!;
+		let scene;
+		try {
+			scene = diagramScene(code.textContent ?? '');
+		} catch (err) {
+			console.warn('doc diagram not drawn:', err instanceof Error ? err.message : err);
+			continue;
+		}
+		const box = document.createElement('div');
+		box.className = 'doc-diagram';
+		box.style.height = `${DIAGRAM_HEIGHT}px`;
+		pre.replaceWith(box);
+		mounted.push(
+			mount(ScenePlayer, {
+				target: box,
+				props: { scene, autoplay: false, loop: false, captions: false }
+			})
 		);
 	}
 	return () => {

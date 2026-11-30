@@ -29,6 +29,28 @@
       }
     },
     {
+      "id": "AgentMark",
+      "props": {
+        "mode": {
+          "kind": "enum"
+        },
+        "line": {
+          "kind": "enum",
+          "options": [
+            "connecting",
+            "live",
+            "resuming",
+            "closed"
+          ]
+        },
+        "size": {
+          "kind": "number",
+          "min": 16,
+          "max": 96
+        }
+      }
+    },
+    {
       "id": "AlertBlade",
       "props": {}
     },
@@ -359,6 +381,14 @@
       }
     },
     {
+      "id": "ChatParts",
+      "props": {
+        "parts": {
+          "kind": "textarea"
+        }
+      }
+    },
+    {
       "id": "ChatThread",
       "props": {
         "placeholder": {
@@ -578,6 +608,9 @@
             "kv",
             "table"
           ]
+        },
+        "flush": {
+          "kind": "boolean"
         },
         "rows": {
           "kind": "textarea"
@@ -1196,6 +1229,10 @@
       }
     },
     {
+      "id": "RecordList",
+      "props": {}
+    },
+    {
       "id": "Rectangle",
       "props": {
         "fill": {
@@ -1205,6 +1242,18 @@
           "kind": "number",
           "min": 0,
           "max": 64
+        }
+      }
+    },
+    {
+      "id": "Save",
+      "props": {
+        "guard": {
+          "kind": "enum",
+          "options": [
+            "sensitive",
+            "versioned"
+          ]
         }
       }
     },
@@ -1219,6 +1268,12 @@
         },
         "loop": {
           "kind": "boolean"
+        },
+        "captions": {
+          "kind": "boolean"
+        },
+        "beat": {
+          "kind": "number"
         }
       }
     },

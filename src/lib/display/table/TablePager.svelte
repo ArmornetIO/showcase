@@ -19,6 +19,7 @@
 
 <script lang="ts">
 	import Icon from '../../icons/Icon.svelte';
+	import Select from '../../primitives/forms/Select.svelte';
 
 	interface TablePagerProps {
 		/** Bindable 1-based current page. */
@@ -28,9 +29,26 @@
 		/** Noun for the range label, e.g. "vendor". */
 		noun?: string;
 		onchange?: (page: number) => void;
+		/**
+		 * Rows-per-page choices. With `onsize`, a picker sits beside the range so
+		 * the reader sets how much of the table one page shows. Values are
+		 * strings so a choice that is not a number ("fit") can be one of them.
+		 */
+		sizes?: { value: string; label: string }[];
+		size?: string;
+		onsize?: (value: string) => void;
 	}
 
-	let { page = $bindable(1), pageSize, total, noun, onchange }: TablePagerProps = $props();
+	let {
+		page = $bindable(1),
+		pageSize,
+		total,
+		noun,
+		onchange,
+		sizes,
+		size,
+		onsize
+	}: TablePagerProps = $props();
 
 	const totalPages = $derived(Math.max(1, Math.ceil(total / pageSize)));
 	const clamped = $derived(Math.min(Math.max(1, page), totalPages));
@@ -47,9 +65,24 @@
 </script>
 
 <div class="pgr">
-	<span class="pgr-range">
-		Showing <strong>{start}–{end}</strong> of {total}{noun ? ` ${total === 1 ? noun : `${noun}s`}` : ''}
-	</span>
+	<div class="pgr-left">
+		<span class="pgr-range">
+			Showing <strong>{start}–{end}</strong> of {total}{noun
+				? ` ${total === 1 ? noun : `${noun}s`}`
+				: ''}
+		</span>
+		{#if sizes?.length && onsize}
+			<!-- Opens upward: the pager is the last thing on the page. -->
+			<Select
+				size="sm"
+				value={size}
+				options={sizes}
+				onchange={onsize}
+				placement="top-start"
+				label="Rows per page"
+			/>
+		{/if}
+	</div>
 
 	{#if totalPages > 1}
 		<div class="pgr-nav">
@@ -92,6 +125,12 @@
 		justify-content: space-between;
 		gap: 1rem;
 		padding: 0.7rem 1rem;
+	}
+	.pgr-left {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-width: 0;
 	}
 	.pgr-range {
 		font-size: 0.76rem;

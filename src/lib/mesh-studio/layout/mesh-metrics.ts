@@ -55,7 +55,7 @@ export const MONO_ADVANCE = 0.6;
 
 /** Radius of a node's disc, before any chrome. */
 export function nodeR(n: StudioNode, radiusScale = 1): number {
-	const base = n.r ?? (n.type === 'control-plane' ? 56 : n.type === 'daemon' ? 42 : 50);
+	const base = n.r ?? (n.type === 'server' ? 56 : n.type === 'library' || n.type === 'external' ? 42 : 50);
 	return base * radiusScale;
 }
 

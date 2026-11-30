@@ -48,7 +48,14 @@
 					onchange={() => { if (!disabled) onchange(opt.value); }}
 				/>
 				<span class="rk"></span>
-				{opt.label}
+				{#if opt.description}
+					<span class="r-body">
+						<span>{opt.label}</span>
+						<span class="r-desc">{opt.description}</span>
+					</span>
+				{:else}
+					{opt.label}
+				{/if}
 			</label>
 		{/each}
 	</div>
@@ -83,6 +90,12 @@
 		width: 0;
 		height: 0;
 	}
+	/* A described option: the label over its gloss, the dot level with the label. */
+	.radio:has(.r-body) { align-items: flex-start; }
+	.radio:has(.r-body) .rk { margin-top: 1px; }
+	.r-body { display: flex; flex-direction: column; gap: 3px; }
+	.r-desc { font-size: 11px; color: var(--fg-dim); letter-spacing: .02em; }
+
 	.radio .rk {
 		position: relative;
 		flex-shrink: 0;

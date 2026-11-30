@@ -1,7 +1,9 @@
 // Every backdrop the app can paint — the five standalone families plus the
 // Möbius compositions. Imported rather than restated so the builder's menu
 // cannot drift from the ids that actually resolve.
+import type { HookDecl } from '../agent/hooks.svelte.js';
 import { BACKDROP_IDS, BLEND_MODES, DEFAULT_BLEND } from '../backdrop/backdrops.js';
+import { MODES } from '../mesh-studio/modes.gen.js';
 import { ALL_PIECES } from '../mesh-studio/pieces/piece-catalogue.js';
 import { SCENE_IDS } from '../scene/catalogue.js';
 import { OBJECT3D, SUBJECTS } from './scene3d.js';
@@ -83,6 +85,9 @@ export interface ComponentMeta {
 	id: string;
 	label: string;
 	category: 'Primitives' | 'Layout' | 'Navigation' | 'Display' | 'Storyboard';
+	/** What an agent may read or do on a mounted instance. Collected
+	 *  into generated/hook-catalog.json by cmd/canvasgen. */
+	hooks?: HookDecl[];
 	defaultW: number;
 	defaultH: number;
 	resizable: boolean;
@@ -125,8 +130,8 @@ const TRIGGER_PROPS: Record<string, PropDef> = {
 	__drawerType: {
 		kind: 'enum',
 		label: 'Node type',
-		default: 'control-plane',
-		options: ['control-plane', 'agentic', 'proxy', 'daemon'],
+		default: 'server',
+		options: ['server', 'agent', 'relay', 'library', 'external'],
 		showWhen: { key: '__trigger', values: ['open-drawer'] }
 	},
 	__drawerPosition: {
@@ -424,7 +429,41 @@ export const REGISTRY: ComponentMeta[] = [
 			disabled: { kind: 'boolean', label: 'Disabled', default: false },
 			loading: { kind: 'boolean', label: 'Loading', default: false },
 			...TRIGGER_PROPS
-		}
+		},
+		hooks: [
+			{
+				name: 'button',
+				kind: 'move',
+				description:
+					'A button. Point at any; press only one that opens a drawer, dialog or menu or follows a link (it says opens). Anything else is the person\'s to press.',
+				moves: ['click', 'point'],
+				significance: 1,
+				anchor: true
+			}
+		]
+	},
+	{
+		id: 'Save',
+		label: 'Save',
+		category: 'Primitives',
+		defaultW: 0,
+		defaultH: 0,
+		resizable: false,
+		placeable: false,
+		props: {
+			guard: { kind: 'enum', label: 'Guard', default: 'sensitive', options: ['sensitive', 'versioned'] }
+		},
+		hooks: [
+			{
+				name: 'save',
+				kind: 'move',
+				description:
+					'A button that saves. Versioned saves may be clicked after the person presses Apply; sensitive ones only the person can press, so point at them instead.',
+				moves: ['click', 'point'],
+				significance: 1,
+				anchor: true
+			}
+		]
 	},
 	{
 		id: 'IconButton',
@@ -552,7 +591,8 @@ export const REGISTRY: ComponentMeta[] = [
 			checked: { kind: 'boolean', label: 'Checked', default: false },
 			disabled: { kind: 'boolean', label: 'Disabled', default: false },
 			label: { kind: 'text', label: 'Label', default: 'Enable feature' }
-		}
+		},
+		hooks: [{ name: 'toggle', kind: 'move', description: 'An on/off switch (Toggle or Checkbox). Read it; fill it with true or false. One that saves when flipped follows the Save rule.', moves: ['read', 'fill', 'point'], params: { value: { type: 'boolean' } }, significance: 1, anchor: true }]
 	},
 	{
 		id: 'Input',
@@ -564,7 +604,8 @@ export const REGISTRY: ComponentMeta[] = [
 		placeable: true,
 		props: {
 			placeholder: { kind: 'text', label: 'Placeholder', default: 'Enter value…' }
-		}
+		},
+		hooks: [{ name: 'field', kind: 'move', description: 'A text field (Input or Textarea). Read and fill it; a private field (agent="off", passwords) can only be pointed at, and a field that saves on change follows the Save rule.', moves: ['read', 'fill', 'point'], params: { value: { type: 'string', max: 2000 } }, significance: 1, anchor: true }]
 	},
 	{
 		id: 'Textarea',
@@ -595,7 +636,8 @@ export const REGISTRY: ComponentMeta[] = [
 				options: ['input', 'picker', 'calendar', 'range']
 			},
 			disabled: { kind: 'boolean', label: 'Disabled', default: false }
-		}
+		},
+		hooks: [{ name: 'date', kind: 'move', description: 'A date field. Read it; fill it with a date as YYYY-MM-DD.', moves: ['read', 'fill', 'point'], params: { value: { type: 'string', max: 10 } }, significance: 1, anchor: true }]
 	},
 	{
 		id: 'SearchInput',
@@ -648,7 +690,8 @@ export const REGISTRY: ComponentMeta[] = [
 			placeholder: { kind: 'text', label: 'Placeholder', default: 'Add tag…' },
 			sortable: { kind: 'boolean', label: 'Sortable', default: false },
 			disabled: { kind: 'boolean', label: 'Disabled', default: false }
-		}
+		},
+		hooks: [{ name: 'chips', kind: 'move', description: 'A list of tags. Read it; fill it with comma-separated text. One that saves on change follows the Save rule.', moves: ['read', 'fill', 'point'], params: { value: { type: 'string', max: 2000 } }, significance: 1, anchor: true }]
 	},
 	{
 		id: 'FileUpload',
@@ -765,7 +808,18 @@ export const REGISTRY: ComponentMeta[] = [
 				default: '[{"value":"global","label":"Global (all registries)"},{"value":"npm","label":"NPM"},{"value":"go","label":"Go Modules"},{"value":"pip","label":"PIP"}]'
 			},
 			disabled: { kind: 'boolean', label: 'Disabled', default: false }
-		}
+		},
+		hooks: [
+			{
+				name: 'select',
+				kind: 'move',
+				description: 'A single-choice field. Read its label, value and options; fill it with one of its options.',
+				moves: ['read', 'fill', 'point'],
+				params: { value: { type: 'enum', options: 'from-props' } },
+				significance: 2,
+				anchor: true
+			}
+		]
 	},
 	{
 		id: 'SectionBar',
@@ -1063,7 +1117,8 @@ export const REGISTRY: ComponentMeta[] = [
 					'[{"id":"overview","label":"Overview"},{"id":"logs","label":"Logs"},{"id":"config","label":"Config"}]'
 			},
 			active: { kind: 'text', label: 'Active tab ID', default: 'overview' }
-		}
+		},
+		hooks: [{ name: 'choice', kind: 'move', description: 'One of a set (Tabs, SegmentGroup, ViewToggle). Read the current value and options; select one of its options. Changes no data.', moves: ['read', 'select', 'point'], params: { value: { type: 'enum', options: 'from-props' } }, significance: 1, anchor: true }]
 	},
 	{
 		id: 'LayoutHeader',
@@ -1533,6 +1588,17 @@ export const REGISTRY: ComponentMeta[] = [
 		props: {}
 	},
 	{
+		id: 'RecordList',
+		label: 'Record List',
+		category: 'Display',
+		defaultW: 480,
+		defaultH: 0,
+		resizable: true,
+		placeable: false,
+		props: {},
+		hooks: [{ name: 'list', kind: 'move', description: 'A list of records that is not a table: rows or cards, maybe grouped under headings. Read up to 200 items as plain records; select opens an item by its index (or expands its detail) when items are clickable.', moves: ['read', 'select', 'point'], params: { item: { type: 'number' } }, significance: 2, anchor: true }]
+	},
+	{
 		id: 'FilterToolbar',
 		label: 'Filter Toolbar',
 		category: 'Display',
@@ -1540,7 +1606,8 @@ export const REGISTRY: ComponentMeta[] = [
 		defaultH: 0,
 		resizable: true,
 		placeable: false,
-		props: {}
+		props: {},
+		hooks: [{ name: 'search', kind: 'move', description: 'The search box over a list. Read the text and result count; filter sets the text.', moves: ['read', 'filter', 'point'], params: { text: { type: 'string', max: 200 } }, significance: 1, anchor: true }]
 	},
 	{
 		id: 'TablePager',
@@ -1659,6 +1726,31 @@ export const REGISTRY: ComponentMeta[] = [
 		}
 	},
 	{
+		id: 'AgentMark',
+		embeddable: true,
+		label: 'Agent Mark',
+		category: 'Display',
+		defaultW: 40,
+		defaultH: 40,
+		resizable: false,
+		placeable: true,
+		props: {
+			mode: {
+				kind: 'enum',
+				label: 'Mode',
+				default: 'language',
+				options: MODES.map((m) => m.key)
+			},
+			line: {
+				kind: 'enum',
+				label: 'Line',
+				default: 'live',
+				options: ['connecting', 'live', 'resuming', 'closed']
+			},
+			size: { kind: 'number', label: 'Size', default: 32, min: 16, max: 96, step: 2 }
+		}
+	},
+	{
 		id: 'Timeline',
 		embeddable: true,
 		label: 'Timeline',
@@ -1675,7 +1767,8 @@ export const REGISTRY: ComponentMeta[] = [
 				default:
 					'[{"when":"2025-01-14","title":"Agent deployed","desc":"Threat scraper initialized","major":true},{"when":"2025-01-15","title":"First scan completed"},{"when":"2025-01-16","title":"Alert triggered","desc":"Anomalous traffic detected","major":true}]'
 			}
-		}
+		},
+		hooks: [{ name: 'timeline', kind: 'read', description: 'A history of events. Read up to 200 as plain records (when, title, subject, change).', moves: ['read', 'point'], significance: 1, anchor: true }]
 	},
 	{
 		id: 'DataTable',
@@ -1688,6 +1781,7 @@ export const REGISTRY: ComponentMeta[] = [
 		placeable: true,
 		props: {
 			variant: { kind: 'enum', label: 'Variant', default: 'kv', options: ['kv', 'table'] },
+			flush: { kind: 'boolean', label: 'Flush (no frame)', default: false },
 			rows: {
 				kind: 'textarea',
 				label: 'KV Rows (key: value, one per line)',
@@ -1709,7 +1803,8 @@ export const REGISTRY: ComponentMeta[] = [
 					'[{"name":"threat-scraper","status":"active","score":"94"},{"name":"dep-analyzer","status":"active","score":"87"},{"name":"core-agent","status":"degraded","score":"62"}]',
 				showWhen: { key: 'variant', values: ['table'] }
 			}
-		}
+		},
+		hooks: [{ name: 'table', kind: 'move', description: 'A table of rows. Read its columns and up to 200 rows; select opens a row by its index when rows are clickable.', moves: ['read', 'select', 'point'], params: { row: { type: 'number' } }, significance: 2, anchor: true }]
 	},
 	{
 		id: 'Chart',
@@ -2024,6 +2119,23 @@ export const REGISTRY: ComponentMeta[] = [
 			disabled: { kind: 'boolean', label: 'Disabled', default: false }
 		}
 	},
+	{
+		id: 'ChatParts',
+		label: 'Chat Parts',
+		category: 'Display',
+		defaultW: 340,
+		defaultH: 0,
+		resizable: true,
+		placeable: true,
+		props: {
+			parts: {
+				kind: 'textarea',
+				label: 'Parts (JSON)',
+				default:
+					'[{"kind":"text","body":"Their SOC 2 report is current until 2027-01-31."},{"kind":"task","taskId":"t-8f2c","mode":"github","title":"File a renewal request","state":"working"}]'
+			}
+		}
+	},
 
 	// ── Actions & toolbar ───────────────────────────────────────────────────────
 	{
@@ -2157,7 +2269,8 @@ export const REGISTRY: ComponentMeta[] = [
 		defaultH: 0,
 		resizable: false,
 		placeable: false,
-		props: {}
+		props: {},
+		hooks: [{ name: 'drawer', kind: 'read', description: 'An open side sheet: part of what the person is looking at.', moves: ['read', 'point'], significance: 1, anchor: true }]
 	},
 	{
 		id: 'VerdictLogTab',
@@ -2210,7 +2323,11 @@ export const REGISTRY: ComponentMeta[] = [
 			// problem. Autoplay on because ScenePlayer has no play control — off
 			// would leave a first frame with no way to start it.
 			autoplay: { kind: 'boolean', label: 'Autoplay', default: true },
-			loop: { kind: 'boolean', label: 'Loop', default: false }
+			loop: { kind: 'boolean', label: 'Loop', default: false },
+			// Off beside a split walkthrough, where the steps already say it.
+			captions: { kind: 'boolean', label: 'Captions', default: true },
+			// One beat per split step; 0 plays the whole run.
+			beat: { kind: 'number', label: 'Beat', default: 0 }
 		}
 	},
 
@@ -2244,5 +2361,13 @@ export const REGISTRY: ComponentMeta[] = [
 ];
 
 export const REGISTRY_MAP = new Map(REGISTRY.map((c) => [c.id, c]));
+
+/** Every prop of a component at its registry default: what a fresh placement
+ *  starts with, so a palette thumbnail matches what you actually get. */
+export function defaultProps(meta: ComponentMeta | undefined): Record<string, unknown> {
+	const out: Record<string, unknown> = {};
+	if (meta) for (const [k, def] of Object.entries(meta.props)) out[k] = def.default;
+	return out;
+}
 export const CATEGORIES = ['Primitives', 'Layout', 'Navigation', 'Display', 'Storyboard'] as const;
 export type Category = (typeof CATEGORIES)[number];

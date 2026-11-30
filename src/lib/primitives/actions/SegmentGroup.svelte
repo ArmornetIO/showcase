@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { registerChoiceHook } from '../../agent/fieldHook.js';
 	interface Option {
 		value: string;
 		label: string;
@@ -8,10 +10,32 @@
 		options: Option[];
 		value: string;
 		onchange: (v: string) => void;
+		/** Names it for the org's agent. */
+		name?: string;
 		disabled?: boolean;
 	}
 
-	let { options, value, onchange, disabled = false }: Props = $props();
+	let { options, value, onchange, disabled = false, name }: Props = $props();
+
+	let hookEl = $state<HTMLElement | null>(null);
+	let changed: (() => void) | undefined;
+	$effect(() => {
+		if (!hookEl) return;
+		const h = registerChoiceHook({
+			el: hookEl,
+			name,
+			label: hookEl.getAttribute('aria-label') ?? undefined,
+			value: () => value,
+			options: () => options.map((o) => o.value),
+			pick: (v) => onchange(v)
+		});
+		changed = h.changed;
+		return h.release;
+	});
+	$effect(() => {
+		void (value);
+		untrack(() => changed?.());
+	});
 </script>
 
 <!--
@@ -19,7 +43,7 @@
 	narrow to hold them inline. max-w-full + min-w-0 keep the group from
 	forcing horizontal page scroll inside flex/grid items without explicit width.
 -->
-<div class="flex flex-wrap max-w-full min-w-0" role="group">
+<div bind:this={hookEl} class="flex flex-wrap max-w-full min-w-0" role="group">
 	{#each options as opt, i (opt.value)}
 		{@const isFirst = i === 0}
 		{@const isLast = i === options.length - 1}

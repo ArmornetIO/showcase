@@ -21,47 +21,14 @@
 		ondismiss
 	}: AlertBladeProps = $props();
 
-	const COLORS: Record<
-		AlertBladeVariant,
-		{
-			blade: string;
-			icon: string;
-			iconBg: string;
-			border: string;
-			glow: string;
-		}
-	> = {
-		info: {
-			blade: '#5FEAD5',
-			icon: '#5FEAD5',
-			iconBg: 'rgba(95,234,213,0.12)',
-			border: 'rgba(95,234,213,0.3)',
-			glow: 'rgba(95,234,213,0.12)'
-		},
-		success: {
-			blade: '#34D399',
-			icon: '#34D399',
-			iconBg: 'rgba(52,211,153,0.12)',
-			border: 'rgba(52,211,153,0.3)',
-			glow: 'rgba(52,211,153,0.12)'
-		},
-		warn: {
-			blade: '#FCD34D',
-			icon: '#FCD34D',
-			iconBg: 'rgba(252,211,77,0.12)',
-			border: 'rgba(252,211,77,0.3)',
-			glow: 'rgba(252,211,77,0.12)'
-		},
-		danger: {
-			blade: '#FCA5A5',
-			icon: '#FCA5A5',
-			iconBg: 'rgba(252,165,165,0.12)',
-			border: 'rgba(252,165,165,0.3)',
-			glow: 'rgba(252,165,165,0.12)'
-		}
+	// One colour per variant. The icon chip, rim, corner light and bloom are all
+	// mixed from it in the styles, so retinting a variant is one value.
+	const TINT: Record<AlertBladeVariant, string> = {
+		info: 'var(--palette-teal)',
+		success: 'var(--palette-emerald)',
+		warn: 'var(--palette-amber)',
+		danger: 'var(--palette-red)'
 	};
-
-	const c = $derived(COLORS[variant]);
 
 	$effect(() => {
 		if (duration <= 0) return;
@@ -70,23 +37,12 @@
 	});
 </script>
 
-<div
-	class="blade variant-{variant}"
-	style:--blade-color={c.blade}
-	style:--blade-icon={c.icon}
-	style:--blade-icon-bg={c.iconBg}
-	style:--blade-border={c.border}
-	style:--blade-glow={c.glow}
-	role="alert"
-	aria-live="assertive"
->
-	<span class="blade-bar" aria-hidden="true"></span>
-
+<div class="blade variant-{variant}" style:--blade-tint={TINT[variant]} role="alert" aria-live="assertive">
 	<div class="blade-icon" aria-hidden="true">
 		{#if variant === 'info'}
 			<svg
-				width="13"
-				height="13"
+				width="18"
+				height="18"
 				viewBox="0 0 16 16"
 				fill="none"
 				stroke="currentColor"
@@ -94,13 +50,15 @@
 				stroke-linecap="round"
 			>
 				<circle cx="8" cy="8" r="6.5" />
-				<path d="M8 7v4.5" />
-				<circle cx="8" cy="5" r=".5" fill="currentColor" />
+				<!-- Lighter than the ring so the i reads as a letter, and the dot is
+				     filled rather than stroked so it is no wider than the stem. -->
+				<path d="M8 7v4.5" stroke-width="1.1" />
+				<circle cx="8" cy="5" r=".65" fill="currentColor" stroke="none" />
 			</svg>
 		{:else if variant === 'success'}
 			<svg
-				width="13"
-				height="13"
+				width="18"
+				height="18"
 				viewBox="0 0 16 16"
 				fill="none"
 				stroke="currentColor"
@@ -113,8 +71,8 @@
 			</svg>
 		{:else if variant === 'warn'}
 			<svg
-				width="13"
-				height="13"
+				width="18"
+				height="18"
 				viewBox="0 0 16 16"
 				fill="none"
 				stroke="currentColor"
@@ -123,13 +81,14 @@
 				stroke-linejoin="round"
 			>
 				<path d="M8 2.5L14 13H2L8 2.5z" />
-				<path d="M8 6.5v3" />
-				<circle cx="8" cy="11" r=".5" fill="currentColor" />
+				<!-- Same as the info i: a light stem and a filled dot. -->
+				<path d="M8 6.5v3" stroke-width="1.1" />
+				<circle cx="8" cy="11" r=".65" fill="currentColor" stroke="none" />
 			</svg>
 		{:else}
 			<svg
-				width="13"
-				height="13"
+				width="18"
+				height="18"
 				viewBox="0 0 16 16"
 				fill="none"
 				stroke="currentColor"
@@ -154,8 +113,8 @@
 
 	<button class="blade-close" onclick={() => ondismiss(id)} aria-label="Dismiss">
 		<svg
-			width="9"
-			height="9"
+			width="11"
+			height="11"
 			viewBox="0 0 9 9"
 			fill="none"
 			stroke="currentColor"
@@ -172,124 +131,127 @@
 </div>
 
 <style>
+	/* A black face to sit with the console, and the variant's colour as an even
+	   border all the way round: colour lives on the edge, the icon and the
+	   countdown, never the face. */
 	.blade {
 		position: relative;
 		display: flex;
-		align-items: flex-start;
-		gap: 12px;
-		width: 360px;
+		align-items: center;
+		gap: 14px;
+		width: 400px;
 		max-width: calc(100vw - 48px);
-		padding: 14px 14px 18px 16px;
-		background: linear-gradient(135deg, rgba(15, 23, 42, 0.97), rgba(3, 7, 18, 0.99));
-		backdrop-filter: blur(16px);
-		border: 1px solid var(--blade-border);
-		border-radius: var(--radius-inset);
+		padding: 14px 14px 14px 18px;
 		overflow: hidden;
+		background: var(--bg);
+		border: 1px solid color-mix(in srgb, var(--blade-tint) 55%, transparent);
+		border-radius: var(--radius-surface);
 		box-shadow:
-			0 0 0 1px rgba(255, 255, 255, 0.04) inset,
-			0 8px 32px -8px rgba(0, 0, 0, 0.7),
-			0 0 20px -10px var(--blade-glow);
+			var(--glass-bevel),
+			0 0 18px -8px color-mix(in srgb, var(--blade-tint) 40%, transparent),
+			0 16px 40px -10px rgba(0, 0, 0, 0.75);
 	}
-
-	.blade-bar {
-		position: absolute;
-		left: 0;
-		top: 0;
-		bottom: 0;
-		width: 3px;
-		background: var(--blade-color);
-		box-shadow: 0 0 8px var(--blade-color);
+	/* That theme exists to remove faint edges, so the border goes full strength. */
+	:global([data-theme='high-contrast']) .blade {
+		border-color: var(--blade-tint);
 	}
 
 	.blade-icon {
 		flex-shrink: 0;
-		width: 26px;
-		height: 26px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--blade-icon-bg);
-		border: 1px solid var(--blade-border);
-		border-radius: var(--radius-hairline);
-		color: var(--blade-icon);
+		width: 36px;
+		height: 36px;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--blade-tint) 14%, transparent);
+		border: 1px solid color-mix(in srgb, var(--blade-tint) 35%, transparent);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.08),
+			0 0 14px -4px color-mix(in srgb, var(--blade-tint) 55%, transparent);
+		color: var(--blade-tint);
 	}
 
+	/* Title and message sit as one block, centred against the icon and the
+	   close, so the padding above and below the text is the same. */
 	.blade-body {
 		flex: 1;
 		min-width: 0;
-		padding-top: 2px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
 	}
 	.blade-title {
-		font-family: var(--sans-brand);
+		font-family: var(--sans);
 		font-size: 0.875rem;
-		font-weight: 700;
-		color: var(--fg);
-		line-height: 1.2;
-		margin-bottom: 3px;
-	}
-	/* --fg-muted, not --fg-dim: the blade's own near-black face drops --fg-dim to
-	   ~4:1, under AA, and a toast is read once in passing or not at all — there
-	   is no second look to recover the sentence from. 500 because JetBrains Mono
-	   ships one self-hosted, so the extra stem weight is a real face rather than
-	   a synthetic smear. */
-	.blade-message {
-		font-family: var(--mono);
-		font-size: 0.75rem;
 		font-weight: 500;
+		color: var(--fg);
+		line-height: 1.35;
+		text-wrap: balance;
+	}
+	/* --fg-muted, not --fg-dim: the black face drops --fg-dim to ~4:1, under
+	   AA, and a toast is read once in passing or not at all. `pretty` keeps a
+	   wrapped message from leaving one word alone on its last line. */
+	.blade-message {
+		font-family: var(--sans);
+		font-size: 0.8125rem;
 		color: var(--fg-muted);
-		line-height: 1.55;
+		line-height: 1.45;
+		text-wrap: pretty;
 	}
 	.blade-action {
+		align-self: flex-start;
 		margin-top: 8px;
-		padding: 3px 10px;
-		background: transparent;
-		border: 1px solid var(--blade-border);
-		border-radius: var(--radius-hairline);
-		color: var(--blade-icon);
-		font-family: var(--mono);
-		font-size: 0.625rem;
-		letter-spacing: 0.06em;
+		padding: 4px 12px;
+		background: color-mix(in srgb, var(--blade-tint) 10%, transparent);
+		border: 1px solid color-mix(in srgb, var(--blade-tint) 40%, transparent);
+		border-radius: 999px;
+		color: var(--blade-tint);
+		font-family: var(--sans);
+		font-size: 0.75rem;
+		font-weight: 500;
 		cursor: pointer;
 		transition:
 			background 0.15s,
 			border-color 0.15s;
 	}
 	.blade-action:hover {
-		background: var(--blade-icon-bg);
-		border-color: var(--blade-color);
+		background: color-mix(in srgb, var(--blade-tint) 22%, transparent);
+		border-color: color-mix(in srgb, var(--blade-tint) 60%, transparent);
 	}
 
 	.blade-close {
 		flex-shrink: 0;
-		margin-top: 2px;
-		width: 20px;
-		height: 20px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		width: 26px;
+		height: 26px;
+		display: grid;
+		place-items: center;
+		padding: 0;
+		border: none;
+		border-radius: var(--radius-control);
 		background: transparent;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		border-radius: var(--radius-hairline);
 		color: var(--fg-muted);
 		cursor: pointer;
-		padding: 0;
 		transition:
 			color 0.15s,
-			border-color 0.15s;
+			background 0.15s;
 	}
 	.blade-close:hover {
-		color: var(--blade-icon);
-		border-color: var(--blade-border);
+		color: var(--fg);
+		background: color-mix(in srgb, var(--fg) 8%, transparent);
 	}
 
+	/* Inset by the corner radius so the line ends clean instead of being
+	   clipped by the curve. */
 	.blade-progress {
 		position: absolute;
-		left: 3px;
-		right: 0;
+		left: var(--radius-surface);
+		right: var(--radius-surface);
 		bottom: 0;
 		height: 2px;
-		background: var(--blade-color);
-		opacity: 0.45;
+		border-radius: 2px;
+		background: var(--blade-tint);
+		box-shadow: 0 0 8px var(--blade-tint);
+		opacity: 0.6;
 		transform-origin: left;
 		animation: blade-progress linear forwards;
 	}

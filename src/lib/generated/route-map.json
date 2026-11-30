@@ -2,6 +2,7 @@
   "/actions": [
     "ActionsMenu",
     "ExportMenu",
+    "Save",
     "Icon"
   ],
   "/alert-blade": [
@@ -87,6 +88,7 @@
     "ConfigBlock",
     "ConsensusBar",
     "Timeline",
+    "RecordList",
     "CollapsibleStack",
     "CollapsibleStackRow",
     "SheetDrawer",

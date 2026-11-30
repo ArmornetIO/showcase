@@ -12,7 +12,7 @@
 // implemented.
 //
 // KEEP IN STEP WITH: `applyStrike`, `applyRedSupport`, `applyBlue` and
-// `applyRecon` in `internal/breach/match.go`. The Go engine is the authority —
+// `applyRecon` in `engine/breach/match.go`. The Go engine is the authority —
 // the TypeScript in `internal/` is the offline demo's copy of it and decides
 // nothing on a real table. This is documentation of that code and nothing else
 // reads it.
@@ -141,7 +141,7 @@ export const CARD_NOTES: Record<string, CardNote> = {
  * Heat a red move puts into the target’s territory, by outcome.
  *
  * Mirrors `applyStrike` (attacks) and `applyRedSupport` (everything else red
- * plays) in `internal/breach/match.go` — those two functions are the authority
+ * plays) in `engine/breach/match.go` — those two functions are the authority
  * and this is a reader for the rules page. The two branches are genuinely
  * different formulas, which is exactly why a player cannot infer these numbers
  * from the noise pip on the card face, and why they are printed here.

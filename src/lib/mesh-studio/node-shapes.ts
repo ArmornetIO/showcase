@@ -199,23 +199,25 @@ export function silhouettePath(spec: ShapeSpec, r: number): string {
 
 const SIGNET: Record<MeshNodeType, ShapeSpec> = {
 	// Disc + sovereign inner ring — root of trust, the anchor primitive.
-	'control-plane': { kind: 'disc', innerRings: [0.72], strokeWidth: 2.4, doubleStroke: true },
+	'server': { kind: 'disc', innerRings: [0.72], strokeWidth: 2.4, doubleStroke: true },
 	// Tilted rounded-square → diamond; corners bulge to the 4 ports = an actor in motion.
-	'agentic': { kind: 'squircle', n: 4, rotate: 45, strokeWidth: 1.9 },
+	'agent': { kind: 'squircle', n: 4, rotate: 45, strokeWidth: 1.9 },
 	// Escutcheon — round-shouldered dome tapering to a downward apex point.
-	'proxy': { kind: 'shield', n: 2.6, apexAngle: 90, apexAmp: 0.32, apexSigma: 24, strokeWidth: 2.2, doubleStroke: true },
-	// Flat-top hexagon — the tessellating edge-resident sensor.
-	'daemon': { kind: 'hexagon', hexPhase: 15, strokeWidth: 1.5 },
+	'relay': { kind: 'shield', n: 2.6, apexAngle: 90, apexAmp: 0.32, apexSigma: 24, strokeWidth: 2.2, doubleStroke: true },
+	// Flat-top hexagon — a shelf of records the agents file into.
+	'library': { kind: 'hexagon', hexPhase: 15, strokeWidth: 1.5 },
+	'external': { kind: 'disc', strokeWidth: 1 },
 };
 
 const INSTRUMENT: Record<MeshNodeType, ShapeSpec> = {
 	// Triple-ring gauge — the deepest instrument = authority.
-	'control-plane': { kind: 'disc', innerRings: [0.8, 0.58], strokeWidth: 2.4, doubleStroke: true },
+	'server': { kind: 'disc', innerRings: [0.8, 0.58], strokeWidth: 2.4, doubleStroke: true },
 	// True circles. The squared shoulders, chamfer and notches that used to tell
 	// these apart read as a badly drawn circle, never as a type.
-	'agentic': { kind: 'disc', strokeWidth: 1.8 },
-	'proxy': { kind: 'disc', strokeWidth: 2.2, doubleStroke: true },
-	'daemon': { kind: 'disc', strokeWidth: 1.5 },
+	'agent': { kind: 'disc', strokeWidth: 1.8 },
+	'relay': { kind: 'disc', strokeWidth: 2.2, doubleStroke: true },
+	'library': { kind: 'disc', strokeWidth: 1.5 },
+	'external': { kind: 'disc', strokeWidth: 1 },
 };
 
 export function shapeForType(concept: ShapeConcept, type: MeshNodeType): ShapeSpec {

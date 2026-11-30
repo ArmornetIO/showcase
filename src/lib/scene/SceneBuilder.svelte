@@ -191,7 +191,7 @@
 					kind: 'mesh.node',
 					place: { mode: 'solved' },
 					tags: ['agent'],
-					node: { type: 'agentic', state: 'healthy', label: id, r: 32, flow: 0.4, opacity: 1 },
+					node: { type: 'agent', state: 'healthy', label: id, r: 32, flow: 0.4, opacity: 1 },
 				},
 			],
 		};

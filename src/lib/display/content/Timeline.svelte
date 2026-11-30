@@ -12,6 +12,8 @@
 	export type TimelineVariant = 'rail' | 'feed' | 'hud';
 
 	import { fly } from 'svelte/transition';
+	import { untrack } from 'svelte';
+	import { hookChanged, instanceKey, registerHook } from '../../agent/hooks.svelte.js';
 	import Icon from '../../icons/Icon.svelte';
 	import type { IconName } from '../../icons/Icon.svelte';
 
@@ -59,9 +61,55 @@
 	interface TimelineProps {
 		events: TimelineEvent[];
 		variant?: TimelineVariant;
+		/** Names the timeline for the org's agent; else its first event's title. */
+		name?: string;
 	}
 
-	let { events, variant = 'rail' }: TimelineProps = $props();
+	let { events, variant = 'rail', name }: TimelineProps = $props();
+
+	// The org's agent reads the events as plain records, in the order drawn.
+	const READ_CAP = 200;
+	let rootEl = $state<HTMLElement | null>(null);
+	let hookId = '';
+	const box = () => (rootEl?.firstElementChild as HTMLElement | null) ?? null;
+	$effect(() => {
+		const el = box();
+		if (!el) return;
+		const key = instanceKey('timeline', { name }, el, events[0]?.title);
+		hookId = `timeline:${key}`;
+		return registerHook({
+			id: hookId,
+			decl: {
+				name: 'timeline',
+				kind: 'read',
+				description: `A history of events, drawn as ${variant}.`,
+				moves: ['read', 'point']
+			},
+			summary: () => `${key}: ${events.length} ${events.length === 1 ? 'event' : 'events'}`,
+			read: () => ({
+				count: events.length,
+				events: events.slice(0, READ_CAP).map((e) => ({
+					when: e.when,
+					title: e.title,
+					...(e.subject ? { subject: e.subject } : {}),
+					...(e.trail ? { trail: e.trail } : {}),
+					...(e.desc ? { desc: e.desc } : {}),
+					...(e.transition ? { change: `${e.transition.from} → ${e.transition.to}` } : {}),
+					...(e.qualifiers?.length ? { qualifiers: e.qualifiers } : {}),
+					...((e.count ?? 0) > 1 ? { count: e.count } : {}),
+					...(e.group ? { group: e.group } : {}),
+					...(e.tone ? { tone: e.tone } : {})
+				})),
+				...(events.length > READ_CAP ? { cut: `first ${READ_CAP} of ${events.length}` } : {})
+			}),
+			element: box,
+			apply: async () => ({ ok: true })
+		});
+	});
+	$effect(() => {
+		void events.length;
+		untrack(() => hookId && hookChanged(hookId));
+	});
 
 	const TONE_COLOR: Record<TimelineTone, string> = {
 		ok: '#34d399',
@@ -105,6 +153,7 @@
 	}
 </script>
 
+<div class="tl-root" bind:this={rootEl}>
 {#if variant === 'hud'}
 	<ul class="hud">
 		{#each events as event, i (keyOf(event))}
@@ -273,8 +322,13 @@
 		{/each}
 	</div>
 {/if}
+</div>
 
 <style>
+	/* A wrapper only so the hook can find the drawn list; it draws nothing. */
+	.tl-root {
+		display: contents;
+	}
 	.hud {
 		list-style: none;
 		margin: 0;
@@ -338,6 +392,17 @@
 	}
 	a.hud-link:hover .hud-subject {
 		text-decoration: underline;
+	}
+	/* A finger needs the whole row to be the link, not the one text line inside
+	   a 24px row — that left a 14px strip to hit. */
+	@media (pointer: coarse) {
+		.hud-row {
+			height: 36px;
+		}
+		.hud-link {
+			align-self: stretch;
+			align-items: center;
+		}
 	}
 	.hud-icon {
 		flex-shrink: 0;

@@ -82,7 +82,7 @@
 			'<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
 		key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11.1 11.9 7 16"/>',
 		fingerprint:
-			'<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 17.5c3.16-1.65 5.78-5 6-8.5"/><path d="M20 12c0 1.9-.18 3.74-.5 5.5"/><path d="M9 15.49C9.15 12 9 8 7.93 6"/><path d="M4.93 9C3.16 12 2 15.02 2 17.5"/>',
+			'<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>',
 
 		// ── UI controls ────────────────────────────────────────────────────────
 		settings:
@@ -109,10 +109,23 @@
 			'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
 		'git-fork':
 			'<circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>',
+		// The Overview: a solid globe with one meridian and the equator cut out, and
+		// a node riding off its shoulder. Solid so it reads at 16px beside the filled
+		// Mesh shield; the mask cuts a moat round the node so the two never touch.
+		'globe-orbit':
+			'<defs><mask id="icon-globe-orbit"><rect width="24" height="24" fill="white" stroke="none"/><path d="M11 3C7.5 6.5 7.5 17.5 11 21M2 12h18" fill="none" stroke="black" stroke-width="1.8"/><circle cx="19" cy="5" r="4.2" fill="black" stroke="none"/></mask></defs><circle cx="11" cy="12" r="9" fill="currentColor" stroke="none" mask="url(#icon-globe-orbit)"/><circle cx="19" cy="5" r="2.4" fill="currentColor" stroke="none"/>',
+		// The language mode's scales, cut down for 16px: solid pans, base and finial,
+		// no chains. The mode keeps its detailed `mode-language` glyph, which the mesh
+		// and its 3D piece are built from; this is for small chrome like the rail.
+		scales:
+			'<path d="M12 5v13M4 7.5h16" stroke-width="2"/><path d="M8 20.5h8l-1-2.5H9z" fill="currentColor"/><circle cx="12" cy="4.5" r="1.6" fill="currentColor" stroke="none"/><path d="M1.5 12.5h7a3.5 3.5 0 0 1-7 0zM15.5 12.5h7a3.5 3.5 0 0 1-7 0z" fill="currentColor" stroke="none"/><path d="M5 7.5v5M19 7.5v5"/>',
 		globe:
 			'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
 		clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
 		user: '<circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/>',
+		// A person signed off: who reviews, as against `users` (who is assigned).
+		'user-check':
+			'<circle cx="10" cy="8" r="4"/><path d="M17 21a7 7 0 0 0-14 0"/><path d="m16 11 2 2 4-4"/>',
 		users:
 			'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
 		'log-out':

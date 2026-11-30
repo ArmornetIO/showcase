@@ -76,10 +76,6 @@ func Handler(set Set, h *Holder, opts HandlerOptions) http.Handler {
 	rendered := buildPages(rt, shell)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// No URL of ours reaches another site, yet one app can still tell which
-		// of our pages sent a visitor: BREACH reads the stepper's to skip its
-		// start screen. `no-referrer` would break that.
-		w.Header().Set("Referrer-Policy", "same-origin")
 		var p Principal
 		if opts.Principal != nil {
 			p = opts.Principal(r)

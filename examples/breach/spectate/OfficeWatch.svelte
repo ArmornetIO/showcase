@@ -2,7 +2,7 @@
 	// ── God mode · an Insider Threat match, through one player ────────────────
 	// The office as the followed player sees it — their view, their reactions,
 	// the cues those carry — and a cue to send any of them. The server decides
-	// what reaches whom (internal/breach/spectate.go, linehub handleBreachCue);
+	// what reaches whom (engine/breach/spectate.go, linehub handleBreachCue);
 	// this only says which seat to follow and which cue to send.
 	import { HudCard, IconButton, Tooltip, type IconName } from 'showcase';
 	import InsiderThreat from '../InsiderThreat.svelte';

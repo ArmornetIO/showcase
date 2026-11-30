@@ -1,3 +1,5 @@
+import { createFlagStore } from 'showcase';
+
 // ── The table API ────────────────────────────────────────────────────────────
 // The two things a browser does over plain HTTP, before there is a socket.
 //
@@ -17,7 +19,7 @@ const BASE = '/api/breach';
 
 /** Which game a table plays. Not `mode` — that already means how characters are
  *  dealt. Mirrors `breach.Variant` in Go. */
-export type TableVariant = 'ctf' | 'insider_threat';
+export type TableVariant = 'ctf' | 'insider_threat' | 'path_to_prod';
 
 export interface TableConfig {
 	/** The table: `2v2` (default) or `1v1` for the CTF, `4p`–`8p` for Insider
@@ -28,6 +30,8 @@ export interface TableConfig {
 	/** `ctf` (default). `insider_threat` is refused unless the server has
 	 *  the feature on — see `insiderThreatOffered`. */
 	variant?: TableVariant;
+	/** Arrivals stand until they take a chair. Unset, the server seats them. */
+	manual_seats?: boolean;
 }
 
 /**
@@ -44,10 +48,30 @@ export interface TableConfig {
  * configs/server.dev.yaml, which has the feature on, so dev mirrors it — the
  * same fallback app-ui's featureFlags.ts makes.
  */
-export function insiderThreatOffered(): boolean {
-	const rc = (globalThis as { __ARMORNET__?: { features?: Record<string, boolean> } }).__ARMORNET__;
-	if (!rc && import.meta.env.DEV) return true;
-	return rc?.features?.breach_insider_threat === true;
+export const insiderThreatOffered = (): boolean => featureOffered('breach_insider_threat');
+
+/** Path to Prod and Chain of Command run entirely in this browser. One flag
+ *  each so they can ship one at a time; same injection and dev fallback as
+ *  Insider Threat. */
+export const pathToProdOffered = (): boolean => featureOffered('breach_path_to_prod');
+export const chainOfCommandOffered = (): boolean => featureOffered('breach_chain_of_command');
+
+type BreachFlag = 'breach_insider_threat' | 'breach_path_to_prod' | 'breach_chain_of_command';
+
+// The shared flag engine, bound with app-ui's storage keys: breach is served
+// from the same origin, so an override set on /admin/flags applies here too.
+const flags = createFlagStore<BreachFlag>({
+	overridesKey: 'armornet-feature-flags',
+	serveModeKey: 'armornet-serve-mode',
+	runtimeGlobal: '__ARMORNET__',
+	defaultServeMode: 'marketing',
+	keys: ['breach_insider_threat', 'breach_path_to_prod', 'breach_chain_of_command']
+});
+
+function featureOffered(key: BreachFlag): boolean {
+	const injected = (globalThis as { __ARMORNET__?: unknown }).__ARMORNET__;
+	if (!injected && import.meta.env.DEV) return true;
+	return flags.isEnabled(key);
 }
 
 export interface OpenedTable {
@@ -121,7 +145,7 @@ export async function listLiveTables(signal?: AbortSignal): Promise<LiveTable[]>
 	return body.tables ?? [];
 }
 
-/** The scripted simulations a god admin may run (internal/breach/scripts).
+/** The scripted simulations a god admin may run (engine/breach/scripts).
  *  Empty on any server not built with the `dev` tag. */
 export async function listSimulations(signal?: AbortSignal): Promise<string[]> {
 	const res = await fetch('/api/admin/breach/sims', { credentials: 'same-origin', signal });
@@ -256,32 +280,12 @@ export function playHref(): string {
 	return p.endsWith(RULES_SEGMENT) ? p.slice(0, -RULES_SEGMENT.length) || '/' : p;
 }
 
-/** The path segment that opens the game on Insider Threat, for a link that
- *  should land on the office rather than on Breach. */
-const INSIDER_SEGMENT = '/insider';
-
 /** The query key and values that carry the picked game through the stepper.
  *  Mirrors `BREACH_GAME_PARAM` in app-ui's `breach/flow.ts`, which sends a
  *  visitor carrying neither a game nor a table back here to pick one. */
 const GAME_PARAM = 'game';
 const INSIDER_GAME = 'insider';
 const CTF_GAME = 'ctf';
-
-/** Was this page opened on Insider Threat's link? Same SPA-fallback reasoning
- *  as `isRulesPath`: only the client can tell the paths apart. */
-export function isInsiderPath(): boolean {
-	if (typeof location === 'undefined') return false;
-	return location.pathname.replace(/\/$/, '').endsWith(INSIDER_SEGMENT);
-}
-
-/** The CTF's link, needed because the start screen opens on Insider Threat
- *  wherever it is offered. */
-const CTF_SEGMENT = '/ctf';
-
-export function isCtfPath(): boolean {
-	if (typeof location === 'undefined') return false;
-	return location.pathname.replace(/\/$/, '').endsWith(CTF_SEGMENT);
-}
 
 /** The game picked on the start screen, which the stepper carries. Module
  *  state because a refusal anywhere in this file may send the visitor there. */
@@ -290,6 +294,18 @@ let insiderPicked = false;
 export function pickInsider(on: boolean): void {
 	insiderPicked = on;
 }
+
+/** A browser-only game with no save is open (Chain of Command). Module state
+ *  because the deploy watcher in `main.ts` sits outside the Lobby, and that
+ *  game has nothing to come back to after a reload. Path to Prod is a table
+ *  mode with a save of its own, so it never sets this. */
+let browserGameOpen = false;
+
+export function setBrowserModeOpen(on: boolean): void {
+	browserGameOpen = on;
+}
+
+export const browserModeOpen = (): boolean => browserGameOpen;
 
 /** `?halloween` on Insider Threat's link: the start screen in its Halloween
  *  look, for a post that wants the office after hours. */
@@ -422,7 +438,7 @@ async function explain(res: Response): Promise<string> {
 export const INVITE_PARAM = 't';
 
 /**
- * A table id, exactly as `newTableID` in `internal/breach/registry.go` mints
+ * A table id, exactly as `newTableID` in `engine/breach/registry.go` mints
  * one: 80 bits of CSPRNG as unpadded uppercase base32, so sixteen characters of
  * `A-Z2-7` and nothing else.
  *

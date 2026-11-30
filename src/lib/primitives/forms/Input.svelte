@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { registerFieldHook } from '../../agent/fieldHook.js';
+
 	export type InputType = 'text' | 'search' | 'url' | 'email' | 'password' | 'number';
 	export type InputStatus = 'default' | 'error' | 'success' | 'warn';
 	export type InputSize = 'sm' | 'md' | 'lg';
@@ -23,6 +26,11 @@
 		oninput?: (e: Event & { currentTarget: HTMLInputElement }) => void;
 		onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void;
 		onkeydown?: (e: KeyboardEvent & { currentTarget: HTMLInputElement }) => void;
+		/** "off" keeps the value from the org's agent entirely (secrets,
+		 *  type-to-confirm); it can only point at the field. */
+		agent?: 'off';
+		/** The field saves when it changes; an agent's fill follows the Save rule. */
+		saves?: 'versioned' | 'sensitive';
 	}
 
 	let {
@@ -42,11 +50,36 @@
 		class: cls = '',
 		oninput,
 		onchange,
-		onkeydown
+		onkeydown,
+		agent,
+		saves
 	}: InputProps = $props();
+
+	let el = $state<HTMLInputElement | null>(null);
+	let changed: (() => void) | undefined;
+	$effect(() => {
+		if (!el) return;
+		const h = registerFieldHook({
+			el,
+			name,
+			id,
+			placeholder,
+			off: agent === 'off' || type === 'password',
+			saves,
+			value: () => value,
+			set: (v) => (value = v)
+		});
+		changed = h.changed;
+		return h.release;
+	});
+	$effect(() => {
+		void value;
+		untrack(() => changed?.());
+	});
 </script>
 
 <input
+	bind:this={el}
 	{type}
 	bind:value
 	{placeholder}

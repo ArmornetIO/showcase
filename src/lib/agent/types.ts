@@ -21,9 +21,22 @@ export interface ArmornetAgent {
 		opts: { capabilities: string[]; agent_type?: string }
 	): Promise<{ capabilities: string[] }>;
 	send(capability: string, type: string, payload: Uint8Array): Promise<void>;
-	on(capability: string, handler: (type: string, payload: Uint8Array) => void): Promise<void>;
+	/** `peer` and `subject` are set only for a frame sealed end to end: the
+	 *  sender's instance uid and the client id its certificate names. */
+	on(
+		capability: string,
+		handler: (type: string, payload: Uint8Array, peer?: string, subject?: string) => void
+	): Promise<void>;
 	off(capability: string): Promise<void>;
 	close(): Promise<void>;
+	/** Seals io.armornet.chat end to end: resolves once the hub has certified
+	 *  this session's key against `serverKeys`. */
+	chatOpen?(...serverKeys: Uint8Array[]): Promise<void>;
+	/** Seals one frame for an agent instance; a reply is accepted only from an
+	 *  instance certified as `clientId`. */
+	chatSend?(peer: string, clientId: string, type: string, payload: Uint8Array): Promise<void>;
+	/** Asks the hub for a live instance of an agent (an encoded Pick). */
+	chatPick?(payload: Uint8Array): Promise<void>;
 
 	/** Connection-level, so it is a property rather than a subscription: it is
 	 *  not about any one capability, and every session on the socket needs it. */
@@ -32,7 +45,12 @@ export interface ArmornetAgent {
 
 declare global {
 	// wasm_exec.js, loaded by the host page or by the loader, defines this.
-	const Go: { new (): { importObject: WebAssembly.Imports; run(i: WebAssembly.Instance): void } };
+	const Go: {
+		new (): {
+			importObject: WebAssembly.Imports;
+			run(i: WebAssembly.Instance): void;
+		};
+	};
 	interface Window {
 		armornet?: ArmornetAgent;
 	}

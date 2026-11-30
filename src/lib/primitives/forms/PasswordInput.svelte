@@ -36,6 +36,7 @@
 
 <div class="pw-wrap">
 	<Input
+		agent="off"
 		type={revealed ? 'text' : 'password'}
 		bind:value
 		{placeholder}

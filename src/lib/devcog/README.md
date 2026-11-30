@@ -140,6 +140,21 @@ for. An explicit arm from the cluster's own button always wins back the nit flow
 `showcase/src/lib/primitives/chrome/PanelShapeControls.svelte` is the reference
 for this half — it picks a card and re-shapes it in place.
 
+## A button in the cluster — `ClusterAction`
+
+A tool that is a surface beside the page rather than a tab in the console (the
+console panel would cover the page it works on) gets a cluster button instead.
+`actions` is optional, so no other mount changes; the host's buttons stack above
+inspect and the cog, which never move.
+
+```svelte
+<DevCog actions={[{ id: 'agent-chat', label: 'Agent chat (⌘J)', glyph, pressed: open, onclick: toggle }]} />
+```
+
+`glyph` is a `DevGlyph` (24×24 path data, like `icons.ts`). The host owns the
+surface, its shortcut and its `data-devcog` marking; the cluster only draws the
+button. app-ui's agent drawer is the one user.
+
 ## Every app gets one — the framework's console
 
 In development a compose engine injects this console into **every page it
@@ -209,6 +224,13 @@ From `showcase/devcog`:
 - `NitsController`, `DEVCOG_ATTR`, `NitCapture` — the reactive half, exported so
   a host can drive a batch from a shortcut or menu rather than only the console.
   `DEVCOG_ATTR` marks host chrome the element inspector must skip.
+- `NitLayer` — the capture overlay alone (highlight, note popup, outlines), for
+  a host that drives a batch from its own panel
+- **sinks** — `registerNitSink`, `nitSinks`, `onNitSinks`, `NitSink`,
+  `NitSinkAction`. A page script registers a sink and the CAPTURE group shows
+  one button per action, handed the ticked nits (or all). The list lives on
+  `window` under a registered symbol, because the script and the console are
+  separate bundles
 - `perfBudget`, `PerfTier`, `PerfPanel` — re-exported from `../perf/` for
   convenience
 

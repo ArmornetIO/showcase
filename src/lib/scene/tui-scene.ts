@@ -86,7 +86,7 @@ export const TUI_SCENE: Scene = {
 			kind: 'mesh.node',
 			place: { mode: 'pinned', x: 280, y: 220 },
 			tags: ['device'],
-			node: { type: 'daemon', state: 'dormant', label: 'your terminal', r: 34, flow: 0, opacity: 1 },
+			node: { type: 'external', state: 'dormant', label: 'your terminal', r: 34, flow: 0, opacity: 1 },
 		},
 		{
 			id: 'e-session',

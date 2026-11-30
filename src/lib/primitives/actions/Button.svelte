@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { instanceKey, registerHook } from '../../agent/hooks.svelte.js';
 
 	export type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'ghost-danger' | 'solid' | 'solid-ghost' | 'app-solid';
 	export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -36,6 +37,13 @@
 		form?: string;
 		class?: string;
 		onclick?: (e: MouseEvent) => void;
+		/** Names this button for the org's agent; else its text is used. */
+		name?: string;
+		/** It only opens a drawer, dialog or menu, or follows a link, and saves
+		 *  nothing, so an agent may press it. Any other button is only pointed at. */
+		opens?: boolean;
+		/** Register the page hook. Off inside Save, which registers its own. */
+		hook?: boolean;
 		children: Snippet;
 	}
 
@@ -54,8 +62,32 @@
 		form,
 		class: cls = '',
 		onclick,
+		name,
+		opens = false,
+		hook = true,
 		children
 	}: ButtonProps = $props();
+
+	let el = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!el || !hook) return;
+		const key = instanceKey('button', { name }, el, el.textContent ?? undefined);
+		return registerHook({
+			id: `button:${key}`,
+			decl: { name: 'button', kind: 'move', description: 'A button.', moves: ['click', 'point'], anchor: true },
+			opens,
+			summary: () => el?.textContent?.trim() || key,
+			read: () => ({ disabled, opens }),
+			element: () => el,
+			apply: async (m) => {
+				if (m.move === 'point') return { ok: true };
+				if (!opens) return { error: 'only a person can press this' };
+				if (disabled || loading) return { error: 'this button is not available right now' };
+				el?.click();
+				return { ok: true };
+			}
+		});
+	});
 
 	// A pill draws from `tone`, so its `variant` class is dropped rather than
 	// layered under it — otherwise the chip's clip-path and tracking bleed through.
@@ -67,12 +99,12 @@
 </script>
 
 {#if href}
-	<a {href} {target} class={cls_} {onclick}>
+	<a bind:this={el} {href} {target} class={cls_} {onclick}>
 		{#if loading}<span class="btn-spinner" aria-hidden="true"></span>{/if}
 		{@render children()}
 	</a>
 {:else}
-	<button {type} {form} {disabled} {onclick} class={cls_} aria-busy={loading} aria-pressed={pressed}>
+	<button bind:this={el} {type} {form} {disabled} {onclick} class={cls_} aria-busy={loading} aria-pressed={pressed}>
 		{#if loading}<span class="btn-spinner" aria-hidden="true"></span>{/if}
 		{@render children()}
 	</button>

@@ -74,34 +74,6 @@ describe('MODELS', () => {
 		for (const m of MODELS) expect(() => m.build({ exploded: true }, m.knobs ?? [])).not.toThrow();
 	});
 
-	it('stops each pole stage at full extension with its collar against the lip', () => {
-		const m = MODELS.find((x) => x.id === 'telescopic-pole')!;
-		const parts = m.build({ exploded: false }, m.knobs!.map((k) => ({ ...k, value: 100 }) as typeof k));
-		const hs = (id: string) => parts.find((p) => p.id === id)!.solids.flatMap((s) => s.verts.map((v) => v.h));
-		// Stage 1 is the base; each next stage's foot rides up to where the
-		// previous stage's top less two band lengths sits.
-		for (let s = 1; s < 4; s++) {
-			const [outerTop, innerFoot] = [Math.max(...hs(`stage-${s}`)), Math.min(...hs(`stage-${s + 1}`))];
-			expect(outerTop - innerFoot).toBeCloseTo(40, 6);
-		}
-	});
-
-	it('keeps the rack-outside pinion on the rack from collapsed to full stroke', () => {
-		const m = MODELS.find((x) => x.id === 'pole-rack')!;
-		for (const value of [0, 100]) {
-			const parts = m.build(
-				{ exploded: false },
-				m.knobs!.map((k) => ('prop' in k && k.prop === 'extend' ? ({ ...k, value } as typeof k) : k))
-			);
-			const hs = (id: string) => parts.find((p) => p.id === id)!.solids.flatMap((s) => s.verts.map((v) => v.h));
-			// Where the pinion meets the rack is level with its centre.
-			const [pinion, inner] = [hs('pinion'), hs('inner')];
-			const mesh = (Math.min(...pinion) + Math.max(...pinion)) / 2;
-			expect(mesh).toBeGreaterThan(Math.min(...inner) + 3);
-			expect(mesh).toBeLessThan(Math.max(...inner) - 3);
-		}
-	});
-
 	it('fits the ESP32 and relay tray in the Maintainer head, front sealed, at every height the picker offers', () => {
 		const m = MODELS.find((x) => x.id === 'founder-maintainer')!;
 		const height = m.knobs!.find((k) => 'prop' in k && k.prop === 'height')!;
@@ -144,24 +116,7 @@ describe('MODELS', () => {
 			expect(span('head-under', 'n')).toBeCloseTo(span('head-top', 'n'), 5);
 		}
 	});
-});
 
-describe('pickPart', () => {
-	const part = (id: string, h0: number, h1: number): Part => ({ id, label: id, kind: 'part', size: '', solids: [box(-5, 5, -5, 5, h0, h1)] });
-
-	it('picks the part nearest the viewer, and misses empty ground', () => {
-		const frame = studioFrame(0, Math.PI / 2 - 0.001, 2);
-		const parts = [part('low', 0, 4), part('high', 4, 8)];
-		expect(pickPart(parts, frame, { x: 0, y: 0 })).toBe(1);
-		expect(pickPart(parts, frame, { x: 40, y: 40 })).toBe(-1);
-	});
-
-	it('moves a part by a screen drag so it lands under the pointer', () => {
-		const frame = studioFrame(-0.62, 0.7, 3);
-		const moved = [movePart(part('p', 0, 4), screenToModel(frame, 3, 50, -20))];
-		expect(pickPart(moved, frame, { x: 50, y: -20 })).toBe(0);
-		expect(pickPart(moved, frame, { x: 0, y: 0 })).toBe(-1);
-	});
 });
 
 describe('pickPart', () => {

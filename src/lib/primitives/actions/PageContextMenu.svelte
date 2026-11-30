@@ -148,7 +148,9 @@
 			: 'text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-raised)]';
 </script>
 
-<div class="flex items-center gap-1.5 min-w-0">
+<!-- Wraps rather than running off the right edge when a phone is narrower
+     than the strip. -->
+<div class="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
 	<!-- page-specific control slot (e.g. mesh layout picker) -->
 	{@render controls?.()}
 
@@ -221,7 +223,7 @@
 			type="button"
 			onclick={a.onclick}
 			disabled={a.disabled || a.loading}
-			class="flex items-center gap-1 h-7 px-2 rounded-md font-mono text-[0.68rem] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-raised)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+			class="flex shrink-0 items-center whitespace-nowrap gap-1 h-7 px-2 rounded-md font-mono text-[0.68rem] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-raised)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
 		>
 			{#if a.icon}<Icon name={a.loading ? 'loader-2' : a.icon} size={13} />{/if}
 			{a.label}
@@ -263,7 +265,7 @@
 			type="button"
 			onclick={primary.onclick}
 			disabled={primary.disabled || primary.loading}
-			class="flex items-center gap-1 h-7 px-2.5 rounded-md border border-[var(--accent)]/45 bg-[var(--accent-faint-strong)] text-[var(--accent)] font-mono text-[0.68rem] font-semibold hover:border-[var(--accent)] hover:bg-[var(--accent)]/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--accent)]/45 disabled:hover:bg-[var(--accent-faint-strong)]"
+			class="flex shrink-0 items-center whitespace-nowrap gap-1 h-7 px-2.5 rounded-md border border-[var(--accent)]/45 bg-[var(--accent-faint-strong)] text-[var(--accent)] font-mono text-[0.68rem] font-semibold hover:border-[var(--accent)] hover:bg-[var(--accent)]/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--accent)]/45 disabled:hover:bg-[var(--accent-faint-strong)]"
 		>
 			<Icon name={primary.loading ? 'loader-2' : (primary.icon ?? 'plus')} size={13} />
 			{primary.label}
@@ -298,15 +300,33 @@
 {/snippet}
 
 {#snippet searchField()}
-	<div class="flex items-center gap-1.5">
-		<Icon name="search" size={13} class="text-[var(--fg-dim)]" />
+	<!-- The field draws the focus state itself (border + glyph go accent), so the
+	     input's own outline is suppressed rather than doubled. -->
+	<label
+		class="group flex items-center gap-2 h-8 min-w-64 px-2.5 rounded-md border border-[var(--border)] bg-[var(--input-bg)] transition-colors hover:border-[var(--border-strong)] focus-within:border-[var(--accent)]/60 focus-within:bg-[var(--accent-faint)]"
+	>
+		<Icon
+			name="search"
+			size={13}
+			class="shrink-0 text-[var(--fg-dim)] transition-colors group-focus-within:text-[var(--accent)]"
+		/>
 		<input
+			type="text"
 			value={search?.value ?? ''}
 			oninput={(e) => search?.set((e.currentTarget as HTMLInputElement).value)}
 			placeholder={search?.placeholder ?? 'Search…'}
-			class="flex-1 bg-transparent outline-none font-mono text-[0.72rem] text-[var(--fg)] placeholder:text-[var(--fg-dim)]"
+			class="flex-1 min-w-0 p-0 border-0 bg-transparent outline-none! font-mono text-[0.72rem] text-[var(--fg)] placeholder:text-[var(--fg-dim)]"
 		/>
-	</div>
+		{#if search?.value}
+			<button
+				type="button"
+				onclick={() => search?.set('')}
+				aria-label="Clear search"
+				class="shrink-0 flex items-center justify-center w-5 h-5 rounded text-[var(--fg-dim)] hover:text-[var(--fg)] hover:bg-[var(--surface-raised)]"
+				><Icon name="x" size={11} /></button
+			>
+		{/if}
+	</label>
 {/snippet}
 
 <style>

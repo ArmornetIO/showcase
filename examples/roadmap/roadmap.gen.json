@@ -2,6 +2,7 @@
   "$generated": "cmd/roadmapgen from docs/roadmap. DO NOT EDIT.",
   "as_of": "2026-10-01",
   "current_version": "0.0.14",
+  "phase": "alpha",
   "launch": {
     "date": "2026-09-09",
     "title": "Alpha launch: Breach, Showcase and alpha sign-up"
@@ -10,32 +11,28 @@
     {
       "version": "0.0.14",
       "bump": "maintenance",
-      "phase": "alpha",
-      "title": "Current alpha",
+      "title": "Current release",
       "proposed": false
     },
     {
       "version": "0.0.15",
       "date": "2026-10-12",
       "bump": "maintenance",
-      "phase": "alpha",
-      "title": "Alpha drop",
+      "title": "Maintenance drop",
       "proposed": true
     },
     {
       "version": "0.0.16",
       "date": "2026-10-26",
       "bump": "maintenance",
-      "phase": "alpha",
-      "title": "Alpha drop",
+      "title": "Maintenance drop",
       "proposed": true
     },
     {
       "version": "0.1.0",
       "date": "2026-11-16",
       "bump": "minor",
-      "phase": "beta",
-      "title": "Beta opens: vendors can answer",
+      "title": "Vendors can answer",
       "proposed": true,
       "target": 5
     },
@@ -43,7 +40,6 @@
       "version": "0.2.0",
       "date": "2026-12-14",
       "bump": "minor",
-      "phase": "beta",
       "title": "Package Monitoring, Line, Identity, Showcase",
       "proposed": true,
       "target": 4
@@ -52,8 +48,7 @@
       "version": "0.3.0",
       "date": "2027-01-25",
       "bump": "minor",
-      "phase": "beta",
-      "title": "Risk and controls, Endpoint rollout, Agent bridge",
+      "title": "Risk and controls, Deployments, Agent bridge",
       "proposed": true,
       "target": 3
     },
@@ -61,7 +56,6 @@
       "version": "0.4.0",
       "date": "2027-02-22",
       "bump": "minor",
-      "phase": "beta",
       "title": "Sandbox review, CI runner, upstream fixes",
       "proposed": true,
       "target": 4
@@ -70,8 +64,7 @@
       "version": "0.5.0",
       "date": "2027-03-22",
       "bump": "minor",
-      "phase": "beta",
-      "title": "Release candidate: browser protection, Database Manager, Data Steward",
+      "title": "Database Manager, Data Steward",
       "proposed": true,
       "target": 3
     },
@@ -79,8 +72,7 @@
       "version": "1.0.0",
       "date": "2027-04",
       "bump": "major",
-      "phase": "ga",
-      "title": "GA: code- and feature-complete on every existing area, plus the open-source release",
+      "title": "Every item at GA: code- and feature-complete on every existing area, plus the open-source release",
       "proposed": false,
       "gates": [
         {
@@ -107,7 +99,6 @@
       "version": "1.1.0",
       "date": "2027-06-07",
       "bump": "minor",
-      "phase": "ga",
       "title": "First net-new features",
       "proposed": true
     }
@@ -117,23 +108,18 @@
       "id": "line",
       "name": "Line",
       "summary": "The one protocol every Agent, server and browser speaks.",
-      "description": "Line (Logically Interconnected Neural-Engine) is how Agents reach the server and each other. Every hop is sealed, and Agent-to-Agent traffic is sealed end to end, so the server relays what it cannot read. It is one frame envelope with request and reply, per-capability flow control and guaranteed delivery, and it builds under TinyGo, so the same Agent code runs in a browser. Everything else on this roadmap travels over it."
+      "description": "Every hop is sealed, so the server relays Agent-to-Agent traffic it cannot read. Its core builds under TinyGo, so the same protocol runs on an ESP32-C6 and in a browser."
     },
     {
       "id": "mesh",
       "name": "Mesh",
-      "summary": "The Agents a customer runs, one mode each, and what each one is for.",
-      "description": "The Mesh is the customer's own Agents. One binary runs in one of several modes, and each mode is a job with its own tools: filter DNS, proxy package installs, enforce an editor policy, steward a database. Agents run on the customer's machines, in their cluster or in a browser tab, and they do the org's work against the outside world, so the server never holds the org's credentials. Every Mesh item is one mode.",
+      "summary": "The Agents a customer runs, and the modes they run: one job each.",
+      "description": "One binary runs one or more modes, such as a DNS relay, an editor policy or a database steward. Agents run on the customer's machines, in their cluster or in a browser tab, so the server never holds the org's credentials.",
       "modes": [
         {
-          "mode": "dns_proxy",
-          "used_for": "Filters DNS against the Armory's threat cache and records every block with its reason",
-          "item": "dns-relay"
-        },
-        {
-          "mode": "supply_chain_proxy",
-          "used_for": "Proxies package installs from npm, PyPI and other registries and blocks known-bad packages",
-          "item": "package-relay"
+          "mode": "relay",
+          "used_for": "Stands in for DNS, time and package-registry servers and refuses what the Armory has flagged",
+          "item": "relays"
         },
         {
           "mode": "editor",
@@ -146,9 +132,8 @@
           "item": "agent-bridge"
         },
         {
-          "mode": "hardened_agent",
-          "used_for": "Runs untrusted work, such as installing a suspicious dependency, in a throwaway sandbox",
-          "item": "hardened-ci-runner"
+          "mode": "package_scan",
+          "used_for": "Installs one package version in a throwaway sandbox, scans it and reports the verdict"
         },
         {
           "mode": "browser",
@@ -162,11 +147,7 @@
         },
         {
           "mode": "codebase_analysis",
-          "used_for": "Scans the org's repos for every dependency and the vendor behind it"
-        },
-        {
-          "mode": "vendor_management",
-          "used_for": "Third-party vendor risk"
+          "used_for": "Scans the org's repos for every dependency and the vendor behind it, and watches their upstreams"
         },
         {
           "mode": "docs_sync",
@@ -192,28 +173,28 @@
     {
       "id": "armory",
       "name": "Armory",
-      "summary": "Armornet's threat intelligence and research, from listening for threats to a verdict on a package or vendor.",
-      "description": "The Armory is the machine-learning and AI analysis of the software supply chain, run by research Agents at scale. It listens: threat feeds, forks of the projects customers depend on, and new versions of their dependencies. It judges: suspicious packages run in a sandbox and get a multi-model verdict. And it publishes what it finds as indicators every Agent enforces. Customers meet it through Vendor Intelligence, Package Monitoring and Sandbox review; the research network under them is worked on the whole time."
+      "summary": "Armornet's own research Agents, which watch threat feeds and dependencies and judge suspicious packages.",
+      "description": "A suspicious package runs in a sandbox and several models vote on a verdict, which every customer's relays enforce. Customers see it through Vendor Intelligence, Package Monitoring and Sandbox review."
     },
     {
       "id": "open-source/products",
       "name": "Open source: products",
       "ga_exception": true,
       "summary": "The packages Armornet publishes under Apache 2.0, one item each.",
-      "description": "The first release open-sources everything Armornet is built on, so each published package is a product in its own right: Showcase (with Breach), the Identity Library, the Database Manager and the OTA updater. Each is its own module with no armornet imports, published by git subtree. Net-new work is allowed here before 1.0. The relay proxies and the network stay closed."
+      "description": "Showcase (with Breach), the Identity Library, the Database Manager and the OTA updater, each usable without the rest of Armornet."
     },
     {
       "id": "open-source/initiatives",
       "name": "Open source: initiatives",
       "ga_exception": true,
-      "summary": "Work Armornet does for the open-source projects it and its customers depend on.",
-      "description": "Open source is how Armornet earns trust with the communities it depends on: real, free work that helps maintainers keep up, not only work that benefits Armornet. The Armory already watches these projects; these initiatives turn what it sees into contributions. A person always reviews and opens anything that reaches upstream."
+      "summary": "Fixes for the open-source projects Armornet and its customers depend on.",
+      "description": "The Armory spots the problem, an Agent drafts the fix, and a person reviews and opens every upstream PR."
     },
     {
       "id": "engine",
       "name": "Engine",
-      "summary": "The console workflows and rollout that bind the pillars together.",
-      "description": "Product work that is no Agent mode, no Armory research and no published package: getting Agents onto every machine, and the console workflows a security team runs day to day, such as risk, controls, policies and documents. These are what a buyer sees in a demo, and most of them read what the Mesh and the Armory produce."
+      "summary": "Console workflows and deployment that no single Agent mode owns.",
+      "description": "Installers and the Kubernetes operator, plus the console pages for risk, controls, policies and documents."
     }
   ],
   "items": [
@@ -224,15 +205,32 @@
       "surface": "Codebase page",
       "release": "0.2.0",
       "status": "partial",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
+      ],
       "depends_on": [
+        "engine/deployments",
         "armory/research-network"
       ],
-      "summary": "See every dependency their repos pull in and who publishes it, and when a package goes bad, where it came from, what it touched and who else pulled it in, with the indicators published as a feed.",
-      "description": "A codebase scan, run by the org's own Agent through the GitHub App, lists every dependency and names the publisher behind it. A pull-request check flags bad packages before they merge. The open work joins that inventory to what the relays intercept, so a bad package shows its blast radius, and publishes the Armory's package indicators as a feed.",
+      "summary": "An inventory of every dependency in a customer's repos and who publishes it, with a pull-request check on new ones.",
+      "description": "The org's Agent scans each repo through the GitHub App and flags packages it cannot attribute to a publisher. The goal: when a package goes bad, show which repos pulled it in and what the relays blocked.",
       "shipped": [
-        "GitHub App connect and a codebase scan run by the org's Agent",
-        "The publisher behind each dependency, with unattributed packages flagged",
-        "A pull-request check on new dependencies"
+        {
+          "text": "GitHub App connect and a codebase scan run by the org's Agent"
+        },
+        {
+          "text": "The publisher behind each dependency, with unattributed packages flagged"
+        },
+        {
+          "text": "A pull-request check on new dependencies"
+        },
+        {
+          "text": "Each repo's pull-request gate set to advisory or enforcing"
+        }
       ],
       "checklist": [
         {
@@ -245,10 +243,9 @@
           "name": "Package threat-indicator feed"
         },
         {
-          "name": "Pull-request gate controls",
+          "name": "Kubernetes declarative API",
           "tasks": [
-            "An operator setting that moves a repo's gate from advisory to enforcing",
-            "Name the installation in the GitHub claim record"
+            "Review its CRDs in the Armornet Operator, aligned with the shard store and Relays"
           ]
         }
       ]
@@ -257,34 +254,36 @@
       "id": "armory/research-network",
       "pillar": "armory",
       "name": "Armory Research Network",
-      "surface": "intelligence mode",
+      "surface": "armory mode",
       "release": "continuous",
       "status": "partial",
+      "stage": "beta",
+      "promoted": {
+        "beta": "2026-11-06"
+      },
+      "platforms": [
+        "kubernetes"
+      ],
       "depends_on": [
         "armory/sandbox-review"
       ],
-      "summary": "Get sharper verdicts on every package and vendor from research Agents that watch the supply chain at scale, improved the whole way to 1.0 and past it.",
-      "description": "This is the Armory itself: research Agents bound to no org that listen for threats and analyse artifacts. Today the fork monitor and the dependency monitor run, threat feeds are polled and reported to the server, and detections flow through a composable pipeline. The open work connects it end to end, so a finding about a package is stored once and every org that depends on it sees it. No release is cut on it; it runs across all of them.",
+      "summary": "The Armory itself: research Agents with no org owner that watch threat feeds, scan every customer's dependencies and publish one verdict per package.",
+      "description": "Each package is scanned once in a fresh sandbox, and its verdict reaches every org's relays as a rule. It runs alongside every release instead of shipping in one.",
       "shipped": [
-        "Fork and dependency monitors on the projects customers depend on",
-        "Threat feeds polled and reported to the server",
-        "A composable threat-analysis pipeline"
-      ],
-      "checklist": [
         {
-          "name": "Armory to server",
-          "tasks": [
-            "Ship Armory events to the server as indicators, as threatrelay already does",
-            "Answer questions from other Agents, or drop the claim"
-          ]
+          "text": "Fork and dependency monitors on the projects customers depend on"
         },
         {
-          "name": "Research at scale",
-          "tasks": [
-            "Research Agents bound to no org draw artifacts from the research queue",
-            "Findings stored once per artifact and version",
-            "Each org reads findings for its own dependencies only"
-          ]
+          "text": "Threat feeds polled and reported to the server"
+        },
+        {
+          "text": "A composable threat-analysis pipeline"
+        },
+        {
+          "text": "Every org's dependencies scanned by the Armory in a fresh sandbox, with private package names never submitted"
+        },
+        {
+          "text": "One verdict per artifact, enforced by every org's relays"
         }
       ]
     },
@@ -292,13 +291,22 @@
       "id": "armory/sandbox-review",
       "pillar": "armory",
       "name": "Sandbox review of suspicious dependencies",
-      "surface": "hardened_agent mode",
+      "surface": "package_scan mode",
       "release": "0.4.0",
       "status": "partial",
-      "summary": "Have a flagged dependency run and reviewed in a throwaway sandbox, with a multi-model verdict, before anyone installs it.",
-      "description": "When the Armory flags a package, the hardened Agent installs it in a sandbox and runs four passes: SBOM and CVEs, static rules, a trace of what the install actually does, and a model review. Several models argue opposing stances and their verdicts combine by majority, quorum or weighted vote. Judging a dependency is Armory work, even though the hardened Agent runs it.",
+      "stage": "alpha",
+      "platforms": [
+        "kubernetes"
+      ],
+      "summary": "A review of a flagged package: install it in a throwaway sandbox, scan it four ways, and let several models vote on a verdict.",
+      "description": "The four passes are SBOM and CVEs, static rules, an install trace and a model review; the models argue opposing sides before they vote. The goal: sandbox operations any Agent can call as tools.",
       "shipped": [
-        "Multi-model verdicts by majority, quorum or weighted vote"
+        {
+          "text": "Multi-model verdicts by majority, quorum or weighted vote"
+        },
+        {
+          "text": "Each flagged package installed and scanned in a fresh sandbox"
+        }
       ],
       "checklist": [
         {
@@ -309,11 +317,7 @@
           ]
         },
         {
-          "name": "Runs in the sandbox runner",
-          "tasks": [
-            "Run the review inside the agent-sandbox runner",
-            "Sandbox operations as tools any Agent can call"
-          ]
+          "name": "Sandbox operations as tools any Agent can call"
         }
       ]
     },
@@ -324,15 +328,27 @@
       "surface": "Vendors pages",
       "release": "0.1.0",
       "status": "partial",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
+      ],
       "depends_on": [
+        "engine/deployments",
         "armory/research-network",
         "armory/package-monitoring"
       ],
-      "summary": "Know every vendor they rely on and which repos use its packages, send each one a weighted assessment it answers with evidence, and get alerted when one they use is compromised.",
-      "description": "Vendors come into the register by hand, by import, or found in the codebase by the packages they publish. Each one can be sent an assessment: the vendor signs in by magic link, answers with evidence, and the answers are scored against weighted questions. The open work is the vendor's side of that loop, evidence, and connecting the Armory so a vendor's risk reflects what it actually ships and an alert fires when it is compromised.",
+      "summary": "A vendor register that finds vendors in the codebase, sends them weighted assessments, and ties their risk to the packages they ship.",
+      "description": "Vendors answer by magic link, and answers are scored against the question weights. The goal: a vendor's risk reflects which repos use its packages, and an alert fires when the Armory sees it compromised.",
       "shipped": [
-        "A vendor register, typed in, imported or found from the codebase",
-        "Weighted assessments, sent to a vendor who signs in by magic link"
+        {
+          "text": "A vendor register, typed in, imported or found from the codebase"
+        },
+        {
+          "text": "Weighted assessments, sent to a vendor who signs in by magic link"
+        }
       ],
       "checklist": [
         {
@@ -369,45 +385,78 @@
           "tasks": [
             "Turn threat-feed events into alerts on the vendors a customer uses"
           ]
+        },
+        {
+          "name": "Kubernetes declarative API",
+          "tasks": [
+            "Review its CRDs in the Armornet Operator, aligned with the shard store and Relays"
+          ]
         }
       ]
     },
     {
-      "id": "engine/compliance-sync",
+      "id": "engine/compliance-integrations",
       "pillar": "engine",
-      "name": "Evidence sync to Vanta and Drata",
+      "name": "Compliance Integrations",
       "surface": "Integrations page",
-      "release": "parked",
+      "release": "later",
       "status": "missing",
-      "summary": "Send Armornet findings and evidence into their own Vanta or Drata account.",
-      "description": "An Agent tool per platform that pushes evidence the console already holds."
-    },
-    {
-      "id": "engine/docs-editor",
-      "pillar": "engine",
-      "name": "Docs editor",
-      "surface": "Docs page",
-      "release": "shipped",
-      "status": "built",
-      "summary": "Write policy documents from templates with a live preview, and have their own Agent open the pull request when they save.",
-      "description": "Policy documents are laid out from templates and can cite controls. Saving queues the edit, and the org's docs_sync Agent opens the pull request against the org's repo, so the server never holds the org's GitHub credentials.",
-      "shipped": [
-        "Policy documents from templates, with live preview",
-        "Saving opens a pull request through the org's own Agent",
-        "Documents that cite controls"
+      "summary": "Agent tools that push Armornet evidence and control status into Drata or Vanta, and sync a OneTrust vendor inventory.",
+      "description": "The org's Agent makes every call, and a repeat sync updates its records instead of duplicating them.",
+      "checklist": [
+        {
+          "name": "Drata evidence and controls"
+        },
+        {
+          "name": "Vanta evidence, controls and vendors"
+        },
+        {
+          "name": "OneTrust vendor inventory and assessments"
+        }
       ]
     },
     {
-      "id": "engine/endpoint-rollout",
+      "id": "engine/deployments",
       "pillar": "engine",
-      "name": "Endpoint rollout",
-      "surface": "Installer",
+      "name": "Deployments",
+      "surface": "Installer and Armornet Operator",
       "release": "0.3.0",
       "status": "partial",
-      "summary": "Push Agents to every machine through Jamf, Intune, SCCM or another MDM, or a script or standalone installer.",
-      "description": "One Agent binary carries every mode. The installer serves only verified artifacts from the same signed pipeline the OTA updater uses. The open work is the rollout a security team actually runs: MDM packages with a guide for each, and any version, not only the dev channel, served from verified bytes.",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
+      ],
+      "ga_exception": true,
+      "summary": "Every way to deploy Armornet: an installer or script, MDM packages, or the Armornet Operator on Kubernetes.",
+      "description": "Every path installs only artifacts the signed release pipeline verified. The goal adds .pkg and .msi packages for Jamf, Intune or SCCM, and one set of Kubernetes CRDs for Agents, server and engine.",
       "shipped": [
-        "One Agent binary, every mode, installed from verified artifacts"
+        {
+          "text": "One armornet binary that runs every Agent mode"
+        },
+        {
+          "text": "One-line install from the server: curl | sh on macOS and Linux, a PowerShell script on Windows"
+        },
+        {
+          "text": "Agent downloads for macOS (Intel and Apple silicon), Linux (amd64, arm64, arm) and Windows (amd64)"
+        },
+        {
+          "text": "The latest release served from archives checked against the release's signed checksums"
+        },
+        {
+          "text": "Enrollment with a code approved in the console, which the installer opens in the browser"
+        },
+        {
+          "text": "The Agent registered as a service (systemd, launchd or Task Scheduler), so it comes back after a reboot"
+        },
+        {
+          "text": "Upgrade by re-running the installer, which restarts the installed Agent"
+        },
+        {
+          "text": "On macOS, npm, pnpm, pip and Go pointed at the org's relays by the installer, with the previous settings saved"
+        }
       ],
       "checklist": [
         {
@@ -421,10 +470,75 @@
           "name": "Latest and pinned versions served from the verified store, with no GitHub redirect"
         },
         {
+          "name": "Armornet Operator",
+          "tasks": [
+            "One operator, shipped with a Helm chart, that manages Agents, the server and the engine through CRDs",
+            "Move the RelayHTTPProxy reconciler into it as the first CRD",
+            "Align its CRDs with the shard store operator"
+          ]
+        },
+        {
           "name": "One published list of Agent modes",
           "tasks": [
             "Reconcile the public \"17 agent types\" with the declared modes and publish one list"
           ]
+        }
+      ]
+    },
+    {
+      "id": "engine/docs-editor",
+      "pillar": "engine",
+      "name": "Docs editor",
+      "surface": "Docs page",
+      "release": "shipped",
+      "status": "built",
+      "stage": "beta",
+      "promoted": {
+        "beta": "2026-11-01"
+      },
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows"
+      ],
+      "summary": "A policy-document editor that lays documents out from templates and has the org's own Agent open the pull request on save.",
+      "description": "The org's docs_sync Agent mirrors the repository and opens every pull request, so the server never holds the org's GitHub credentials.",
+      "shipped": [
+        {
+          "text": "A GitHub repository connected, and its Docs Sync Agent deployed, from the Docs page"
+        },
+        {
+          "text": "The repository's docs mirrored by the org's own Agent, with sync now"
+        },
+        {
+          "text": "Three views of one document: the published page, in-place section editing, and raw markdown"
+        },
+        {
+          "text": "Preview in five page layouts: docs, post, split, editorial and changelog"
+        },
+        {
+          "text": "Document families from a repository's template, each with a front-matter form"
+        },
+        {
+          "text": "Components embedded in a page and edited through a form"
+        },
+        {
+          "text": "Saving opens a pull request through the org's own Agent, after a preview of the change"
+        },
+        {
+          "text": "Policies uploaded as markdown files, and deleted"
+        },
+        {
+          "text": "Each clause of a document can claim controls from the org's control library"
+        },
+        {
+          "text": "What a policy cites and what cites it, grouped by clause"
+        },
+        {
+          "text": "Policy versions published, with people attesting to each and a roster of who has"
+        },
+        {
+          "text": "Runbook documents run by the org's Agent, with the result of each step's checks"
         }
       ]
     },
@@ -438,8 +552,29 @@
       "depends_on": [
         "engine/risk-and-controls"
       ],
-      "summary": "See their Armornet evidence mapped to FedRAMP Key Security Indicators, starting with Class A.",
-      "description": "A framework module on the control catalog, for the federal path."
+      "summary": "FedRAMP's Key Security Indicators as a framework on the control catalog, starting with Class A.",
+      "description": "Maps the evidence the console holds to each indicator."
+    },
+    {
+      "id": "engine/messaging-integrations",
+      "pillar": "engine",
+      "name": "Messaging Integrations",
+      "surface": "Integrations page",
+      "release": "later",
+      "status": "missing",
+      "summary": "Agent tools that send alerts to Teams, and digests and vendor questionnaires from the org's own Outlook or Gmail mailbox.",
+      "description": "The org's Agent sends each message with a short-lived token from a sign-in on the Integrations page.",
+      "checklist": [
+        {
+          "name": "Microsoft Teams alerts"
+        },
+        {
+          "name": "Outlook digests and questionnaires"
+        },
+        {
+          "name": "Google Workspace outreach and Drive evidence"
+        }
+      ]
     },
     {
       "id": "engine/mssp-console",
@@ -448,18 +583,36 @@
       "surface": "MSSP console",
       "release": "parked",
       "status": "missing",
-      "summary": "Run relays and monitoring across many customer orgs from one console.",
-      "description": "For managed security providers who operate Armornet on behalf of their clients."
+      "summary": "One console for a managed security provider to run relays and monitoring across many customer orgs.",
+      "description": "Each client stays its own org; the provider works across them from one place."
     },
     {
       "id": "engine/policy-training",
       "pillar": "engine",
-      "name": "Training generated from their policies",
+      "name": "Training from the org's policies",
       "surface": "Training pages",
       "release": "parked",
       "status": "missing",
-      "summary": "Get assessments and video training generated from their own policies and procedures.",
-      "description": "Reads the org's ingested policies and produces training and a check that people read them."
+      "summary": "Training and a read-check generated from an org's own policies and procedures.",
+      "description": "Built from the policies the console has ingested."
+    },
+    {
+      "id": "engine/procurement-integrations",
+      "pillar": "engine",
+      "name": "Procurement Integrations",
+      "surface": "Integrations page",
+      "release": "later",
+      "status": "missing",
+      "summary": "A vendor review that opens on its own when a purchase request opens in Zip or Coupa.",
+      "description": "The org's Agent polls Zip or Coupa and links each review to its request, so a repeat poll never opens it twice.",
+      "checklist": [
+        {
+          "name": "Zip purchase requests start a vendor review"
+        },
+        {
+          "name": "Coupa purchase requests start a vendor review"
+        }
+      ]
     },
     {
       "id": "engine/risk-and-controls",
@@ -468,14 +621,47 @@
       "surface": "Risk & Controls pages",
       "release": "0.3.0",
       "status": "partial",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
+      ],
       "depends_on": [
+        "engine/deployments",
         "armory/vendor-intelligence"
       ],
-      "summary": "Bring in their risk register and policies, map each control once and see it satisfied across frameworks and vendor assessments, and tune risk against live Armornet data.",
-      "description": "The control catalog is live: controls, frameworks, and claims from every artifact that satisfies one. A risk register imports from a spreadsheet with AI mapping its columns. The open work maps a control once across frameworks, pulls policies in from where the org keeps them, and fills the fields the mapping cannot.",
+      "summary": "A risk register scored on NIST SP 800-30, and the org's control library.",
+      "description": "A risk over the org's appetite waits for sign-off, and accepted risks expire. The goal: map a control once and see every artifact that satisfies it, across frameworks through official crosswalks, with policies pulled in from Google Drive and SharePoint.",
       "shipped": [
-        "Control catalog with claims from every artifact that satisfies a control",
-        "Risk register import, with AI mapping the columns"
+        {
+          "text": "A risk register scored on NIST SP 800-30, with inherent and residual risk worked out as you edit"
+        },
+        {
+          "text": "Risk appetite and tolerance per org, with stricter limits per asset category"
+        },
+        {
+          "text": "Treatments (mitigate, accept, transfer, avoid), each with its own status track"
+        },
+        {
+          "text": "Accepting a risk over appetite waits for sign-off; one over tolerance cannot be accepted"
+        },
+        {
+          "text": "Accepted risks expire on their date"
+        },
+        {
+          "text": "Review stamps, with review due dates set by residual level and overdue flags"
+        },
+        {
+          "text": "Risk register import from a CSV file, with the language Agent mapping the columns and a preview of the resolved rows"
+        },
+        {
+          "text": "Risk register export to CSV"
+        },
+        {
+          "text": "An org control library: each control named once, with an owner and a review cadence"
+        }
       ],
       "checklist": [
         {
@@ -500,12 +686,27 @@
     {
       "id": "engine/tracker-sync",
       "pillar": "engine",
-      "name": "Jira, Trello and Linear sync",
+      "name": "Issue tracker sync",
       "surface": "Integrations page",
       "release": "parked",
       "status": "partial",
-      "summary": "Send findings to the tracker their team already uses, and build a roadmap from it.",
-      "description": "Linear and GitHub Issues clients exist. Sync runs on the org's Agent as tools, never as a server-side client, and the console reads what the Agent last synced.",
+      "stage": "alpha",
+      "summary": "Findings filed as issues in Linear or GitHub Issues, with Jira and Trello to follow.",
+      "description": "The goal: every tracker call made by the org's own Agent, which holds the tracker credentials.",
+      "shipped": [
+        {
+          "text": "Linear and GitHub Issues connections on the Integrations page, including GitHub Enterprise and self-hosted Linear"
+        },
+        {
+          "text": "Named filing destinations: a Linear team or a GitHub repository"
+        },
+        {
+          "text": "A supply-chain incident sent to a tracker from the Exposure page, with a link to the ticket"
+        },
+        {
+          "text": "A vendor assessment assignment delivered as a tracker ticket"
+        }
+      ],
       "checklist": [
         {
           "name": "Jira and Trello as Agent tools"
@@ -516,30 +717,56 @@
       ]
     },
     {
-      "id": "engine/training-video",
-      "pillar": "engine",
-      "name": "Training video delivery",
-      "surface": "Training pages",
-      "release": "parked",
-      "status": "missing",
-      "summary": "Watch Armornet training video, bought through the Armornet site.",
-      "description": "Training video served through YouTube Premium."
-    },
-    {
       "id": "line/line",
       "pillar": "line",
       "name": "Line",
       "surface": "line/ package",
       "release": "0.2.0",
       "status": "built",
-      "summary": "Connect Agents to the server and to each other over one protocol, sealed end to end so the server cannot read it, and build their own Agent on the published Line package.",
-      "description": "Line is already the only way Agents talk to Armornet. It finds Agents by label, sets up direct Agent-to-Agent links, and lets one Agent ask another for a verdict. This item finishes it as a product: the guarantees it claims are tested, and the package is published so a customer or a third party can build an Agent on it without armornet.",
+      "stage": "beta",
+      "promoted": {
+        "beta": "2026-11-01"
+      },
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "esp32",
+        "browser"
+      ],
+      "summary": "The protocol every Agent and the Armornet server talk over, sealed end to end so the server relays Agent traffic it cannot read.",
+      "description": "Agents find each other by label and talk directly or through the server. The goal: a standalone Go package anyone can build an Agent on.",
       "shipped": [
-        "Agents connect to the server over Line, and every hop is sealed",
-        "Agent-to-Agent traffic sealed end to end, so the server relays what it cannot read",
-        "Agents find each other by label and open direct links",
-        "Verdicts over Line - the server asks each Agent for its verdict, a peer can supply the model, and the reasoning shows in the mesh drawer",
-        "The same Agent runs inside a web page (Breach's game client is one)"
+        {
+          "text": "Agents connect to the server over Line on a WebSocket, and a dropped connection resumes the same session"
+        },
+        {
+          "text": "Delivery set per capability: guaranteed frames replay exactly once and in order after a reconnect, best-effort frames are dropped"
+        },
+        {
+          "text": "Request and reply with deadlines, and flow control per capability, so one busy capability never stalls another"
+        },
+        {
+          "text": "Config pushes acknowledged per key, state sent when it changes, graceful disconnect and server-directed back-off"
+        },
+        {
+          "text": "Per-hop sealing (X25519, HKDF-SHA256, AES-256-GCM), with the server's key pinned on first use or vouched for by a signed certificate"
+        },
+        {
+          "text": "Agent-to-Agent traffic sealed end to end, so the server relays what it cannot read"
+        },
+        {
+          "text": "Agents find same-org peers by label and open a direct Line between them"
+        },
+        {
+          "text": "Tasks: work opened on another Agent that reports progress until it ends, held while that Agent is offline and routed to it on any peered server"
+        },
+        {
+          "text": "Verdicts over Line: the server asks each Agent for its verdict, a peer can supply the model, and the reasoning shows in the mesh drawer"
+        },
+        {
+          "text": "The same Agent runs inside a web page, built to WebAssembly (Breach's game client and live assessments use it)"
+        }
       ],
       "checklist": [
         {
@@ -578,18 +805,45 @@
       "surface": "language mode",
       "release": "0.3.0",
       "status": "partial",
-      "summary": "Run an Agent with no model API key: a person, or Claude Code, answers for its model, or it reasons on models and credits the customer already pays for.",
-      "description": "Every Agent that reasons needs a model. The language mode can use Anthropic, OpenAI, Ollama, Hugging Face or another Agent over Line, so sensitive material is analysed inside the customer's environment on their own models. The bridge goes further: the model is a person, or a Claude Code session on their machine, answering the Agent's questions as they arrive. The open work makes the bridge safe to hand to a customer.",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows"
+      ],
+      "summary": "The language mode, which gives an Agent a model: a hosted or local LLM, another Agent, or a person answering for it.",
+      "description": "The bridge lets a person or a Claude Code session answer in the model's place, so an Agent can run with no API key. The goal: the console shows who answered, and what the bridge sends out is screened.",
       "shipped": [
-        "An Agent runs with a person or Claude Code answering for its model",
-        "Analysis on the customer's own model providers"
+        {
+          "text": "Models from Anthropic, OpenAI, Ollama or Hugging Face, on the customer's own account or server"
+        },
+        {
+          "text": "Another Agent as the model, asked over Line"
+        },
+        {
+          "text": "A person or a Claude Code session answering for the model through the armornet agent bridge command, with no API key"
+        },
+        {
+          "text": "Several models voting on one question, each with a stance (same, affirmative or adversarial), combined by majority, unanimous, quorum, weighted or first answer"
+        },
+        {
+          "text": "Reasoning as a yes/no verdict, a judge's score, or a ReAct loop that can ask peer Agents"
+        },
+        {
+          "text": "Yes/no questions asked from the Mesh page, answered with each voter's vote and the consensus"
+        }
       ],
       "checklist": [
         {
-          "name": "Bridge ready for customers",
+          "name": "Bridge ready for beta",
           "tasks": [
             "Show in the console who answered for the Agent",
-            "Screen what the bridge sends out",
+            "Screen what the bridge sends out"
+          ]
+        },
+        {
+          "name": "Bridge ready for customers",
+          "tasks": [
             "Fail fast when a claimed question is abandoned",
             "Install the bridge skill with the Agent"
           ]
@@ -607,13 +861,17 @@
       "pillar": "mesh",
       "name": "Browser protection",
       "surface": "browser mode",
-      "release": "0.5.0",
+      "release": "parked",
       "status": "partial",
+      "stage": "alpha",
+      "platforms": [
+        "browser"
+      ],
       "depends_on": [
         "line/line"
       ],
-      "summary": "Have a browser Agent warn before anyone acts on a malicious page, and share that detection with their other Agents.",
-      "description": "The browser mode is a full Agent compiled to WebAssembly and hosted by a page, on the same Line core as every other Agent. Today it runs Breach's game client. This item gives it a job: inspect the page someone is on, warn before they act on a malicious one, and tell the org's other Agents what it saw.",
+      "summary": "A browser Agent that warns before someone acts on a malicious page and tells the org's other Agents what it saw.",
+      "description": "A full Agent compiled to WebAssembly; Breach's game client runs on it. Whether it ships as an extension, in the page, or both is open.",
       "checklist": [
         {
           "name": "Detect a bad page in the browser Agent"
@@ -630,15 +888,25 @@
       "surface": "model_steward mode",
       "release": "0.5.0",
       "status": "partial",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin"
+      ],
       "depends_on": [
         "open-source/products/database-manager"
       ],
-      "summary": "Run an Agent beside their database that reports its schema and drift and prepares migrations with the Database Manager, so no one else holds the database's credentials.",
-      "description": "The steward is a headless Agent that runs next to the database and is the only thing holding its credentials. It reports the schema over Line, so the console can show it without opening the database. What is left is the other direction: preparing migrations with the open-source Database Manager.",
+      "summary": "A headless Agent beside a customer's database that holds its credentials and reports its schema and drift.",
+      "description": "The console shows the schema without anyone else opening the database. The goal: it prepares migrations with the Database Manager, beside the database.",
       "shipped": [
-        "Schema reports from beside the database, over Line"
+        {
+          "text": "Database credentials kept on an Agent beside the database, with its schema, migration ledger and drift reported over Line"
+        }
       ],
       "checklist": [
+        {
+          "name": "Offered in the console, so a customer can deploy it"
+        },
         {
           "name": "Migration preparation with the Database Manager"
         }
@@ -651,10 +919,28 @@
       "surface": "dmarc_reports mode",
       "release": "parked",
       "status": "partial",
-      "summary": "See whether mail sent as their domains passes DMARC, from the aggregate reports.",
-      "description": "The DMARC mode drains a folder of aggregate reports and sends the results to the server. Parked 2026-10-01 with posture and Momus.",
+      "stage": "alpha",
+      "summary": "DMARC results for the org's sending domains, read from aggregate reports.",
+      "description": "Reads a folder of aggregate reports and sends the results to the server.",
       "shipped": [
-        "An Agent parses DMARC aggregate reports and stores them encrypted per org"
+        {
+          "text": "An Agent watches a folder for DMARC aggregate reports (XML, gzip or zip) and submits each one over Line"
+        },
+        {
+          "text": "Daily pass and fail totals per sending source, with DKIM and SPF alignment"
+        },
+        {
+          "text": "Sending services recognised from the DKIM signing domain, such as Amazon SES, SendGrid, Mailchimp and Google"
+        },
+        {
+          "text": "A report submitted twice is stored once"
+        },
+        {
+          "text": "Malformed or oversized files are set aside and never resent"
+        },
+        {
+          "text": "Every domain and IP address encrypted per org before it is stored"
+        }
       ],
       "checklist": [
         {
@@ -669,53 +955,45 @@
       ]
     },
     {
-      "id": "mesh/dns-relay",
-      "pillar": "mesh",
-      "name": "DNS relay",
-      "surface": "dns_proxy mode",
-      "release": "0.1.0",
-      "status": "partial",
-      "summary": "Filter DNS through an Agent, or with nothing installed by pointing a network's DNS at Armornet, and review every block with its reason.",
-      "description": "The DNS mode answers a machine's or network's lookups and sinkholes domains the Armory has flagged. Every block lands in the interceptions history with its reason, and that history is evidence a control is working. The open work is the agentless half: a school or a small business points its DNS at Armornet and gets the same filtering with nothing installed.",
-      "shipped": [
-        "An Agent filters DNS against the Armory's threat cache",
-        "Block history, with the reason for each block"
-      ],
-      "checklist": [
-        {
-          "name": "DNS without an Agent",
-          "tasks": [
-            "Attribute a query to an org with no Agent (a per-org resolver address or DoH path)",
-            "Signup and setup for a school or a small business"
-          ]
-        },
-        {
-          "name": "Live reconfiguration",
-          "tasks": [
-            "DNS rule reconcile and engine-level knobs"
-          ]
-        },
-        {
-          "name": "Blocks as evidence",
-          "tasks": [
-            "Decide whether allow decisions are kept, and store them if they are",
-            "Link interceptions into the evidence list so they can prove a control"
-          ]
-        }
-      ]
-    },
-    {
       "id": "mesh/editor-policy",
       "pillar": "mesh",
       "name": "Editor and AI-tool policy",
       "surface": "editor mode",
       "release": "0.1.0",
       "status": "partial",
-      "summary": "See which editor extensions and AI coding tools developers run, start from a baseline built on what they already use, and block what falls outside it.",
-      "description": "The editor mode inventories VS Code and Cursor extensions and Claude Code configuration on each developer machine, then keeps re-asserting the org's policy so a developer cannot quietly undo it. The console shows the inventory, findings and a preview of the compiled policy. What is left is the starting point: a baseline generated from what people already run, so day one is not a blank policy.",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows"
+      ],
+      "summary": "An Agent on each developer machine that lists editor extensions and AI coding tools and enforces the org's allow-list on them.",
+      "description": "The policy goes into each editor's user-level settings, which any user can undo, so the Agent re-applies it every few minutes. The goal: a policy that starts from what developers already run.",
       "shipped": [
-        "Inventory of editor extensions and AI coding tools per machine",
-        "Enforced policy for VS Code, Cursor and Claude Code"
+        {
+          "text": "Installed extensions per machine for VS Code, Cursor, VSCodium and Windsurf, with version, publisher and license"
+        },
+        {
+          "text": "Claude Code configuration found on each machine (hooks, permission rules, MCP servers, plugins and environment overrides), each with a severity"
+        },
+        {
+          "text": "Extension rules by extension id or by license, compiled into the editor's AllowedExtensions policy"
+        },
+        {
+          "text": "An enforce or observe setting, with a preview of what the rules do to every installed extension"
+        },
+        {
+          "text": "Claude Code managed settings compiled from rules: denied permissions, MCP server allow and deny lists, managed hooks only"
+        },
+        {
+          "text": "Policy held on VS Code, Cursor and Claude Code, and re-applied every few minutes when a user undoes it"
+        },
+        {
+          "text": "A Claude Code managed settings file written by someone else is left alone"
+        },
+        {
+          "text": "Inventory refreshed on demand from the console"
+        }
       ],
       "checklist": [
         {
@@ -733,12 +1011,12 @@
       "id": "mesh/hardened-ci-runner",
       "pillar": "mesh",
       "name": "Hardened CI runner",
-      "surface": "hardened_agent mode",
+      "surface": "a new hardened CI mode",
       "release": "0.4.0",
       "status": "missing",
       "ga_exception": true,
-      "summary": "Run their CI jobs on a hardened runner driven by the Armornet CLI and API.",
-      "description": "The hardened mode already runs untrusted work in a throwaway sandbox for the Armory's dependency review. This item points the same isolation at the customer's own CI: their jobs run on a runner where an install script or a poisoned dependency cannot reach secrets or persist. It is net-new, and allowed before 1.0 by founder decision."
+      "summary": "A CI runner where an install script or a poisoned dependency cannot reach secrets or persist, driven by the Armornet CLI and API.",
+      "description": "Each run gets a throwaway sandbox, the same isolation the Armory uses to review packages."
     },
     {
       "id": "mesh/momus-alerting",
@@ -747,10 +1025,31 @@
       "surface": "momus mode",
       "release": "parked",
       "status": "partial",
-      "summary": "Get told in Slack, email or their own channel when something in the program needs a person.",
-      "description": "Momus watches the security program and sends an alert when something is off. Parked 2026-10-01 with posture and DMARC.",
+      "stage": "alpha",
+      "summary": "Alerts to a person in Slack or through a signed webhook.",
+      "description": "The org's Momus Agent sends every alert, and each integration subscribes to the events it wants.",
       "shipped": [
-        "Alerts to Slack and the org's notification path"
+        {
+          "text": "Alerts delivered to Slack as formatted messages"
+        },
+        {
+          "text": "Alerts delivered to any webhook, signed with HMAC-SHA256"
+        },
+        {
+          "text": "Alert integrations subscribe to events: vendor added, review overdue or named in a feed, supply-chain vulnerability, daily digest, assessment assigned, finding or completed, proxy auth failure, sign-in method added or removed"
+        },
+        {
+          "text": "Alerts queued while no Momus Agent is connected go out when one connects"
+        },
+        {
+          "text": "Each delivery reported as delivered or failed, with recent deliveries in the Agent's drawer"
+        },
+        {
+          "text": "An Agent limited to chosen alert integrations"
+        },
+        {
+          "text": "Saved connections (Docker, GHCR, npm, Go, PyPI, webhook, Slack) checked and marked healthy or degraded"
+        }
       ],
       "checklist": [
         {
@@ -765,8 +1064,8 @@
       "surface": "browser mode",
       "release": "parked",
       "status": "missing",
-      "summary": "Catch risky OAuth grants where they are issued and used, without Armornet ever holding anyone's keys.",
-      "description": "The browser Agent watches consent screens, dev-side Agents find exposed client secrets and loose app registrations, and the org's Agent keeps an encrypted inventory of which app holds which scopes for whom.",
+      "summary": "Detection of risky OAuth grants where they are issued and used, without Armornet holding anyone's keys.",
+      "description": "The browser Agent watches consent screens, Agents on developer machines find exposed client secrets and loose app registrations, and the org's Agent keeps an encrypted inventory of which app holds which scopes for whom.",
       "checklist": [
         {
           "name": "Consent-screen warnings for over-broad scopes, unverified apps and odd redirect URIs"
@@ -783,29 +1082,37 @@
       ]
     },
     {
-      "id": "mesh/package-relay",
-      "pillar": "mesh",
-      "name": "Package relay",
-      "surface": "supply_chain_proxy mode",
-      "release": "shipped",
-      "status": "built",
-      "summary": "Route package installs through an Agent that blocks known-bad packages before they reach a developer's machine or a build.",
-      "description": "The package relay sits between developers or CI and the public registries. It checks each install against the Armory's indicators and refuses the bad ones, and every refusal shows in the interceptions history. It has no open work; what it learns about a package feeds Package Monitoring in the Armory.",
-      "shipped": [
-        "Package installs proxied through an Agent, with known-bad packages blocked"
-      ]
-    },
-    {
       "id": "mesh/posture",
       "pillar": "mesh",
       "name": "Posture checks",
       "surface": "posture mode",
       "release": "parked",
       "status": "partial",
-      "summary": "See posture findings for Kubernetes and Agent hosts from their own Agents.",
-      "description": "The posture mode runs the CIS Kubernetes benchmark from inside the customer's cluster and the console shows the result per node. Parked 2026-10-01 with DMARC and Momus.",
+      "stage": "alpha",
+      "summary": "Posture checks from the customer's own Agents, starting with the CIS Kubernetes benchmark.",
+      "description": "Runs inside the customer's cluster; the console shows results per node.",
       "shipped": [
-        "CIS Kubernetes benchmark from inside the cluster, per node"
+        {
+          "text": "CIS Kubernetes Benchmark from inside the cluster, per node"
+        },
+        {
+          "text": "Benchmark version picked from the cluster's Kubernetes version and distribution (EKS, GKE, AKS, k3s, RKE, RKE2, ACK, TKGI)"
+        },
+        {
+          "text": "Targets to check (master, node, etcd) chosen, and controls skipped by ID"
+        },
+        {
+          "text": "The same benchmark from the command line, with JSON output and a non-zero exit when a check fails"
+        },
+        {
+          "text": "Scheduled scans: the Agent scans once, reports over Line and exits"
+        },
+        {
+          "text": "A console posture page with the newest run per cluster, pass and fail counts, and each failed control with its remediation"
+        },
+        {
+          "text": "Scan results encrypted per org"
+        }
       ],
       "checklist": [
         {
@@ -814,41 +1121,83 @@
       ]
     },
     {
-      "id": "open-source/initiatives/cncf-submission",
-      "pillar": "open-source/initiatives",
-      "name": "CNCF landscape submission",
-      "surface": "Identity Library",
-      "release": "later",
-      "status": "missing",
-      "depends_on": [
-        "open-source/products/identity"
+      "id": "mesh/relays",
+      "pillar": "mesh",
+      "name": "Relays",
+      "surface": "relay mode",
+      "release": "0.1.0",
+      "status": "partial",
+      "stage": "beta",
+      "promoted": {
+        "beta": "2026-11-01"
+      },
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
       ],
-      "summary": "Find the Identity Library on the CNCF landscape, beside the projects it builds on.",
-      "description": "Submit the published identity layer to the CNCF landscape. The relay proxies stay closed, so the submission covers identity only.",
-      "checklist": [
+      "depends_on": [
+        "engine/deployments"
+      ],
+      "summary": "Stand-in DNS, time and package-registry servers that refuse what the Armory has flagged and record each refusal with its reason.",
+      "description": "Machines and CI point DNS, time and package installs at a relay instead of the public servers. The goal adds relays declared on Kubernetes through the Armornet Operator.",
+      "shipped": [
         {
-          "name": "Submit the Identity Library once it is published"
+          "text": "DNS filtered against the Armory's threat cache, over plain DNS and DoH"
+        },
+        {
+          "text": "DNS block rules by domain, wildcards included"
+        },
+        {
+          "text": "Time served over NTP and NTS, taken from the upstreams that agree"
+        },
+        {
+          "text": "Package installs proxied for eight registries, with known-bad packages blocked"
+        },
+        {
+          "text": "Package rules by name or wildcard, for one registry or all, that allow, warn or block"
+        },
+        {
+          "text": "A severity threshold, and a choice to warn or block, for how relays act on Armory verdicts"
+        },
+        {
+          "text": "Hosted relays run by Armornet, shared or dedicated, added and removed on the Relays page"
+        },
+        {
+          "text": "One block history across DNS and packages, with the reason for each block"
+        },
+        {
+          "text": "Request and block traffic per registry, charted on the Relays page"
+        },
+        {
+          "text": "Blocks triaged as open, acknowledged, resolved or dismissed on the Exposure page"
+        },
+        {
+          "text": "A periodic summary of what a package relay blocked, raised as an alert"
         }
-      ]
-    },
-    {
-      "id": "open-source/initiatives/upstream-contribution-program",
-      "pillar": "open-source/initiatives",
-      "name": "Upstream contribution program",
-      "surface": "GitHub and maintainer relationships",
-      "release": "continuous",
-      "status": "missing",
-      "summary": "See Armornet send real, free fixes to the open-source projects they depend on, each reviewed and opened by a person.",
-      "description": "The community side of upstream fix drafts. Armornet contributes meaningful fixes to the projects it and its customers depend on, to help maintainers keep up with AI-generated change, not only work that benefits Armornet. It is meant to be selfless, and it needs funding. It runs the whole time rather than shipping in one release.",
+      ],
       "checklist": [
         {
-          "name": "Pick the first projects and the maintainers to work with"
+          "name": "Live reconfiguration",
+          "tasks": [
+            "DNS rule reconcile and engine-level knobs"
+          ]
         },
         {
-          "name": "Fund the program"
+          "name": "Blocks as evidence",
+          "tasks": [
+            "Decide whether allow decisions are kept, and store them if they are",
+            "Link interceptions into the evidence list so they can prove a control"
+          ]
         },
         {
-          "name": "A public record of what was contributed"
+          "name": "Relay CRDs in the Armornet Operator",
+          "tasks": [
+            "Enroll with a bootstrap token, so the operator gets relay credentials from Armornet",
+            "Let the customer set the hostname and Gateway, using standard Gateway API only",
+            "DNS and NTP kinds in the CRD"
+          ]
         }
       ]
     },
@@ -856,18 +1205,17 @@
       "id": "open-source/initiatives/upstream-fix-drafts",
       "pillar": "open-source/initiatives",
       "name": "Upstream fix drafts",
-      "surface": "Armory and a fix-drafting Agent",
+      "surface": "codebase_analysis mode and the githubpropose tool",
       "release": "0.4.0",
       "status": "missing",
       "depends_on": [
-        "armory/research-network",
-        "armory/sandbox-review"
+        "armory/package-monitoring"
       ],
-      "summary": "Receive a drafted upstream fix for a vulnerable dependency, ready for a person to review and open as a PR.",
-      "description": "The Armory's dependency monitor watches the projects Armornet and its customers depend on. When one has a fixable vulnerability, an Agent drafts the fix in a fork and it waits in a review queue. A person reviews it and opens the upstream PR; nothing reaches upstream without that step.",
+      "summary": "A drafted fix for a vulnerable upstream dependency, waiting for a person to review it and open the PR.",
+      "description": "The codebase Agent watches upstream projects and an Agent drafts the fix in a fork. Nothing goes upstream until a person opens the PR.",
       "checklist": [
         {
-          "name": "Pick a candidate from the Armory's dependency watch"
+          "name": "Pick a candidate from the codebase Agent's upstream watch"
         },
         {
           "name": "An Agent drafts the fix in a fork"
@@ -876,7 +1224,7 @@
           "name": "Human review queue",
           "tasks": [
             "A queue a person works through, who opens the upstream PR",
-            "The server queues the propose command and stores the PR it returns"
+            "Send each draft to an Agent as a Line Task, and show the PR it opens"
           ]
         }
       ]
@@ -891,8 +1239,8 @@
       "depends_on": [
         "open-source/products/showcase"
       ],
-      "summary": "Play a lighter Breach variant where players hunt an imposter using clues.",
-      "description": "A shorter Breach variant built around an insider among the players."
+      "summary": "A shorter Breach game where players hunt an insider using clues.",
+      "description": "Uses Breach's game engine."
     },
     {
       "id": "open-source/products/breach-phishing",
@@ -904,8 +1252,8 @@
       "depends_on": [
         "open-source/products/showcase"
       ],
-      "summary": "Play a second Breach title where teams phish each other or find evidence of phishing.",
-      "description": "A new Breach title on the same engine, aimed at phishing awareness."
+      "summary": "A second Breach title where teams phish each other or find evidence of phishing.",
+      "description": "Uses Breach's game engine, for phishing awareness."
     },
     {
       "id": "open-source/products/database-manager",
@@ -914,14 +1262,58 @@
       "surface": "ArmornetIO/dbmgr",
       "release": "0.5.0",
       "status": "built",
-      "summary": "Run schema migrations under Agent control with the published Database Manager, under Apache 2.0.",
-      "description": "dbmgr is a generic Postgres state manager: migrations, a declared resource model, and a schema console. It knows nothing about armornet, which supplies its own migrations. The Data Steward Agent uses it to prepare migrations beside the customer's database.",
+      "stage": "beta",
+      "promoted": {
+        "beta": "2026-11-01"
+      },
+      "platforms": [
+        "linux",
+        "darwin",
+        "kubernetes"
+      ],
+      "depends_on": [
+        "engine/deployments"
+      ],
+      "summary": "A Postgres migration manager: a forward-only ledger, drift checks against a shadow database, and a schema console.",
+      "description": "Armornet applies its schema with it on every deploy. The goal: a generic API for other projects, published under Apache 2.0.",
       "shipped": [
-        "Published Database Manager with a declared resource model"
+        {
+          "text": "Plain-SQL migrations registered by their header, so none can be silently left out"
+        },
+        {
+          "text": "Plan and apply, one transaction per migration under an advisory lock, and a gate that holds CI or an init container while any are pending"
+        },
+        {
+          "text": "Index builds that never lock writes, with an interrupted build cleaned up on retry"
+        },
+        {
+          "text": "A forward-only ledger that records who applied what"
+        },
+        {
+          "text": "Drift and diff, measured by replaying the ledger into a shadow database and comparing it with the live schema"
+        },
+        {
+          "text": "New migrations generated from the live-versus-ledger diff"
+        },
+        {
+          "text": "Squash, which folds the whole chain into one baseline and writes it only after shadow databases prove the two identical"
+        },
+        {
+          "text": "A read-only web console with the ERD and point-in-time schema captures, across several environments"
+        },
+        {
+          "text": "A Go library that gives a host the same CLI under its own name, with OpenTelemetry spans and metrics"
+        },
+        {
+          "text": "Armornet's own 212-table schema applied with it on every deploy"
+        }
       ],
       "checklist": [
         {
           "name": "A more generic API, so it fits more projects than armornet"
+        },
+        {
+          "name": "Publish dbmgr/ to ArmornetIO/dbmgr by the OSS bible sync"
         }
       ]
     },
@@ -929,15 +1321,50 @@
       "id": "open-source/products/identity",
       "pillar": "open-source/products",
       "name": "Identity",
-      "surface": "identity/ module",
+      "surface": "axa/ module",
       "release": "0.2.0",
       "status": "partial",
-      "summary": "Sign in with Google or SSO from outside the company domain, put that sign-in in front of the relay's proxies, and reuse the published Identity Library.",
-      "description": "The Identity Library is Armornet's identity and access layer for people and machines, Agents included, on Dex and OpenFGA. It is a strong-auth broker, not an identity provider, and it stores no personal data. Every request runs one decision pipeline that is recorded. The open work closes the gaps an enterprise buyer will check, puts the identity-aware proxy in front of real destinations, and publishes the library.",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "kubernetes"
+      ],
+      "depends_on": [
+        "engine/deployments"
+      ],
+      "summary": "An identity and access layer for people and Agents on Dex and OpenFGA: a strong-auth broker that records one decision for every request.",
+      "description": "It brokers sign-in through Dex instead of being an identity provider, and stores no personal data. The goal: an identity-aware proxy in front of any destination, and tokens revoked when their owner leaves an org.",
       "shipped": [
-        "Sign-up and sign-in with Google from outside the company domain",
-        "One recorded authorization decision for every request",
-        "Sign-in in front of the operator access path"
+        {
+          "text": "Sign-up and sign-in with Google or GitHub, including from outside the company domain"
+        },
+        {
+          "text": "An org's own OIDC, SAML or Microsoft sign-in added through Dex, with a test for an OIDC one"
+        },
+        {
+          "text": "People with a verified email at an org's domain join it; anyone else joins by invitation"
+        },
+        {
+          "text": "Command-line sign-in with a device code"
+        },
+        {
+          "text": "Scoped personal access tokens that their owner lists and revokes"
+        },
+        {
+          "text": "Single-use, scoped sign-in links for a vendor answering an assessment"
+        },
+        {
+          "text": "Sign-out that reaches every session through back-channel logout, with refresh tokens revoked"
+        },
+        {
+          "text": "One recorded authorization decision for every request"
+        },
+        {
+          "text": "Sign-in in front of the operator console, through an identity-aware proxy that passes on only a short-lived signed assertion"
+        },
+        {
+          "text": "An operator queue to approve access requests"
+        }
       ],
       "checklist": [
         {
@@ -951,16 +1378,15 @@
           "name": "Sign-in completion",
           "tasks": [
             "Logged-out state handled correctly",
-            "Show a failed access request to the person who filed it",
-            "An operator screen for the access-request queue",
-            "Sessions declared in the retention policy"
+            "Show a refused access request to the person who filed it, and let an operator refuse one",
+            "Sign-in sessions declared in the retention policy"
           ]
         },
         {
           "name": "Decision record completion",
           "tasks": [
             "Record unauthenticated refusals",
-            "A way to read the decision record by subject and by resource"
+            "Read the decision record by subject and by resource in the console (the store already can)"
           ]
         },
         {
@@ -970,10 +1396,7 @@
           "name": "Authn and authz services a second host can use without copying armornet's assembly"
         },
         {
-          "name": "Identity Library, published",
-          "tasks": [
-            "Rename the module to its public path and publish by subtree"
-          ]
+          "name": "Publish axa/ to ArmornetIO/axa by the OSS bible sync"
         }
       ]
     },
@@ -984,14 +1407,65 @@
       "surface": "ArmornetIO/ota",
       "release": "0.1.0",
       "status": "partial",
-      "summary": "Have every installed Agent update itself in place from signed releases, using the OTA updater, open-sourced as its own repo.",
-      "description": "The updater checks for a signed offer, verifies it, swaps the binary and restarts the service under systemd, launchd or Task Scheduler. It is six modules with no armornet imports, and the installer serves its verified artifacts too. The open work is one signed release proven end to end on every platform, and pushing the repo public.",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
+      ],
+      "depends_on": [
+        "engine/deployments",
+        "mesh/relays"
+      ],
+      "summary": "A self-updater for Agents: it verifies a signed update offer, swaps the binary and restarts the service, with no armornet imports.",
+      "description": "Works with systemd, launchd and Task Scheduler, and every Armornet release signs an offer. The goal in clusters: swap nothing, and check that every running image is signed under its policy.",
       "shipped": [
-        "Agents update themselves from signed releases"
+        {
+          "text": "Offers signed with Sigstore keyless or pinned ed25519 keys and verified before they are read; a replayed, expired, wrong-channel or downgrade offer is refused"
+        },
+        {
+          "text": "The trust root rotated through a signed offer"
+        },
+        {
+          "text": "Resumable downloads, checked against the signed size and SHA-256 as they stream"
+        },
+        {
+          "text": "An atomic binary swap that repairs itself after a crash or power cut mid-swap, on Linux, macOS and Windows"
+        },
+        {
+          "text": "A health gate that keeps a new version only once it runs healthy, and rolls back a crash loop"
+        },
+        {
+          "text": "Restarts by re-exec, service restart, blue/green services side by side, or a launcher that supervises the program"
+        },
+        {
+          "text": "Programs registered as services with systemd, launchd or Windows Task Scheduler"
+        },
+        {
+          "text": "A release server with channels, staged rollouts, per-client pins and an automatic halt when the failure rate crosses a threshold, fed from GitHub Releases or a static index"
+        },
+        {
+          "text": "Offers built from goreleaser output with ota offer"
+        },
+        {
+          "text": "Every Armornet release signs an update offer, and the server serves only verified artifacts"
+        },
+        {
+          "text": "Armornet Agents update themselves, trusting only offers signed by Armornet's release workflow"
+        }
       ],
       "checklist": [
         {
-          "name": "One signed release installed and updated end to end"
+          "name": "OTA in the cluster",
+          "tasks": [
+            "Check that every running image is signed under its signer policy (Armornet's own, and any the org adds), and refuse or flag one that is not",
+            "The docker relay verifies each image pull with OTA's verifier, so pulls from any registry are served and validated",
+            "Run that check on our own cluster"
+          ]
+        },
+        {
+          "name": "One signed release installed and updated end to end on a machine"
         },
         {
           "name": "Platforms",
@@ -1001,7 +1475,7 @@
           ]
         },
         {
-          "name": "Push ota/ to ArmornetIO/ota by subtree"
+          "name": "Publish ota/ to ArmornetIO/ota by the OSS bible sync"
         }
       ]
     },
@@ -1015,8 +1489,8 @@
       "depends_on": [
         "open-source/products/showcase"
       ],
-      "summary": "Train on OWASP Top 10, OWASP AI Top 10 and anti-phishing with new Breach decks and structured assessments.",
-      "description": "New Breach decks, each paired with an assessment, that turn the game into training."
+      "summary": "Breach decks for the OWASP Top 10, the OWASP AI Top 10 and anti-phishing, each paired with an assessment.",
+      "description": "A game session doubles as training."
     },
     {
       "id": "open-source/products/showcase-brand-ingestion",
@@ -1028,8 +1502,8 @@
       "depends_on": [
         "open-source/products/showcase"
       ],
-      "summary": "Point Showcase at their website and have it adopt their brand styles.",
-      "description": "Reads a site's colours, type and spacing and maps them onto Showcase's design tokens."
+      "summary": "A Showcase importer that themes Showcase from a customer's website.",
+      "description": "Maps the site's colours, type and spacing onto Showcase's design tokens."
     },
     {
       "id": "open-source/products/showcase",
@@ -1038,14 +1512,46 @@
       "surface": "ArmornetIO/showcase",
       "release": "0.2.0",
       "status": "partial",
+      "stage": "beta",
+      "promoted": {
+        "beta": "2026-11-01"
+      },
+      "platforms": [
+        "browser"
+      ],
       "depends_on": [
         "line/line"
       ],
-      "summary": "Build on the published Showcase UI library and its app composition engine, and play Breach, the supply-chain CTF built on it, with its source under Apache 2.0.",
-      "description": "Showcase is the Svelte 5 component library the whole product is built from, and it is already public. Its composition engine assembles several apps behind one front door from a manifest. Breach, the supply-chain card game, ships inside it and its game client is a live Armornet Agent in the browser. The open work is publishing the composition engine cleanly and taking Breach from play-test to finished.",
+      "summary": "The Svelte 5 component library Armornet is built from, with an app composition engine and Breach, a supply-chain card game.",
+      "description": "About 250 components, and a composition engine that builds several apps into one site from a manifest. Breach's game client is a live Armornet Agent in the browser.",
       "shipped": [
-        "Showcase published, about 85 components",
-        "Breach playable by anyone, with bots, invitations and an end-game screen"
+        {
+          "text": "Showcase published: about 250 Svelte 5 components, 14 chart types, and dark, OLED and high-contrast themes"
+        },
+        {
+          "text": "Every component's props published as JSON, with a registry an agent uses to place, edit and animate components"
+        },
+        {
+          "text": "Scenes: scripted timelines of components that play and scrub frame by frame"
+        },
+        {
+          "text": "A composition engine that serves several separately built apps from one Go process and one manifest, with per-hostname visibility and the same not-found page for an app the caller may not see"
+        },
+        {
+          "text": "Breach's red-versus-blue card game playable by anyone, with bots, invitations and an end-game screen"
+        },
+        {
+          "text": "A Breach leaderboard and player handles"
+        },
+        {
+          "text": "The Outfitter, which dresses a player's character for everyone at the table to see"
+        },
+        {
+          "text": "A refused player sees why they were refused a seat"
+        },
+        {
+          "text": "A Breach match in progress picks up again after a server restart"
+        }
       ],
       "checklist": [
         {
@@ -1060,8 +1566,7 @@
           "tasks": [
             "Attribution click, toolbar and buttons",
             "Logged-out players handled correctly",
-            "Table and socket connection errors",
-            "Show the reason when a player is refused a seat"
+            "Table and socket connection errors"
           ]
         },
         {

@@ -12,6 +12,9 @@
 
 import { MODES, type ModeKey } from '../mesh-studio/modes.gen.js';
 
+// A package held inside corner brackets: one artifact, quarantined for scanning.
+const CONTAINED_GLYPH = `<path d="M12 4 18.5 7.2v6.6L12 17 5.5 13.8V7.2z"/><path d="M5.5 7.2 12 10.4l6.5-3.2M12 10.4V17"/><path d="M2.5 5.5V3h2.5M21.5 5.5V3h-2.5M2.5 18.5V21h2.5M21.5 18.5V21h-2.5"/>`;
+
 export interface IconOpt { name: string; svg: string }
 export interface ModeIcons { key: string; desc: string; color: string; options: IconOpt[] }
 export interface ToolIcon { key: string; desc: string; color: string; svg: string }
@@ -35,8 +38,11 @@ const MODE_GLYPHS: Record<string, IconOpt[]> = {
 		{ name: 'Doc sync', svg: `<path d="M5 3.5h8l4 4v6"/><path d="M13 3.5v4h4"/><path d="M5 3.5v17h7"/><path d="M8 9.5h5M8 12.5h6M8 15.5h3"/><path d="M15 18.5a3 3 0 0 1 5.2-2M21 19.5a3 3 0 0 1-5.2 2"/><path d="M20.2 14.8v1.7h-1.7M15.8 23.2v-1.7h1.7"/>` },
 	],
 	package_scan: [
-		{ name: 'Contained', svg: `<path d="M12 4 18.5 7.2v6.6L12 17 5.5 13.8V7.2z"/><path d="M5.5 7.2 12 10.4l6.5-3.2M12 10.4V17"/><path d="M2.5 5.5V3h2.5M21.5 5.5V3h-2.5M2.5 18.5V21h2.5M21.5 18.5V21h-2.5"/>` },
+		{ name: 'Contained', svg: CONTAINED_GLYPH },
 	],
+	// The Armory coordinates package scanning, and its catalog entry names the
+	// same glyph. Without its own option it silently fell back to Terminal.
+	armory: [{ name: 'Contained', svg: CONTAINED_GLYPH }],
 	// DNS and package relays share the mode; the DNS options are the last five.
 	relay: [
 		{ name: 'Funnel', svg: `<path d="M3.5 5h17l-6.5 7.5V19l-4-2v-4.5z"/>` },
@@ -95,6 +101,16 @@ const MODE_GLYPHS: Record<string, IconOpt[]> = {
 	// means something, which is the whole difference between a gauge and a clock.
 	posture: [
 		{ name: 'Gauge', svg: `<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4v2.1M12 18.5v2.1M3.4 12h2.1M18.5 12h2.1"/><path d="m10.9 13.1 3.7-3.7"/><path d="M13.5 8.2 16.4 7.6 15.8 10.5z"/><circle cx="10.9" cy="13.1" r="1.35" fill="currentColor" stroke="none"/>` },
+	],
+	// A shield with a crosshair on it: the org taking aim at what is meant to
+	// defend it. The crosshair's ticks stop short of the rim, so at 16px the
+	// shield's outline still reads as one shape.
+	protect: [
+		{ name: 'Aim', svg: `<path d="M12 2.8 19.5 5.6v5.6c0 4.6-3.1 8.3-7.5 9.9-4.4-1.6-7.5-5.3-7.5-9.9V5.6z"/><circle cx="12" cy="11.6" r="3.2"/><path d="M12 6.4v2M12 14.8v2M6.8 11.6h2M15.2 11.6h2"/><circle cx="12" cy="11.6" r=".9" fill="currentColor" stroke="none"/>` },
+	],
+	// A hub laying out three pieces: the store, as its coordinator sees it.
+	storage: [
+		{ name: 'Layout', svg: `<circle cx="12" cy="12" r="2.6"/><rect x="2.5" y="2.5" width="5" height="5" rx="1"/><rect x="16.5" y="2.5" width="5" height="5" rx="1"/><rect x="9.5" y="17" width="5" height="5" rx="1"/><path d="M7.5 7.5 10.2 10.2M16.5 7.5 13.8 10.2M12 14.6V17"/>` },
 	],
 };
 
@@ -155,6 +171,7 @@ const MODE_KEYED_GLYPHS = {
 	'mode-momus': glyphForMode('momus'),
 	'mode-editor': glyphForMode('editor'),
 	'mode-posture': glyphForMode('posture'),
+	'mode-ingest': glyphForMode('ingest'),
 	'mode-dmarc_reports': glyphForMode('dmarc_reports'),
 	'mode-model_steward': glyphForMode('model_steward'),
 	'mode-github': glyphForMode('github'),
@@ -162,14 +179,21 @@ const MODE_KEYED_GLYPHS = {
 	// No glyph drawn yet: Terminal fallback, as above.
 	'mode-preview': glyphForMode('preview'),
 	'mode-armory': glyphForMode('armory'),
-	// No glyph drawn yet for either shard mode: Terminal fallback, as above.
-	'mode-shard_store': glyphForMode('shard_store'),
-	'mode-shard_coordinator': glyphForMode('shard_coordinator'),
+	'mode-storage': glyphForMode('storage'),
 	'mode-printer': glyphForMode('printer'),
 	// No glyph drawn yet: Terminal fallback, as above.
 	'mode-mailer': glyphForMode('mailer'),
 	// No glyph drawn yet for the actuator mode: Terminal fallback, as above.
-	'mode-scada': glyphForMode('scada')
+	'mode-scada': glyphForMode('scada'),
+	// No glyph drawn yet for secret rotation: Terminal fallback, as above.
+	'mode-secrets': glyphForMode('secrets'),
+	// No glyph drawn yet for discovery: Terminal fallback, as above.
+	'mode-discovery': glyphForMode('discovery'),
+	'mode-protect': glyphForMode('protect'),
+	// No glyph drawn yet for a preview's live view: Terminal fallback, as above.
+	'mode-drafts': glyphForMode('drafts'),
+	// No glyph drawn yet for classifier training: Terminal fallback, as above.
+	'mode-classify': glyphForMode('classify')
 	// `satisfies`, applied to the template-keyed record, is what makes a missing
 	// mode a BUILD error instead of a silent terminal in the drawer. It checks
 	// every mode has a `mode-<key>` entry while leaving the literal type intact,
@@ -192,6 +216,9 @@ export const TOOL_ICONS: ToolIcon[] = [
 	{ key: 'alert', desc: 'raise event / notify', color: '#5eead4', svg: `<path d="M6 16v-4.5a6 6 0 0 1 12 0V16l2 2.5H4z"/><path d="M9.5 19.5a2.5 2.5 0 0 0 5 0"/>` },
 	{ key: 'echo', desc: 'reflect input', color: '#5eead4', svg: `<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5z"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11"/>` },
 	{ key: 'dnsquery', desc: 'resolve a name', color: '#5eead4', svg: `<circle cx="10" cy="10" r="6"/><path d="M4 10h12M10 4v12M6.8 6c-1.4 2.2-1.4 5.8 0 8M13.2 6c1.4 2.2 1.4 5.8 0 8"/><path d="M14.5 14.5 20 20"/>` },
+	{ key: 'tlscert', desc: 'read a TLS certificate', color: '#5eead4', svg: `<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.2v2.6"/>` },
+	{ key: 'githubbranch', desc: 'read branch protection', color: '#5eead4', svg: `<circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><path d="M6 7.5v9"/><path d="M18 4l3 1.5v3c0 2.2-1.4 3.8-3 4.5-1.6-.7-3-2.3-3-4.5v-3z"/>` },
+	{ key: 'githubadmins', desc: 'list org admins', color: '#5eead4', svg: `<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M17 6l3 1.2v2.4c0 1.8-1.2 3-3 3.6-1.8-.6-3-1.8-3-3.6V7.2z"/>` },
 	{ key: 'feedfetch', desc: 'pull a threat feed', color: '#5eead4', svg: `<circle cx="5.5" cy="18.5" r="1.3" fill="currentColor" stroke="none"/><path d="M5.5 13a6.5 6.5 0 0 1 6.5 6.5M5.5 7.5A13 13 0 0 1 18.5 20.5"/><path d="M18 4v6M15 7l3 3 3-3"/>` },
 	{ key: 'httprequest', desc: 'call an endpoint', color: '#5eead4', svg: `<path d="M4 9.5h13l-3-3M20 14.5H7l3 3"/>` },
 	{ key: 'unicode_detect', desc: 'spot spoof glyphs', color: '#5eead4', svg: `<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 20 20"/><path d="M8 7.5v3a2 2 0 0 0 4 0v-3"/>` },
@@ -213,6 +240,9 @@ export const TOOL_ICON_GLYPHS = {
 	'tool-alert': toolGlyph('alert'),
 	'tool-echo': toolGlyph('echo'),
 	'tool-dnsquery': toolGlyph('dnsquery'),
+	'tool-tlscert': toolGlyph('tlscert'),
+	'tool-githubbranch': toolGlyph('githubbranch'),
+	'tool-githubadmins': toolGlyph('githubadmins'),
 	'tool-feedfetch': toolGlyph('feedfetch'),
 	'tool-httprequest': toolGlyph('httprequest'),
 	'tool-unicode_detect': toolGlyph('unicode_detect'),

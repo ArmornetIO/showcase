@@ -426,6 +426,20 @@
 </div>
 
 <style>
+	/* The expand chevron is 14px wide inside a row that is itself a link; on a
+	   phone the row navigated when you meant to expand. The hit area takes the
+	   row's full height and 12px either side, without moving the label. */
+	@media (pointer: coarse) {
+		.nav-chevron-btn {
+			position: relative;
+			align-self: stretch;
+		}
+		.nav-chevron-btn::after {
+			content: '';
+			position: absolute;
+			inset: 0 -12px;
+		}
+	}
 	.sidebar-nav {
 		display: flex;
 		flex-direction: column;

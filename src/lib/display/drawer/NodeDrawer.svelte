@@ -11,6 +11,7 @@
 
 	export type TabId =
 		| 'overview'
+		| 'links'
 		| 'agents'
 		| 'pushQueue'
 		| 'authLog'
@@ -25,33 +26,35 @@
 		| 'deploy';
 
 	const TYPE_TABS: Record<MeshNodeType, { id: TabId; label: string }[]> = {
-		'control-plane': [
+		'server': [
 			{ id: 'overview',   label: 'Overview'    },
 			{ id: 'agents',     label: 'Agents'      },
 			{ id: 'pushQueue',  label: 'Push Queue'  },
 			{ id: 'authLog',    label: 'Auth Log'    },
 			{ id: 'history',    label: 'History'     },
 		],
-		'agentic': [
+		'agent': [
 			{ id: 'overview',   label: 'Overview'    },
+			{ id: 'links',      label: 'Links'       },
 			{ id: 'tools',      label: 'Tools'       },
 			{ id: 'queries',    label: 'Reasoning'   },
 			{ id: 'intercepts', label: 'Relays'      },
 			{ id: 'history',    label: 'History'     },
 			{ id: 'deploy',     label: 'Deploy'      },
 		],
-		'proxy': [
+		'relay': [
 			{ id: 'overview',   label: 'Overview'    },
 			{ id: 'intercepts', label: 'Intercepts'  },
 			{ id: 'blockLog',   label: 'Block Log'   },
 			{ id: 'config',     label: 'Config'      },
 			{ id: 'history',    label: 'History'     },
 		],
-		'daemon': [
+		'library': [
 			{ id: 'overview',   label: 'Overview'    },
-			{ id: 'taskLog',    label: 'Task Log'    },
-			{ id: 'config',     label: 'Config'      },
 			{ id: 'history',    label: 'History'     },
+		],
+		'external': [
+			{ id: 'overview',   label: 'Overview'    },
 		],
 	};
 
@@ -60,29 +63,35 @@
 	const TYPE_STYLE: Record<MeshNodeType, {
 		border: string; glow: string; accent: string; accentFaint: string;
 	}> = {
-		'control-plane': {
+		'server': {
 			border:      'rgba(95,234,213,0.55)',
 			glow:        'rgba(95,234,213,0.4)',
 			accent:      '#5FEAD5',
 			accentFaint: 'rgba(95,234,213,0.12)',
 		},
-		'agentic': {
+		'agent': {
 			border:      'rgba(196,168,255,0.55)',
 			glow:        'rgba(196,168,255,0.4)',
 			accent:      '#C4A8FF',
 			accentFaint: 'rgba(196,168,255,0.12)',
 		},
-		'proxy': {
+		'relay': {
 			border:      'rgba(56,189,248,0.55)',
 			glow:        'rgba(56,189,248,0.4)',
 			accent:      '#38BDF8',
 			accentFaint: 'rgba(56,189,248,0.12)',
 		},
-		'daemon': {
+		'library': {
 			border:      'rgba(110,231,183,0.55)',
 			glow:        'rgba(110,231,183,0.4)',
 			accent:      '#6EE7B7',
 			accentFaint: 'rgba(110,231,183,0.12)',
+		},
+		'external': {
+			border:      'rgba(148,163,184,0.45)',
+			glow:        'rgba(148,163,184,0.25)',
+			accent:      '#94A3B8',
+			accentFaint: 'rgba(148,163,184,0.10)',
 		},
 	};
 
@@ -115,6 +124,16 @@
 		activeTab?: TabId;
 		/** Extra chips for the header metadata row (mode, version, last seen…). */
 		meta?: Snippet;
+		/** Replaces the title block and metadata row (status pill, title, id chip)
+		 *  for a page that has more to say about the node than its name. The icon
+		 *  and close button stay. */
+		header?: Snippet;
+		/** A full-width band between the header and the tabs, for anything that
+		 *  needs attention. It draws its own padding, so an empty one takes no room. */
+		summary?: Snippet;
+		/** The node's own colour (a mode's hue) instead of its type's, so the
+		 *  drawer wears the colour of the node that was clicked. */
+		accent?: string;
 		// Snippets — one per possible tab across all node types
 		overview?:   Snippet;
 		agents?:     Snippet;
@@ -129,6 +148,9 @@
 		taskLog?:    Snippet;
 		history?:    Snippet;
 		deploy?:     Snippet;
+		/** What the agent sends to other agents. Optional: the tab shows only when
+		 *  a page passes it, so pages that predate links are unchanged. */
+		links?:      Snippet;
 	}
 
 	let {
@@ -148,17 +170,20 @@
 		defaultTab,
 		activeTab = $bindable(defaultTab ?? 'overview'),
 		meta,
+		header,
+		summary,
+		accent,
 		overview, agents, pushQueue, authLog,
 		queries, tools, feed,
 		intercepts, blockLog, config,
-		taskLog, history, deploy,
+		taskLog, history, deploy, links,
 	}: NodeDrawerProps = $props();
 
 	const SNIPPET_MAP: Record<TabId, Snippet | undefined> = $derived({
 		overview, agents, pushQueue, authLog,
 		queries, tools, feed,
 		intercepts, blockLog, config,
-		taskLog, history, deploy,
+		taskLog, history, deploy, links,
 	});
 
 	const mobile = useBreakpoint('sm');
@@ -207,8 +232,19 @@
 		}
 	}
 
-	const cfg  = $derived(TYPE_STYLE[type]);
-	const tabs = $derived(TYPE_TABS[type].filter((t) => !hiddenTabs.includes(t.id)));
+	const cfg = $derived(
+		accent
+			? {
+					accent,
+					border: `color-mix(in srgb, ${accent} 55%, transparent)`,
+					glow: `color-mix(in srgb, ${accent} 40%, transparent)`,
+					accentFaint: `color-mix(in srgb, ${accent} 12%, transparent)`,
+				}
+			: TYPE_STYLE[type],
+	);
+	const tabs = $derived(
+		TYPE_TABS[type].filter((t) => !hiddenTabs.includes(t.id) && (t.id !== 'links' || links)),
+	);
 
 	// Reset the active tab when it is no longer valid — the node type changed, or
 	// the current tab is now hidden. Prefer the default tab when it is visible.
@@ -307,7 +343,7 @@
 	<div class="px-5 py-3 shrink-0 border-b border-[var(--border)] bg-[linear-gradient(90deg,var(--accent-line),transparent)]">
 
 		<!-- Row 1: identity + close -->
-		<div class="flex items-center gap-[12px]">
+		<div class="flex {header ? 'items-start' : 'items-center'} gap-[12px]">
 			<!-- Icon box -->
 			<div
 				class="dc-icon {iconMarkup
@@ -337,6 +373,9 @@
 
 			<!-- Title block -->
 			<div class="flex-1 min-w-0">
+				{#if header}
+					{@render header()}
+				{:else}
 				<!-- Status sits above the title, where the node-type eyebrow used to. The
 				     type is already carried by the icon and the tab set, so restating it
 				     here bought nothing; whether the node is HEALTHY or DEGRADED is what
@@ -356,6 +395,7 @@
 						: `font-(family-name:--sans-brand) text-[1.25rem] font-bold`} text-[var(--fg)] leading-[1.2] mt-[2px] truncate"
 					title={title}
 				>{title}</div>
+				{/if}
 			</div>
 
 			<!-- Close button -->
@@ -369,6 +409,7 @@
 
 		<!-- Row 2: metadata. No node-type badge and no status pill — the type is the
 		     icon plus the tab set, and status now sits above the title. -->
+		{#if !header}
 		<div class="flex items-center gap-[8px] mt-[10px] pl-[44px]">
 			{#if meta}{@render meta()}{/if}
 
@@ -384,7 +425,12 @@
 				>{copied ? 'COPIED' : shortId}</button>
 			{/if}
 		</div>
+		{/if}
 	</div>
+
+	{#if summary}
+		<div class="shrink-0">{@render summary()}</div>
+	{/if}
 
 	<!-- ── Tab bar ────────────────────────────────────────────────────────── -->
 	{#if !hideTabs}

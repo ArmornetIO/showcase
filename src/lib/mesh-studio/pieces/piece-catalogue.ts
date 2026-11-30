@@ -70,16 +70,27 @@ export const MODE_PIECES: Record<ModeKey, string> = {
 	github_work: 'mark',
 	// Provisional too: armornet's own PR preview agent.
 	preview: 'mark',
+	// Provisional too: the ingest mode, which decodes scanner files.
+	ingest: 'mark',
+	// Provisional too: secret rotation, until it has a building of its own.
+	secrets: 'mark',
+	// Provisional too: discovery, until it has a building of its own.
+	discovery: 'mark',
+	// Provisional too: protect, until it has a building of its own.
+	protect: 'mark',
+	// Provisional too: classifier training, until it has a building of its own.
+	classify: 'mark',
 	// armornet's own coordinator; never drawn on a customer's map.
 	armory: 'mark',
-	shard_store: 'forge',
-	shard_coordinator: 'panel',
+	storage: 'panel',
 	// The mode that makes physical things stands in the one building that does.
 	printer: 'factory',
 	// Provisional: the mode that presses physical buttons borrows it too.
 	scada: 'factory',
 	// armornet's own outbound mail; never drawn on a customer's map.
-	mailer: 'mark'
+	mailer: 'mark',
+	// A preview's live view, beside the preview mode it serves.
+	drafts: 'mark'
 };
 
 /** The building a mode stands in, or undefined if it has none yet.

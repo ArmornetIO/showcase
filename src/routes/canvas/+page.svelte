@@ -35,10 +35,10 @@
 	};
 
 	const meshNodes: StudioNode[] = [
-		{ id: 'hub', type: 'control-plane', state: 'healthy', label: 'Core', x: 0, y: 0, r: 42 },
+		{ id: 'hub', type: 'server', state: 'healthy', label: 'Core', x: 0, y: 0, r: 42 },
 		...Object.keys(MESH_AREAS).map((id) => ({
 			id,
-			type: 'proxy' as const,
+			type: 'relay' as const,
 			state: 'healthy' as const,
 			label: id,
 			x: 0,
@@ -84,7 +84,7 @@
 		{
 			id: 'ctrl', label: 'SERVER', value: '4', valueLabel: 'CONNECTED',
 			liveSlot: 'uptime 99.9%',
-			type: 'control-plane', state: 'healthy',
+			type: 'server', state: 'healthy',
 			r: 64, x: 240, y: 200, flow: 0.9, popDelay: 0.1,
 			portFlow: {
 				'agents-in':      { active: true,  flowRate: 0.8 },
@@ -96,7 +96,7 @@
 		{
 			id: 'dep-analysis', label: 'DEP·ANALYSIS', value: '12', valueLabel: 'SCANS/HR',
 			liveSlot: 'tool: repo-mirror',
-			type: 'agentic', state: 'healthy',
+			type: 'agent', state: 'healthy',
 			r: 52, x: 80, y: 80, flow: 0.8, popDelay: 0.3,
 			portFlow: {
 				'query-in':   { active: true,  flowRate: 0.9 },
@@ -108,7 +108,7 @@
 		{
 			id: 'intelligence', label: 'INTELLIGENCE', value: '3', valueLabel: 'FEEDS',
 			liveSlot: '48ms latency',
-			type: 'agentic', state: 'healthy',
+			type: 'agent', state: 'healthy',
 			r: 48, x: 420, y: 90, flow: 0.5, popDelay: 0.5,
 			portFlow: {
 				'query-in':   { active: false, flowRate: 0 },
@@ -120,7 +120,7 @@
 		{
 			id: 'supply-chain', label: 'SUPPLY·CHAIN', value: '2', valueLabel: 'BLOCKED',
 			liveSlot: '12/min rate',
-			type: 'proxy', state: 'healthy',
+			type: 'relay', state: 'healthy',
 			r: 52, x: 100, y: 330, flow: 0.8, popDelay: 0.4,
 			portFlow: {
 				'intercept-in': { active: true, flowRate: 0.8 },
@@ -133,7 +133,7 @@
 		{
 			id: 'github-runner', label: 'GH·RUNNER', value: '0', valueLabel: 'QUEUED',
 			liveSlot: '3m ago',
-			type: 'daemon', state: 'healthy',
+			type: 'agent', state: 'healthy',
 			r: 46, x: 400, y: 330, flow: 0.2, popDelay: 0.6,
 			portFlow: {
 				'config-in':     { active: true,  flowRate: 0.2 },
@@ -144,7 +144,7 @@
 		{
 			id: 'vendor-mgmt', label: 'VENDOR·MGMT', value: '1', valueLabel: 'PENDING',
 			liveSlot: 'degraded',
-			type: 'agentic', state: 'degraded',
+			type: 'agent', state: 'degraded',
 			r: 48, x: 380, y: 220, flow: 0, popDelay: 0.35,
 			portFlow: {},
 		},

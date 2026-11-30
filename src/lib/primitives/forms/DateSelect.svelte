@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { instanceKey, registerHook } from '../../agent/hooks.svelte.js';
 	// One component, four faces, because all four draw the same month grid and
 	// only differ in what wraps it:
 	//
@@ -106,6 +107,36 @@
 		onchange,
 		onrangechange
 	}: DateSelectProps = $props();
+
+	// A single date is readable and fillable by the org's agent. The
+	// fill goes through pick, so onchange runs as for a person's choice.
+	let hookEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!hookEl || variant === 'range') return;
+		const key = instanceKey('date', { name, id }, hookEl, label ?? placeholder);
+		return registerHook({
+			id: `date:${key}`,
+			decl: {
+				name: 'date',
+				kind: 'move',
+				description: 'A date field (YYYY-MM-DD).',
+				moves: ['read', 'fill', 'point'],
+				params: { value: { type: 'string', max: 10 } }
+			},
+			summary: () => `${key}: ${value ?? 'empty'}`,
+			read: () => ({ value }),
+			element: () => hookEl,
+			apply: async (m) => {
+				if (m.move === 'point' || m.move === 'read') return { ok: true };
+				const v = m.params?.value;
+				if (m.move !== 'fill' || typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v))
+					return { error: 'fill takes a date as YYYY-MM-DD' };
+				if (disabled) return { error: 'this date is not available right now' };
+				pick(v as ISODate);
+				return { ok: true };
+			}
+		});
+	});
 
 	// ── Month math ──────────────────────────────────────────────────────────────
 	const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -285,6 +316,8 @@
 		step(-1);
 	}
 </script>
+
+<span bind:this={hookEl} class="date-hook">
 
 {#snippet weekdayRow(short: boolean)}
 	{#each weekdays as w (w)}<div class="wd" aria-hidden="true">{short ? w.slice(0, 2) : w}</div>{/each}
@@ -492,8 +525,12 @@
 		</div>
 	{/if}
 {/if}
+</span>
 
 <style>
+	.date-hook {
+		display: contents;
+	}
 	.grow {
 		flex: 1;
 	}

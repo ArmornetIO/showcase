@@ -1,5 +1,5 @@
 // ── The rules, as the engine that resolves them ──────────────────────────────
-// A typed façade over cmd/breachwasm — internal/breach compiled for the browser.
+// A typed façade over cmd/breachwasm — engine/breach compiled for the browser.
 //
 // This exists to end a duplication, not to add a layer. The client needed rules
 // locally for two things the server cannot do for it: quote the odds BEFORE a
@@ -61,7 +61,7 @@ export interface OfficeSeat {
 	Bot: boolean;
 }
 
-/** The same module hosting an Insider Threat match: internal/breach/office,
+/** The same module hosting an Insider Threat match: engine/breach/office,
  *  bots and all. Views and reactions come back as the Line frames' bytes, so
  *  the caller decodes them with the networked path's decoders. */
 export class OfficeEngine {

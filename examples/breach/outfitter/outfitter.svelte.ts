@@ -331,6 +331,13 @@ export class OutfitterState {
 		return !!i && i.lock?.kind === 'price' && this.balance >= i.lock.marks;
 	}
 
+	/** Marks still needed for the item being tried on; 0 when it is affordable
+	 *  or not for sale. */
+	get shortfall() {
+		const i = this.selected;
+		return i?.lock?.kind === 'price' ? Math.max(0, i.lock.marks - this.balance) : 0;
+	}
+
 	// ── Actions ──────────────────────────────────────────────────────────────
 
 	selectCategory(c: Category) {

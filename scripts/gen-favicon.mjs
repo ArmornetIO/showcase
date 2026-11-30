@@ -71,11 +71,12 @@ const ACCENT = '#5eead4';
 const WEIGHT = 0.8;
 
 // ── Where each app keeps its own icon ────────────────────────────────────────
-// Three apps, three bundlers, three asset conventions — the console imports it
-// as a module, showcase serves it from static/, BREACH from public/. Adding an
-// app means adding a line here.
+// Three apps, three bundlers — the console and showcase serve it
+// from static/ (a URL, never an import: Vite inlines a small import as a data:
+// URI, which search engines will not show), BREACH from public/. Adding an app
+// means adding a line here.
 const TARGETS = [
-	'app-ui/src/lib/assets/favicon.svg',
+	'app-ui/static/favicon.svg',
 	'showcase/static/favicon.svg',
 	'showcase/examples/breach/public/favicon.svg'
 ];

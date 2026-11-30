@@ -1,5 +1,5 @@
 <script module lang="ts">
-	/** The closed vocabulary internal/docview enforces on a changelog's headings. */
+	/** The closed vocabulary docengine/view enforces on a changelog's headings. */
 	export type ChangeKind = 'breaking' | 'added' | 'changed' | 'fixed' | 'removed';
 
 	export interface Change {

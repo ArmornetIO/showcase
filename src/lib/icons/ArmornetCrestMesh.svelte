@@ -834,6 +834,13 @@
 		variant?: 'outline' | 'filled';
 		/** The hairline wall inside the shield — depth. Drop it below ~32px. */
 		innerWall?: boolean;
+		/**
+		 * How wide the filled variant cuts the inner wall, in the mark's 24-unit
+		 * box. A dark cut through a light shield reads thinner than a light cut
+		 * through a dark one, so a light-on-dark filled mark may want it wider to
+		 * look the same weight.
+		 */
+		innerCut?: number;
 		/** Blurred underlay behind the mark — atmosphere, not structure. */
 		glow?: boolean;
 		title?: string;
@@ -848,6 +855,7 @@
 		shape = 'crest',
 		variant = 'outline',
 		innerWall = true,
+		innerCut = 0.4,
 		glow = true,
 		title = 'Armornet',
 		class: cls = '',
@@ -896,7 +904,7 @@
 			<mask id={cutId} maskUnits="userSpaceOnUse" x="-4" y="-4" width="32" height="32">
 				<rect x="-4" y="-4" width="32" height="32" fill="#fff" />
 				{#if innerWall}
-					<path d={inner} fill="none" stroke="#000" stroke-width="0.4" />
+					<path d={inner} fill="none" stroke="#000" stroke-width={innerCut} />
 				{/if}
 				<g
 					transform={fit}
@@ -910,7 +918,9 @@
 					{#each CRESTLINK_NODES as [cx, cy] (cx + ':' + cy)}
 						<circle {cx} {cy} r={CRESTLINK_NODE_R} />
 					{/each}
-					<circle cx={CRESTLINK_HUB[0]} cy={CRESTLINK_HUB[1]} r={CRESTLINK_HUB_R} fill="#000" />
+					<!-- No stroke: the group's would cut the hub 0.5 wider than the
+					     outline variant draws it. -->
+					<circle cx={CRESTLINK_HUB[0]} cy={CRESTLINK_HUB[1]} r={CRESTLINK_HUB_R} fill="#000" stroke="none" />
 				</g>
 			</mask>
 		{/if}

@@ -32,11 +32,11 @@ board that any outcome is measured against — is Go, and it lives outside this
 module in the armornet tree:
 
 ```
-internal/breach/            the engine. Rules, resolution, upkeep, the fog.
-internal/breach/cards.yaml  the deck.        ┐ canonical. Generated into this
-internal/breach/rules.yaml  the board+roster ┘ directory; never edited here.
-internal/breach/breachview/ the wire shapes, and nothing else.
-internal/proto/breachproto/ the protocol: Intent, Snapshot, Event, Error.
+engine/breach/            the engine. Rules, resolution, upkeep, the fog.
+engine/breach/cards.yaml  the deck.        ┐ canonical. Generated into this
+engine/breach/rules.yaml  the board+roster ┘ directory; never edited here.
+engine/breach/breachview/ the wire shapes, and nothing else.
+proto/breachproto/ the protocol: Intent, Snapshot, Event, Error.
 server/linehub/breach.go      the Line host: identity, fog, fan-out.
 ```
 
@@ -52,7 +52,7 @@ you drop a card
   → net.svelte.ts sends  Intent{op:"commit", card_key, site_id}
   → Agent Line custom message, capability io.armornet.breach
   → the server's Line host: WHO is read off the verified connection
-  → internal/breach Match.Perform: legality checked, 2d6 rolled, state changed
+  → engine/breach Match.Perform: legality checked, 2d6 rolled, state changed
   ← Snapshot (fogged for you) + Event (the resolution, to animate)
   → applyRemote() overwrites the board; the animation plays the server's dice
 ```
@@ -60,7 +60,7 @@ you drop a card
 The inbound message is a verb and at most five ids. **No dice, no outcome, no
 modifier, no AP, no foothold, and no seat** — the seat is derived from the
 connection, because a client that can name itself can name somebody else. That
-asymmetry is the whole design; `internal/proto/breachproto` states it at length.
+asymmetry is the whole design; `proto/breachproto` states it at length.
 
 The practical rule when working in here: **`resolve()`, never `perform()`.**
 `perform()` is the local engine. Calling it directly on a networked table
@@ -72,7 +72,7 @@ snapshot silently undoes. It now refuses to run when a server is attached.
 `internal/` holds the board, the roster, the deck catalogue and the upgrade
 tracks. That looks like a second copy of the rules, and it used to be one.
 
-The **data** is generated from the canonical YAML in `internal/breach/`, so it
+The **data** is generated from the canonical YAML in `engine/breach/`, so it
 cannot drift. The line it draws:
 
 - **Generated and safe here** — what cards exist, what they cost, what a
@@ -109,14 +109,14 @@ Two things fixed it, and both are worth knowing before you touch this directory:
    returns it whenever it is present. The server had been sending this all
    along; not reading it was the bug. **Do not recompute anything the snapshot
    already contains.**
-2. **The rules now travel.** `cmd/breachwasm` is `internal/breach` compiled for
+2. **The rules now travel.** `cmd/breachwasm` is `engine/breach` compiled for
    the browser (`internal/rules-engine.ts` wraps it). `internal/local-table.ts`
    makes an offline table a `RemotePort` backed by that module — so a solo game
    is hosted by the real engine instead of a copy of it, and `applyRemote`
    becomes the single door state comes through on either path.
 
 The local TypeScript resolver is what remains to be deleted once the offline
-table is switched over. Treat it as legacy: fix bugs in `internal/breach` and
+table is switched over. Treat it as legacy: fix bugs in `engine/breach` and
 let them arrive here, rather than patching both.
 
 ## It runs standalone
@@ -128,17 +128,30 @@ without standing up a Go server and a database is an example nobody opens.
 That requirement is what produced the second ruleset: something had to resolve a
 card when there was no server to ask. The generator covers the *data* — the
 board, the deck, the roster and every tunable number come out of
-`internal/breach/*.yaml`, so a balance change lands in both engines at once. It
+`engine/breach/*.yaml`, so a balance change lands in both engines at once. It
 never covered the resolution, which is where they came apart (above).
 
 The answer is not a better generator, it is one engine: `cmd/breachwasm` puts
-the real `internal/breach` in the page, so the standalone game keeps this
+the real `engine/breach` in the page, so the standalone game keeps this
 property **and** stops being a second implementation. It costs 0.29 MB gzipped,
 built with TinyGo — see `docs/development/browser-wasm-agents.md`.
 
 A server is needed for **multiplayer**, and only for that. With one attached
 the local resolver is inert — the server rules, and this directory animates
 what it decided.
+
+### Path to Prod
+
+Path to Prod is a lobby table mode like Insider Threat (`modes.ts`,
+`VARIANT_GAMES`), and its rules are the same idea in a module of their own:
+`cmd/prodwasm` puts `engine/breach/pathtoprod` in the page as
+`prod-rules.wasm`, loaded only when the game is played. With no socket,
+`internal/local-prod.svelte.ts` (`LocalProd`) plays the table's part: it applies
+your verbs, paces the bots and writes the game down after every move, so a
+reload picks it up where it was. Online the table's `Street` runs the same
+package. Either way `path-to-prod/game.svelte.ts` holds the seat's view and
+turns each button into a verb; the page draws it from `path-to-prod/prod.gen.ts`
+(generated by `make breachgen`) and decides nothing.
 
 ## Running it
 

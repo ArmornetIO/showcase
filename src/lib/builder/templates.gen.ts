@@ -16,7 +16,6 @@
 //   app-overview               /overview (3 items)
 //   app-vendor-list            /vendor (7 items)
 //   app-risk-register          /risk/register (9 items)
-//   app-exposure               /exposure (10 items)
 //   app-org-users              /org/users (2 items)
 
 import type { BuilderTemplate } from './templates.js';
@@ -85,24 +84,6 @@ export const GENERATED_TEMPLATES: BuilderTemplate[] = [
 		]
 	},
 	{
-		id: "app-exposure",
-		name: "Relay exposure",
-		description: "Exposure surface — interception summary over a detail table.",
-		frame: { preset: "desktop-1440", name: "Exposure" },
-		items: [
-			{ componentId: "LayoutHeader", x: 0, y: 0, w: 1220, h: 40, props: { eyebrow: "// risk management · exposure" } },
-			{ componentId: "StatStrip", x: 40, y: 80, w: 1120, h: 60 },
-			{ componentId: "Panel", x: 40, y: 160, w: 1120 },
-			{ componentId: "Panel", x: 40, y: 340, w: 680, h: 460 },
-			{ componentId: "Chart", x: 60, y: 400, w: 660, h: 360 },
-			{ componentId: "Panel", x: 760, y: 340, w: 420, h: 460 },
-			{ componentId: "Panel", x: 40, y: 820, w: 480, h: 320 },
-			{ componentId: "DonutChart", x: 60, y: 880 },
-			{ componentId: "Chart", x: 180, y: 880, w: 180, h: 180 },
-			{ componentId: "Panel", x: 540, y: 820, w: 620, h: 320 }
-		]
-	},
-	{
 		id: "app-org-users",
 		name: "Org users",
 		description: "Settings screen — section bar over a membership table.",
@@ -121,6 +102,5 @@ export const GENERATED_SOURCES: Record<string, string> = {
 	"app-overview": "/overview",
 	"app-vendor-list": "/vendor",
 	"app-risk-register": "/risk/register",
-	"app-exposure": "/exposure",
 	"app-org-users": "/org/users"
 };

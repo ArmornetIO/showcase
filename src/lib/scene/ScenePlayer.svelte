@@ -20,7 +20,26 @@
 		loop = true,
 		/** Sit here when not playing. The editor drives this; a kiosk never does. */
 		seek = 0,
-	}: { scene: Scene; autoplay?: boolean; loop?: boolean; seek?: number } = $props();
+		/** Off when prose beside the scene already says each beat. */
+		captions = true,
+		/** 1-based: play only this beat, to the next one's start. 0 plays the run. */
+		beat = 0,
+	}: {
+		scene: Scene;
+		autoplay?: boolean;
+		loop?: boolean;
+		seek?: number;
+		captions?: boolean;
+		beat?: number;
+	} = $props();
+
+	// A split walkthrough pins one beat per step, so the stage shows the step
+	// being read rather than wherever a full-run loop happens to be.
+	const span = $derived.by(() => {
+		const b = scene.beats[beat - 1];
+		if (!b) return { start: 0, end: scene.runMs };
+		return { start: b.at, end: scene.beats[beat]?.at ?? scene.runMs };
+	});
 
 	let elapsed = $state(0);
 	let playing = $state(false);
@@ -66,17 +85,18 @@
 	let originAt = 0;
 	function frame(now: number) {
 		const t = now - originAt;
-		if (t >= scene.runMs) {
+		const { start, end } = span;
+		if (t >= end - start) {
 			if (!loop) {
-				elapsed = scene.runMs;
+				elapsed = end;
 				playing = false;
 				raf = 0;
 				return;
 			}
 			originAt = now;
-			elapsed = 0;
+			elapsed = start;
 		} else {
-			elapsed = t;
+			elapsed = start + t;
 		}
 		raf = requestAnimationFrame(frame);
 	}
@@ -108,12 +128,14 @@
 		bind:camera
 		interactive={false}
 	>
-		<SceneCaptions
-			beat={evaluated.beat}
-			{beatIndex}
-			beatCount={scene.beats.length}
-			{progress}
-		/>
+		{#if captions}
+			<SceneCaptions
+				beat={evaluated.beat}
+				{beatIndex}
+				beatCount={scene.beats.length}
+				{progress}
+			/>
+		{/if}
 	</SceneViewport>
 </div>
 

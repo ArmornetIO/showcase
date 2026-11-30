@@ -95,7 +95,7 @@
 	const nodes: StudioNode[] = [
 		{
 			id: CORE_ID,
-			type: 'control-plane',
+			type: 'server',
 			state: 'healthy',
 			label: 'PROTECTED CORE',
 			iconKey: 'armornet',
@@ -107,7 +107,7 @@
 		...STRUCTURES.map(
 			(s): StudioNode => ({
 				id: s.id,
-				type: 'agentic',
+				type: 'agent',
 				state: 'healthy',
 				label: s.name,
 				x: 0,

@@ -113,6 +113,8 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '../../icons/Icon.svelte';
 	import { portal } from '../portal.js';
+	import { untrack } from 'svelte';
+	import { hookChanged, instanceKey, registerHook } from '../../agent/hooks.svelte.js';
 
 	interface SelectProps {
 		/** On the trigger, so a `<label for>` focuses it. */
@@ -217,6 +219,46 @@
 	const labelFor = (v: string) =>
 		rows.find((r): r is SelectEntry => isEntry(r) && r.value === v)?.label ?? v;
 
+	// ── Page hook ──────────────────────────────────────────────────
+	// A single-choice Select is readable and fillable by the org's agent, keyed by
+	// name, id or its label, so a page needs no hook code. A fill only accepts one
+	// of this instance's own options, and runs the same path as a person's pick.
+	const choices = () => rows.filter(isEntry).flatMap((r) => (r.value === undefined ? [] : [r.value]));
+	let hookId = '';
+	$effect(() => {
+		if (!triggerEl || multiple) return;
+		const key = instanceKey('select', { name, id }, triggerEl, label);
+		hookId = `select:${key}`;
+		return registerHook({
+			id: hookId,
+			decl: {
+				name: 'select',
+				kind: 'move',
+				description: 'A single-choice field.',
+				moves: ['read', 'fill', 'point'],
+				params: { value: { type: 'enum', options: 'from-props' } }
+			},
+			summary: () => `${key}: ${value ? labelFor(value) : 'empty'}`,
+			read: () => ({ value, options: choices() }),
+			element: () => triggerEl,
+			apply: async (m) => {
+				if (m.move === 'point' || m.move === 'read') return { ok: true };
+				if (m.move !== 'fill') return { error: 'a select takes fill' };
+				const v = m.params?.value;
+				if (typeof v !== 'string' || !choices().includes(v)) return { error: 'not one of its options' };
+				if (v !== value) {
+					value = v;
+					onchange?.(v);
+				}
+				return { ok: true };
+			}
+		});
+	});
+	$effect(() => {
+		void value;
+		untrack(() => hookId && hookChanged(hookId));
+	});
+
 	// ── Search ────────────────────────────────────────────────────────────────
 	let query = $state('');
 	let inputEl = $state<HTMLInputElement | null>(null);
@@ -316,9 +358,15 @@
 			side === 'bottom'
 				? `top:${r.bottom + GAP}px`
 				: `bottom:${window.innerHeight - r.top + GAP}px`;
-		const x = align === 'end' ? `right:${window.innerWidth - r.right}px` : `left:${r.left}px`;
+		// The menu grows away from its aligned edge; on a phone an end-aligned menu
+		// under a left-hand trigger ran off the left of the screen. Swap sides when
+		// the other one has more room, and never grow past the edge either way.
+		const roomFor = { end: r.right - GAP, start: window.innerWidth - r.left - GAP };
+		const flipped = align === 'end' ? 'start' : 'end';
+		const edge = roomFor[align] < 176 && roomFor[flipped] > roomFor[align] ? flipped : align;
+		const x = edge === 'end' ? `right:${window.innerWidth - r.right}px` : `left:${r.left}px`;
 		// At least as wide as a field trigger, so the list lines up under it.
-		menuStyle = `${y};${x};min-width:max(176px, ${r.width}px);max-height:${Math.max(room.bottom, room.top)}px;--exit-origin:${side === 'bottom' ? 'top' : 'bottom'} ${align === 'end' ? 'right' : 'left'}`;
+		menuStyle = `${y};${x};min-width:min(max(176px, ${r.width}px), ${roomFor[edge]}px);max-width:${roomFor[edge]}px;max-height:${Math.max(room.bottom, room.top)}px;--exit-origin:${side === 'bottom' ? 'top' : 'bottom'} ${edge === 'end' ? 'right' : 'left'}`;
 	}
 
 	$effect(() => {

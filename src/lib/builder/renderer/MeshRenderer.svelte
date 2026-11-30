@@ -24,8 +24,8 @@
 			<MeshStudio
 				concept="instrument"
 				nodes={[
-					{ id: 'a', label: 'A', type: 'agentic', state: 'healthy', r: 36, x: 70, y: 80 },
-					{ id: 'b', label: 'B', type: 'agentic', state: 'healthy', r: 36, x: 230, y: 80 }
+					{ id: 'a', label: 'A', type: 'agent', state: 'healthy', r: 36, x: 70, y: 80 },
+					{ id: 'b', label: 'B', type: 'agent', state: 'healthy', r: 36, x: 230, y: 80 }
 				]}
 				edges={[
 					{

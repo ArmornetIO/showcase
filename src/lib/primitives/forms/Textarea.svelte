@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { registerFieldHook } from '../../agent/fieldHook.js';
 	import type { InputStatus, InputSize } from './Input.svelte';
 
 	interface TextareaProps {
@@ -15,6 +17,11 @@
 		class?: string;
 		oninput?: (e: Event & { currentTarget: HTMLTextAreaElement }) => void;
 		onchange?: (e: Event & { currentTarget: HTMLTextAreaElement }) => void;
+		/** "off" keeps the value from the org's agent entirely (secrets,
+		 *  type-to-confirm); it can only point at the field. */
+		agent?: 'off';
+		/** The field saves when it changes; an agent's fill follows the Save rule. */
+		saves?: 'versioned' | 'sensitive';
 	}
 
 	let {
@@ -30,11 +37,36 @@
 		size = 'md',
 		class: cls = '',
 		oninput,
-		onchange
+		onchange,
+		agent,
+		saves
 	}: TextareaProps = $props();
+
+	let el = $state<HTMLTextAreaElement | null>(null);
+	let changed: (() => void) | undefined;
+	$effect(() => {
+		if (!el) return;
+		const h = registerFieldHook({
+			el,
+			name,
+			id,
+			placeholder,
+			off: agent === 'off',
+			saves,
+			value: () => value,
+			set: (v) => (value = v)
+		});
+		changed = h.changed;
+		return h.release;
+	});
+	$effect(() => {
+		void value;
+		untrack(() => changed?.());
+	});
 </script>
 
 <textarea
+	bind:this={el}
 	bind:value
 	{placeholder}
 	{rows}

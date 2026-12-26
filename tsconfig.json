@@ -1,9 +1,6 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
 	"include": [
-		".svelte-kit/ambient.d.ts",
-		".svelte-kit/non-ambient.d.ts",
-		".svelte-kit/types/**/$types.d.ts",
 		"vite.config.ts",
 		"src/**/*.js",
 		"src/**/*.ts",
@@ -18,9 +15,9 @@
 	"compilerOptions": {
 		// NO `paths` here, deliberately. `paths` in an extending config REPLACES
 		// the parent's rather than merging, so declaring one mapping here silently
-		// drops every mapping SvelteKit generates. Both project aliases live in
-		// `kit.alias` in svelte.config.js instead, which writes them into
-		// `.svelte-kit/tsconfig.json` next to the generated ones.
+		// drops every mapping SvelteKit generates. The project aliases live in the
+		// `sveltekit()` plugin's `alias` in vite.config.ts instead, which writes
+		// them into `$app/tsconfig` next to the generated ones.
 		//
 		// `examples/**` is deliberately NOT in `include`: each example is a
 		// standalone Vite app with `moduleResolution: "bundler"`, and checking it
@@ -31,12 +28,12 @@
 		"checkJs": true,
 		"forceConsistentCasingInFileNames": true,
 		"resolveJsonModule": true,
-		"types": ["node"],
+		"types": ["node", "$app/types"],
 		"skipLibCheck": true,
 		"sourceMap": true,
 		"strict": true,
 		"module": "NodeNext",
 		"moduleResolution": "NodeNext"
 	},
-	"exclude": ["**/*.spec.ts", "**/*.test.ts", "node_modules"]
+	"exclude": ["**/*.spec.ts", "**/*.test.ts", "node_modules", "src/service-worker"]
 }

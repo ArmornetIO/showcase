@@ -36,4 +36,18 @@ describe('LayoutHeader', () => {
 		// The trail is not the toggle — the eyebrow beside it still is.
 		await expect.element(page.locator('button[aria-expanded="true"]')).toBeInTheDocument();
 	});
+
+	it('links the guide the host declares for the page', async () => {
+		render(LayoutHeader, {
+			eyebrow: '// MESH',
+			context: new Map([['layout-header-docs', () => '/docs/how-to/agent-management']])
+		});
+		const docs = page.getByRole('link', { name: 'Docs' });
+		await expect.element(docs).toHaveAttribute('href', '/docs/how-to/agent-management');
+	});
+
+	it('draws no docs link when the host declares none', async () => {
+		render(LayoutHeader, { eyebrow: '// MESH' });
+		expect(page.getByRole('link', { name: 'Docs' }).query()).toBeNull();
+	});
 });

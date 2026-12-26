@@ -23,6 +23,7 @@ export { default as DevCog } from './DevCog.svelte';
 export {
 	DEFAULT_CONSOLE_CONFIG,
 	type ToolGroup,
+	type ClusterAction,
 	type ConsoleConfig,
 	type AppliesWhen
 } from './console/types.js';
@@ -62,6 +63,34 @@ export {
 // from its own UI (a keyboard shortcut, a menu item) rather than only from the
 // drawer, and so `DEVCOG_ATTR` can mark host chrome the inspector must skip.
 export { NitsController, DEVCOG_ATTR, type NitCapture } from './qa/nits.svelte.js';
+
+// The capture overlay on its own — the inspector's highlight, the note popup
+// and the saved outlines — for a host that drives a batch with its own panel.
+export { default as NitLayer } from './qa/NitLayer.svelte';
+
+// Somewhere other than the clipboard a batch can go: a page script registers
+// a sink, and the CAPTURE group offers its actions.
+export {
+	registerNitSink,
+	nitSinks,
+	onNitSinks,
+	type NitSink,
+	type NitSinkAction
+} from './qa/sinks.js';
+
+// Tours: what a host lends them. A switch is a before/after a step can flip
+// (the host's drafts, a flag); a store keeps tours somewhere the team shares;
+// a navigator is the host's router, so a step on another page needs no reload.
+export {
+	registerTourSwitch,
+	registerTourStore,
+	registerTourNavigator,
+	onTourNavigator,
+	type TourSwitch,
+	type TourStore,
+	type TourNavigator
+} from './tours/host.js';
+export { parseTours, type PageTour, type PageTourStep } from '../tour/tour.js';
 
 // Perf monitor plugin that DevCog embeds — re-exported for convenience.
 export { perfBudget, type PerfTier } from '../perf/budget.svelte.js';

@@ -26,7 +26,7 @@ order.
 act in fixed initiative `R1 → B1 → R2 → B2`, and any smaller table is a **prefix
 of that order**, never a re-shuffle of it.
 
-> `breach.Initiative` and `breach.SeatOrder` in `internal/breach/rules.go`.
+> `breach.Initiative` and `breach.SeatOrder` in `engine/breach/rules.go`.
 >
 > The interleave is a rule, not a seating accident: every seat acts between two
 > enemies and never beside its ally, so a plan must survive an enemy turn taken
@@ -62,7 +62,7 @@ change to blue's win rate.
 **MATCH-5.** `built` A `1v1` match seats **one chair per side**: the first red
 and the first blue in initiative order. The other two characters do not act.
 
-> `SeatOrder` in `internal/breach/rules.go`, `Match.seatOrder` in `match.go`.
+> `SeatOrder` in `engine/breach/rules.go`, `Match.seatOrder` in `match.go`.
 >
 > Recorded because it is what runs, not because it is what `MATCH-4` asked for.
 > The two are in genuine conflict and `MATCH-4` is the open design question; this
@@ -136,7 +136,7 @@ side is derived from its owner and **MUST NOT** be authored independently.
 character, never in any draw pile, limited by charges rather than by copies.
 
 > `breachview.Power` and `Klass.Power`; `Match.claim` and `Match.spend` in
-> `internal/breach/match.go`; the `power:` blocks in `rules.yaml`.
+> `engine/breach/match.go`; the `power:` blocks in `rules.yaml`.
 >
 > This requirement previously said *signature*: a card guaranteed in its owner's
 > opening hand and never shuffled into the deck. It was marked `built` and it was
@@ -175,7 +175,7 @@ never even seeded, though it would be read if it were, since the Handler is red.
 **ROLE-7.** `built` A power **MUST** stay on the sheet once spent, at zero
 charges, rather than disappearing.
 
-> `Match.powerFor` in `internal/breach/view.go`.
+> `Match.powerFor` in `engine/breach/view.go`.
 >
 > It is recoverable — spent, not lost — and a control that vanishes reads as
 > lost. Affordability is answered by the same projection, so a client cannot grey
@@ -207,13 +207,13 @@ behaviour — a name, numbers, and the sentence printed on the card.
 
 **DECK-2.** `built` There is one deck per side. Hands are per seat.
 
-> `Match.decks` and `Match.hands` in `internal/breach/deal.go`. Both are
+> `Match.decks` and `Match.hands` in `engine/breach/deal.go`. Both are
 > unexported and untagged, so no projection can marshal a pile by accident.
 
 **DECK-3.** `built` A hand is **4** cards, and a seat refills to 4 **the moment
 it plays one**.
 
-> `HandSize` and `discard` in `internal/breach/deal.go`; `HAND_SIZE` mirrors it
+> `HandSize` and `discard` in `engine/breach/deal.go`; `HAND_SIZE` mirrors it
 > in the client.
 >
 > This asked for five, refilled at the start of the turn, on the argument that a
@@ -235,14 +235,14 @@ resolves.
 
 **DECK-5.** `built` When a draw pile empties, its discard is reshuffled into it.
 
-> `deck.draw` in `internal/breach/deal.go`. Both dry returns false and the seat
+> `deck.draw` in `engine/breach/deal.go`. Both dry returns false and the seat
 > plays on with a short hand — a loop that keeps hunting for a card that does not
 > exist hangs the room.
 
 **DECK-17.** `built` A seat **MUST NOT** play a card it is not holding, and the
 refusal **MUST NOT** distinguish "you are not holding it" from "no such card".
 
-> `Match.claim` in `internal/breach/match.go`.
+> `Match.claim` in `engine/breach/match.go`.
 >
 > The check is in the engine rather than the transport because the demonstrator
 > calls `Perform` directly and never goes through the table. Two distinct errors
@@ -288,7 +288,7 @@ advances — red by chain position, blue by footholds revealed.
 **DECK-10.** `built` Discard piles are **side-private**. A face-up discard
 **MUST NOT** exist.
 
-> `deck.discard` is unexported and untagged (`internal/breach/deal.go`); only its
+> `deck.discard` is unexported and untagged (`engine/breach/deal.go`); only its
 > depth is projected, and only to its owner (`DECK-18`).
 >
 > A face-up discard reconstructs the fogged history in a sidebar: a successful
@@ -547,7 +547,7 @@ log.
 `soft:` expiry timers that name them — **MUST NOT** reach blue. A structure's
 **live** hardening stays public.
 
-> `coveredState` and `visibleExpiry` in `internal/breach/view.go`.
+> `coveredState` and `visibleExpiry` in `engine/breach/view.go`.
 >
 > These were copied wholesale to both sides, which handed blue a map of red's
 > covert work for free. Softening is the tell — red weakens a building the turn
@@ -560,7 +560,7 @@ log.
 **FOG-9.** `built` Somebody holding no chair **MUST** receive the pieces on the
 board and nothing else: no feed, no hand, and no seat key.
 
-> `Match.bystanderView` in `internal/breach/view.go`.
+> `Match.bystanderView` in `engine/breach/view.go`.
 >
 > A bystander used to be given *blue's* projection, on the reasoning that the
 > defender's view leaks nothing. It carries blue's private feed and blue's hand,

@@ -3,6 +3,7 @@
 	// Opened from the marks pill, and only where this deployment sells marks.
 	// Money buys marks and only marks; the payment page is the provider's, so
 	// no card ever touches this dialog. Coming back is handled by the Lobby.
+	import { untrack } from 'svelte';
 	import { Icon, Modal } from 'showcase';
 	import { SIDE_TONE } from '../internal/badge.js';
 	import type { Faction } from '../internal/rules.js';
@@ -21,6 +22,17 @@
 	const accent = $derived(side ? SIDE_TONE[side] : fit.trim);
 
 	let pick = $state(0);
+	// Opened short of an item, start on the smallest bundle that covers it, or
+	// the biggest when none does. Only as it opens: a balance or catalogue that
+	// moves while it is open must not undo the bundle the player chose.
+	$effect(() => {
+		if (!open) return;
+		untrack(() => {
+			const need = fit.shortfall;
+			const covers = fit.packs.findIndex((p) => p.marks >= need);
+			pick = need === 0 ? 0 : covers >= 0 ? covers : fit.packs.length - 1;
+		});
+	});
 	const sel = $derived(fit.packs[Math.min(pick, fit.packs.length - 1)]);
 	const n = (v: number) => v.toLocaleString();
 	/** Minor units to a price: 499 usd → "$4.99". */

@@ -248,6 +248,20 @@ export function tube(e: number, n: number, ro: number, ri: number, h0: number, h
 	});
 }
 
+/** The solid between two outlines `lo` at h0 and `hi` at h1, both ccw with the
+ *  same number of corners; convex when they are. */
+export function loft(lo: Pt2[], hi: Pt2[], h0: number, h1: number): Solid {
+	const k = lo.length;
+	return {
+		verts: [...lo.map(([e, n]) => ({ e, n, h: h0 })), ...hi.map(([e, n]) => ({ e, n, h: h1 }))],
+		faces: [
+			Array.from({ length: k }, (_, i) => k - 1 - i),
+			Array.from({ length: k }, (_, i) => k + i),
+			...Array.from({ length: k }, (_, i) => [i, (i + 1) % k, k + ((i + 1) % k), k + i])
+		]
+	};
+}
+
 // ── Parts ─────────────────────────────────────────────────────────────────────
 
 /** What a part is made of, which is all that decides its colour. */

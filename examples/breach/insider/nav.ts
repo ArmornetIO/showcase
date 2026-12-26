@@ -4,7 +4,7 @@
 // half-width — the same hulls and the same body a player bumps into, so a route
 // cannot pass where a player could not. scripts/gen-office-nav.mjs bakes the
 // grid for the office engine, which walks its bots on it with this search
-// ported to Go (internal/breach/office/nav.go).
+// ported to Go (engine/breach/office/nav.go).
 //
 // Pure: no GL, no Svelte.
 import type { World } from 'showcase';

@@ -6,14 +6,15 @@
 	import Icon from '$lib/icons/Icon.svelte';
 
 	const DRAWER_META: Record<MeshNodeType, { icon: string; title: string; nodeId: string }> = {
-		'control-plane': { icon: 'CP',   title: 'Policy Engine',    nodeId: 'ctrl.plane.01'    },
-		'agentic':       { icon: 'AG',   title: 'Dep Analysis',     nodeId: 'dep.analysis.02'  },
-		'proxy':         { icon: 'PX',   title: 'Supply Chain',     nodeId: 'supply.chain.03'  },
-		'daemon':        { icon: 'DM',   title: 'GitHub Runner',    nodeId: 'gh.runner.04'     },
+		'server':   { icon: 'SV', title: 'Server',         nodeId: 'server.01'   },
+		'agent':    { icon: 'AG', title: 'Dep Analysis',   nodeId: 'agent.02'    },
+		'relay':    { icon: 'RL', title: 'Package Relay',  nodeId: 'relay.03'    },
+		'library':  { icon: 'LB', title: 'Evidence',       nodeId: 'library.04'  },
+		'external': { icon: 'EX', title: 'npm registry',   nodeId: 'external.05' },
 	};
 
 	let drawerOpen      = $state(true);
-	let drawerType      = $state<MeshNodeType>('control-plane');
+	let drawerType      = $state<MeshNodeType>('server');
 	let drawerNodeState = $state<NodeState>('healthy');
 	let drawerPosition  = $state<DrawerPosition>('bottom');
 </script>
@@ -41,7 +42,7 @@
 			<div class="bc-group">
 				<span class="bc-label">TYPE</span>
 				<div class="bc-btns">
-					{#each (['control-plane', 'agentic', 'proxy', 'daemon'] as const) as t}
+					{#each (['server', 'agent', 'relay', 'library', 'external'] as const) as t}
 						<button
 							class="bc-btn"
 							class:bc-active={drawerType === t}

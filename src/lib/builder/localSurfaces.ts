@@ -16,7 +16,6 @@ export type LocalSurface =
 	| 'connector'
 	| 'cluster'
 	| 'page'
-	| 'tour'
 	| 'canvasSize'
 	| 'grid'
 	| 'itemName'
@@ -29,7 +28,6 @@ export const LOCAL_SURFACES: Record<LocalSurface, string> = {
 		'Connectors are yours alone — other people in this session will not see the lines you draw.',
 	cluster: 'Clusters are yours alone. Other people see the components, not the arrangement.',
 	page: 'Pages are yours alone. The session shares one canvas, and this switches which one you are looking at.',
-	tour: 'Tours are yours alone and are not part of the shared design.',
 	canvasSize: 'Canvas size is yours alone — it changes what you see, not what anybody else does.',
 	grid: 'Grid and snapping are yours alone.',
 	itemName: 'Layer names are yours alone. Everybody sees the component; only you see what you called it.',

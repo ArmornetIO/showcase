@@ -40,7 +40,6 @@ describe('the list itself', () => {
 			'connector',
 			'cluster',
 			'page',
-			'tour',
 			'canvasSize',
 			'grid',
 			'itemName',

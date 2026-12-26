@@ -3,7 +3,9 @@
 
 	let { schema }: { schema: JsonLdSchema } = $props();
 
-	const serialized = $derived(JSON.stringify(schema));
+	// A closing script tag in a title would end the element and the rest would be markup.
+	// \u003c is the same character to a JSON parser.
+	const serialized = $derived(JSON.stringify(schema).replaceAll('<', '\\u003c'));
 </script>
 
 <svelte:head>

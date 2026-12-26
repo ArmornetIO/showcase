@@ -664,6 +664,7 @@ describe('the document catalogue', () => {
 		expect(meta?.embeddable).toBe(true);
 		expect(meta?.props.scene.options).toEqual(SCENE_IDS);
 		expect(meta?.props.loop.default).toBe(false);
+		expect(meta?.props.captions.default).toBe(true);
 	});
 });
 

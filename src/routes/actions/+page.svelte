@@ -2,6 +2,7 @@
 	import ShowcaseBlock from '$lib/dev/ShowcaseBlock.svelte';
 	import ActionsMenu from '$lib/primitives/actions/ActionsMenu.svelte';
 	import ExportMenu from '$lib/primitives/actions/ExportMenu.svelte';
+	import Save from '$lib/primitives/actions/Save.svelte';
 	import type { ActionMenuItem } from '$lib/primitives/actions/ActionsMenu.svelte';
 	import type { ExportFormat } from '$lib/primitives/actions/ExportMenu.svelte';
 	import Icon from '$lib/icons/Icon.svelte';
@@ -146,6 +147,19 @@
 			<div class="demo-items">
 				<ExportMenu disabled onformat={handleExport} />
 			</div>
+		</div>
+	</ShowcaseBlock>
+
+	<ShowcaseBlock component="Save">
+		<h3 class="component-name">Save</h3>
+		<p class="component-desc">
+			Every action that saves. The guard is enforced in the component: an agent may press a
+			<code class="demo-code">versioned</code> save after the operator's Apply, and can never press a
+			<code class="demo-code">sensitive</code> one, the default.
+		</p>
+		<div class="demo-row">
+			<Save name="demo-version" guard="versioned">Submit version</Save>
+			<Save name="demo-revoke" variant="danger">Revoke token</Save>
 		</div>
 	</ShowcaseBlock>
 </div>

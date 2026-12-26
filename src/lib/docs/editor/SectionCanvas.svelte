@@ -20,6 +20,16 @@
 	}
 </script>
 
+{#snippet dockColumn(s: CanvasSection, on: boolean)}
+	<div
+		class="flex justify-center transition-opacity {on || pinDock?.(s)
+			? 'opacity-100'
+			: 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'}"
+	>
+		{#if dock}{@render dock(s)}{/if}
+	</div>
+{/snippet}
+
 <script lang="ts">
 	// ─────────────────────────────────────────────────────────────────────────
 	// SECTION CANVAS — a markdown document read and edited section by section.
@@ -70,8 +80,12 @@
 		/** Enables the standing tail draft: a new-section affordance that is always
 		 *  there but stays local until something is written into it. */
 		onappend?: (title: string, body: string) => void;
-		/** Right-margin dock for a section. */
+		/** A section's dock: what is attached to it. */
 		dock?: Snippet<[CanvasSection]>;
+		/** Which margin the dock sits in. Left puts it beside the structure verbs,
+		 *  so everything about a section is in one gutter and the text runs to the
+		 *  right edge. */
+		dockSide?: 'left' | 'right';
 		/** Keeps a section's dock visible at rest — it carries something worth seeing. */
 		pinDock?: (s: CanvasSection) => boolean;
 		/** Expanded under a section's text — a dock item's panel. */
@@ -101,6 +115,7 @@
 		oninsert,
 		onappend,
 		dock,
+		dockSide = 'right',
 		pinDock,
 		panel,
 		frontmatter,
@@ -110,6 +125,12 @@
 	}: Props = $props();
 
 	let fmOpen = $state(false);
+
+	// The left gutter widens to hold the dock beside the verbs; the right keeps a
+	// sliver so the text never touches the edge.
+	const LEFT = $derived(dockSide === 'left' ? '6.5rem' : '3.5rem');
+	const RIGHT = $derived(dockSide === 'left' ? '0.75rem' : '3.5rem');
+	const COLUMNS = $derived(`${LEFT} minmax(0, 1fr) ${RIGHT}`);
 	// The tail draft is LOCAL state, not a buffer entry: an untouched draft must
 	// leave no trace, so nothing exists to diff or propose until commitDraft.
 	let draftTitle = $state('');
@@ -171,7 +192,7 @@
 		{:else}
 			{#if frontmatter}
 				<!-- Metadata, not prose: one line until asked. -->
-				<div class="mx-[3.5rem] mb-5">
+				<div class="mb-5" style:margin-left={LEFT} style:margin-right={RIGHT}>
 					<Collapsible bind:open={fmOpen}>
 						{#snippet trigger({ open, toggle })}
 							<button
@@ -199,7 +220,7 @@
 			{/if}
 
 			{#if lead}
-				<div class="mx-[3.5rem] mb-8 pl-[1.1rem]">
+				<div class="mb-8 pl-[1.1rem]" style:margin-left={LEFT} style:margin-right={RIGHT}>
 					<Prose html={lead} density="compact" maxWidth="100%" as="div" />
 				</div>
 			{/if}
@@ -215,20 +236,23 @@
 					class="group relative grid scroll-mt-6 transition-opacity {dragId === s.id
 						? 'opacity-40'
 						: ''} {i > 0 ? (s.level <= 1 ? 'mt-12' : 'mt-8') : ''}"
-					style:grid-template-columns="3.5rem minmax(0, 1fr) 3.5rem"
+					style:grid-template-columns={COLUMNS}
 					ondragover={(e) => dragOver(e, s.id)}
 					ondrop={drop}
 					role="listitem"
 				>
 					{#if dropTarget?.id === s.id}
 						<div
-							class="absolute right-[3.5rem] left-[3.5rem] z-10 h-[2px] rounded-full bg-[var(--accent)]"
+							class="absolute z-10 h-[2px] rounded-full bg-[var(--accent)]"
+							style:left={LEFT}
+							style:right={RIGHT}
 							style:top={dropTarget.edge === 'above' ? '-0.9rem' : 'auto'}
 							style:bottom={dropTarget.edge === 'below' ? '-0.9rem' : 'auto'}
 						></div>
 					{/if}
 
-					<!-- LEFT GUTTER: structure verbs. -->
+					<!-- LEFT GUTTER: structure verbs, and the dock when it sits left. -->
+					<div class="flex items-start justify-end">
 					<div
 						class="flex items-start justify-end gap-0.5 pt-0.5 pr-2 transition-opacity {on
 							? 'opacity-60'
@@ -273,6 +297,10 @@
 								</button>
 							</Tooltip>
 						{/if}
+					</div>
+					{#if dockSide === 'left'}
+						{@render dockColumn(s, on)}
+					{/if}
 					</div>
 
 					<!-- The section: a rule, an indent, and prose. -->
@@ -380,13 +408,11 @@
 
 					<!-- RIGHT GUTTER: the dock. Reserved even when empty, so the text is
 					     centred between two equal margins and revealing it shifts nothing. -->
-					<div
-						class="flex justify-center transition-opacity {on || pinDock?.(s)
-							? 'opacity-100'
-							: 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'}"
-					>
-						{#if dock}{@render dock(s)}{/if}
-					</div>
+					{#if dockSide === 'right'}
+						{@render dockColumn(s, on)}
+					{:else}
+						<div></div>
+					{/if}
 				</section>
 			{/each}
 
@@ -396,7 +422,7 @@
 				     Enter; an untouched draft never reaches the buffer. -->
 				<section
 					class="group relative grid {sections.length > 0 ? 'mt-12' : ''}"
-					style:grid-template-columns="3.5rem minmax(0, 1fr) 3.5rem"
+					style:grid-template-columns={COLUMNS}
 				>
 					<div></div>
 					<div

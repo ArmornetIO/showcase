@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import SearchInput from '../../primitives/forms/SearchInput.svelte';
+	import { untrack } from 'svelte';
+	import { registerSearchHook } from '../../agent/fieldHook.js';
 
 	interface FilterToolbarProps {
 		/** Bindable search text. */
@@ -35,11 +37,32 @@
 		actions
 	}: FilterToolbarProps = $props();
 
+	// The search box is readable and settable by the org's agent (a filter move).
+	let rootEl = $state<HTMLElement | null>(null);
+	let changed = () => {};
+	$effect(() => {
+		if (!rootEl || !searchable) return;
+		const h = registerSearchHook({
+			el: rootEl,
+			placeholder,
+			value: () => value,
+			set: (v) => (value = v),
+			extra: () => ({ resultCount, activeFilters })
+		});
+		changed = h.changed;
+		return h.release;
+	});
+	$effect(() => {
+		void value;
+		void resultCount;
+		untrack(() => changed());
+	});
+
 	const plural = $derived(nounPlural ?? `${noun}s`);
 	const showMeta = $derived(resultCount !== undefined || activeFilters > 0);
 </script>
 
-<div class="ft">
+<div class="ft" bind:this={rootEl}>
 	<div class="ft-controls">
 		{#if searchable}
 			<div class="ft-search"><SearchInput bind:value {placeholder} /></div>

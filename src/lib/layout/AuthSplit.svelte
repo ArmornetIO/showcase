@@ -31,6 +31,7 @@
 	// keep a real hard seam, and nothing is masked anywhere.
 	import type { Snippet } from 'svelte';
 	import MobiusWeave from '../backdrop/MobiusWeave.svelte';
+	import { MOBIUS_ON } from '../backdrop/backdrops.js';
 	import { misregisteredStrips } from '../backdrop/strips.js';
 	import { theme } from '../theme/store.svelte.js';
 
@@ -156,6 +157,7 @@
 	     stays visible whatever the theme resolves to — the signature is the OFFSET
 	     between two hues, not the specific pair. -->
 	<div class="art">
+		{#if MOBIUS_ON}
 		<MobiusWeave
 			strips={STRIPS}
 			ground={art.ground}
@@ -163,6 +165,7 @@
 			stripColor2={art.strip2}
 			travellerColor={art.traveller}
 		/>
+		{/if}
 	</div>
 
 	<section class="brand">

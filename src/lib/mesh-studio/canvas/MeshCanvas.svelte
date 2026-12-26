@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { instanceKey, registerHook } from "../../agent/hooks.svelte.js";
   // ── MeshCanvas — the mesh canvas SHELL, factored out of any one page ──────────
   // A caller hands it LOGICAL nodes (id, label, icon, radius, ports…) and edges;
   // MeshCanvas owns everything VISUAL: it places the nodes for the chosen layout,
@@ -63,7 +64,7 @@
   import { registerGlobe } from "../../physics/globeRegistry.svelte.js";
   import { frameProbe } from "../../perf/frame-probe.js";
   import { watchOnScreen } from "../../perf/on-screen.js";
-  import { DEFAULT_TUNING, type MeshTuning } from "../layout/mesh-tuning.js";
+  import { DEFAULT_TUNING, DEFAULT_LABEL_SCALE, type MeshTuning } from "../layout/mesh-tuning.js";
   import { meshInk } from "../../theme/palette.svelte.js";
   import { untrack } from "svelte";
 
@@ -85,6 +86,7 @@
     raisedEdgeIds?: string[];
     onSelect?: (id: string | null) => void;
     onLink?: (edge: StudioEdge) => void;
+    onPortPress?: (nodeId: string, portId: string) => void;
     onFacetSelect?: (nodeId: string, mode: string, index: number) => void;
     onFoldToggle?: (id: string) => void;
     /** MeshStudio passthroughs. */
@@ -293,6 +295,7 @@
     raisedEdgeIds = [],
     onSelect,
     onLink,
+    onPortPress,
     onFacetSelect,
     onFoldToggle,
     concept = "instrument",
@@ -317,8 +320,8 @@
     autoRotate = $bindable(false),
     axialTilt = 0,
     insetLeafLabels = false,
-    labelScale = 1,
-    typeLabels = true,
+    labelScale = DEFAULT_LABEL_SCALE,
+    typeLabels = false,
     tuning,
     globeIntro = false,
     globeLabel = "Mesh",
@@ -1523,6 +1526,39 @@
 
   /** The scene's box, for the visibility gate below. */
   let root = $state<HTMLElement | null>(null);
+
+  // The mesh as the org's agent may read it, a node at a time. Node ids
+  // are agent client ids; selecting one opens it the way a click does.
+  $effect(() => {
+    if (!root) return;
+    const key = instanceKey("mesh", {}, root, "mesh");
+    return registerHook({
+      id: `mesh:${key}`,
+      decl: {
+        name: "mesh",
+        kind: "move",
+        description: "The agent mesh: one node per agent or relay.",
+        moves: ["read", "select", "point"],
+        params: { value: { type: "enum", options: "from-props" } },
+        significance: 2,
+        anchor: true,
+      },
+      summary: () => `${nodes.length} nodes${selectedId ? `, ${selectedId} selected` : ""}`,
+      read: () => ({
+        options: nodes.map((n) => n.id),
+        nodes: nodes.map((n) => ({ id: n.id, type: n.type, state: n.state, label: n.label })),
+      }),
+      element: () => root,
+      apply: async (m) => {
+        if (m.move === "point" || m.move === "read") return { ok: true };
+        const v = m.params?.value;
+        if (m.move !== "select" || typeof v !== "string" || !nodes.some((n) => n.id === v))
+          return { error: "no such node" };
+        onSelect?.(v);
+        return { ok: true };
+      },
+    });
+  });
   /** Starts true: a scene that guesses "hidden" and is wrong never draws. */
   let onScreen = $state(true);
   $effect(() => (root ? watchOnScreen(root, (v) => (onScreen = v)) : undefined));
@@ -1825,11 +1861,6 @@
   const studioTuning = $derived({
     ...DEFAULT_TUNING,
     ...(isGlobe ? { popIn: false } : {}),
-    // On a relief globe the nodes are standing IN a projected landscape, so an
-    // opaque disc reads as a sticker over it rather than as part of it. Held
-    // well above zero — a node still has to be legible against whatever terrain
-    // happens to be behind it, and full transparency loses the disc entirely.
-    ...(isGlobe && isRelief ? { bodyOpacity: 0.42 } : {}),
     // ── No rings on a globe ────────────────────────────────────────────────
     // Connection arcs are nested circles with dots riding on them, and ports are
     // dots spaced around a circle. Both are a small globe with an orbit — which
@@ -1999,6 +2030,7 @@
       tuning={studioTuning}
       {onSelect}
       {onLink}
+      {onPortPress}
       {onFacetSelect}
       {onFoldToggle}
     />
@@ -2247,6 +2279,27 @@
     .gc-btn {
       width: 44px;
       height: 44px;
+    }
+    /* A finger already spins and tilts by dragging, and at 44px the arrows made
+       the cluster a third of a phone-width globe, covering the nodes under it. */
+    .gc-up,
+    .gc-left,
+    .gc-right,
+    .gc-down {
+      display: none;
+    }
+    /* What is left lies in one row along the bottom edge, not a column up the
+       side, so it takes a strip of the globe rather than a corner of it. */
+    .gc {
+      flex-direction: row;
+    }
+    .gc-dpad {
+      display: flex;
+    }
+    .gc-row,
+    .gc-arrange {
+      border-top: none;
+      padding-top: 0;
     }
   }
   /* The layer itself never takes a pointer — it spans the whole canvas, and a

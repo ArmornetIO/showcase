@@ -56,7 +56,7 @@
 	];
 
 	// ── Where the print lies ─────────────────────────────────────────────────────
-	// Checked against the Go engine in `internal/breach`, which is what an online
+	// Checked against the Go engine in `engine/breach`, which is what an online
 	// table resolves against. The rules page carries the full list; these are the
 	// ones that change how you would play the turn in front of you.
 	const LIES: Array<[string, string]> = [

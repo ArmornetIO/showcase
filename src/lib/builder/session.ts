@@ -88,7 +88,7 @@ export interface SessionGroup {
  * The shared canvas.
  *
  * Deliberately narrower than what the builder owns. Connectors, clusters, pages,
- * tours, canvas dimensions, grid and snap settings, item names, style overrides
+ * canvas dimensions, grid and snap settings, item names, style overrides
  * and lock/visibility flags are NOT here: they stay in the browser that made
  * them. A participant changing one of those changes it only for themselves,
  * which is a decision — see `localSurfaces.ts` for how it is communicated.

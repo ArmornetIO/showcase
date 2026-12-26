@@ -1,0 +1,10 @@
+ armornet ▸ resources
+╭─ resources [4] ──────────────────────────────────────────────────────╮
+│ NAME     VERBS             SUMMARY                                   │
+│ agent ▸  serve run         Agents on this machine.                   │
+│ dns ▸                      DNS filtering.                            │
+│ kek      status reencrypt  KEK rotation.                             │
+│ proxy ▸                    Supply-chain proxies.                     │
+│                                                                      │
+╰──────────────────────────────────────────────────────────────────────╯
+ <enter> open  </> filter  <:> command  <?> keys  <q> quit

@@ -27,14 +27,19 @@ const HALF_FOV = 1.15 / 2;
 /** The blocks for both arms. `phase` runs 0→1 per stride, `amp` is 0 standing,
  *  1 walking, 2 running; `air` lifts them, as a jump pulls the arms up. The
  *  hands are placed by the view's own edges so a phone held upright still
- *  shows both. */
-export function armBoxes(aspect: number, phase: number, amp: number, air: boolean): ArmBox[] {
+ *  shows both. `work` is the swing each arm has in the motion everybody else
+ *  sees you making (figures.ts), radians forward from hanging: your own hands
+ *  rise and reach with it, on its rhythm. */
+export function armBoxes(aspect: number, phase: number, amp: number, air: boolean, work?: { armL: number; armR: number }): ArmBox[] {
 	const h = REACH * Math.tan(HALF_FOV);
 	const x = Math.min(0.24, h * aspect * SPREAD);
 	const swing = Math.sin(phase * 2 * Math.PI) * 0.06 * amp;
 	const bob = -Math.abs(Math.cos(phase * 2 * Math.PI)) * 0.02 * amp + (air ? 0.04 : 0);
 	return [1, -1].flatMap((side) => {
-		const hand: V3 = [side * x, -h * DROP + bob, -REACH + side * swing];
+		// An arm out in front (about 1.3) is where the hands rest anyway; higher
+		// lifts them into view, lower drops them out of it.
+		const lift = work ? (side > 0 ? work.armR : work.armL) - 1.3 : 0;
+		const hand: V3 = [side * x, -h * DROP + bob + 0.22 * lift, -REACH + side * swing - 0.12 * lift];
 		const shoulder: V3 = [side * (x + 0.1), hand[1] - 0.2, 0];
 		const dir = norm(sub(hand, shoulder));
 		const wrist: V3 = [hand[0] - dir[0] * 0.12, hand[1] - dir[1] * 0.12, hand[2] - dir[2] * 0.12];

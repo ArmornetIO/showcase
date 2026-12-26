@@ -1,5 +1,5 @@
 // ── The simulation autopilot (local dev only) ────────────────────────────────
-// A table opened from a script (internal/breach/script.go) tells each person's
+// A table opened from a script (engine/breach/script.go) tells each person's
 // browser its part — seat, look, card plays — on the REST view. This plays it
 // with the intents a person's clicks send; walking the office is
 // InsiderThreat's `pilot`. Inert anywhere else: only a `dev` build opens a

@@ -1,0 +1,10 @@
+ armornet ▸ resources ▸ agent
+╭─ agent [3] ──────────────────────────────────────────────────────────╮
+│ Agents on this machine.                                              │
+│                                                                      │
+│ NAME   VERBS  SUMMARY                                                │
+│ serve         Start a long-running agent daemon.                     │
+│ run           Run a one-shot agent query.                            │
+│ $ armornet agent serve -h                                            │
+╰──────────────────────────────────────────────────────────────────────╯
+ </> filter  <:> command  <esc> back  <?> keys  <q> quit

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { registerButtonHook } from '../../agent/fieldHook.js';
 
-	export type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'ghost-danger' | 'solid' | 'solid-ghost' | 'app-solid';
+	export type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'ghost-danger' | 'solid' | 'solid-ghost' | 'app-solid' | 'link';
 	export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 	/**
 	 * `chip` is the console's cut-corner button. `pill` is a compact rounded
@@ -36,6 +37,13 @@
 		form?: string;
 		class?: string;
 		onclick?: (e: MouseEvent) => void;
+		/** Names this button for the org's agent; else its text is used. */
+		name?: string;
+		/** It only opens a drawer, dialog or menu, or follows a link, and saves
+		 *  nothing, so an agent may press it. Any other button is only pointed at. */
+		opens?: boolean;
+		/** Register the page hook. Off inside Save, which registers its own. */
+		hook?: boolean;
 		children: Snippet;
 	}
 
@@ -54,8 +62,24 @@
 		form,
 		class: cls = '',
 		onclick,
+		name,
+		opens = false,
+		hook = true,
 		children
 	}: ButtonProps = $props();
+
+	let el = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!el || !hook) return;
+		const node = el;
+		return registerButtonHook({
+			el: node,
+			name,
+			opens,
+			disabled: () => disabled || loading,
+			press: () => node.click()
+		}).release;
+	});
 
 	// A pill draws from `tone`, so its `variant` class is dropped rather than
 	// layered under it — otherwise the chip's clip-path and tracking bleed through.
@@ -67,12 +91,12 @@
 </script>
 
 {#if href}
-	<a {href} {target} class={cls_} {onclick}>
+	<a bind:this={el} {href} {target} class={cls_} {onclick}>
 		{#if loading}<span class="btn-spinner" aria-hidden="true"></span>{/if}
 		{@render children()}
 	</a>
 {:else}
-	<button {type} {form} {disabled} {onclick} class={cls_} aria-busy={loading} aria-pressed={pressed}>
+	<button bind:this={el} {type} {form} {disabled} {onclick} class={cls_} aria-busy={loading} aria-pressed={pressed}>
 		{#if loading}<span class="btn-spinner" aria-hidden="true"></span>{/if}
 		{@render children()}
 	</button>
@@ -123,6 +147,21 @@
 	.btn-sm { font-size: 0.62rem; padding: 0.55rem 1rem; }
 	.btn-md { font-size: 0.72rem; padding: 0.85rem 1.5rem; }
 	.btn-lg { font-size: 0.8rem;  padding: 1.05rem 2rem; }
+
+	/* ── Link — inline text inside a sentence; takes the surrounding type, so
+	   it sits after the sizes to drop their padding and font-size. ────────── */
+	.btn-link {
+		display: inline;
+		padding: 0;
+		background: none;
+		font: inherit;
+		text-transform: none;
+		letter-spacing: inherit;
+		color: var(--fg-muted);
+		text-decoration: underline dotted;
+		text-underline-offset: 2px;
+	}
+	.btn-link:hover { color: var(--fg); }
 
 	/* ── Primary — mint gradient, cut-corner chip ─────────────────────────── */
 	.btn-primary {

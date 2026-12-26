@@ -12,7 +12,7 @@
 //  · GROUND. Standing needs a floor no steeper than `walkableNy` (45°). On
 //    anything steeper you are airborne, so gravity and the slide take you down it.
 //
-// The body is an axis-aligned box (see specs/056 research R1): flat feet stand
+// The body is an axis-aligned box: flat feet stand
 // cleanly on a 0.4m ledge, where a capsule would roll off the lip.
 //
 // `stepWalker` is a pure function of (world, state, input, dt) and is meant to

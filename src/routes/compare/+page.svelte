@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 	import { page } from '$app/state';
 
 	// Up to 4 panes from query params ?a=slug1&b=slug2&c=slug3&d=slug4
@@ -89,7 +89,7 @@
 <div class="compare-root">
 	<!-- Header -->
 	<header class="compare-header">
-		<a href="{base}/builder" class="back-link">← BUILDER</a>
+		<a href="{base()}/builder" class="back-link">← BUILDER</a>
 		<span class="compare-title">COMPARE MOCKUPS</span>
 
 		<div class="header-actions">
@@ -122,7 +122,7 @@
 				<button class="winner-link" onclick={() => copyHandoffPrompt(winner)}>
 					{handoffCopyState === 'copied' ? '✓ COPIED' : '⊟ Copy brief'}
 				</button>
-				<a href="{base}/builder?slug={winner}" class="winner-link">→ Back to builder</a>
+				<a href="{base()}/builder?slug={winner}" class="winner-link">→ Back to builder</a>
 			</div>
 		</div>
 	{/if}
@@ -132,7 +132,7 @@
 		<div class="compare-empty">
 			<p>No mockups to compare.</p>
 			<p>Open from the Builder AI tab or add slugs above.</p>
-			<a href="{base}/builder" class="empty-link">← Go to Builder</a>
+			<a href="{base()}/builder" class="empty-link">← Go to Builder</a>
 		</div>
 	{:else}
 		<div class="compare-grid {gridClass}">
@@ -145,7 +145,7 @@
 						<span class="pane-slug">{slug}</span>
 						<div class="pane-actions">
 							<button class="pane-btn" onclick={() => reload(slug)} title="Reload">↺</button>
-							<a href="{base}/mockups/{slug}" target="_blank" class="pane-btn" title="Open in tab">↗</a>
+							<a href="{base()}/mockups/{slug}" target="_blank" class="pane-btn" title="Open in tab">↗</a>
 							<button class="pane-btn pane-btn--close" onclick={() => removePaneBySlug(slug)} title="Remove pane">✕</button>
 						</div>
 					</div>
@@ -153,7 +153,7 @@
 					<!-- iframe -->
 					{#key iframeKeys[slug] ?? 0}
 						<iframe
-							src="{base}/mockups/{slug}"
+							src="{base()}/mockups/{slug}"
 							title="Mockup — {slug}"
 							class="pane-iframe"
 						></iframe>

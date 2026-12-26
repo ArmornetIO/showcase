@@ -26,7 +26,7 @@ const frame = tangentFrame(dir, 400, { step: 30, lean: 0.3 });
 function node(over: Partial<StudioNode> = {}): StudioNode {
 	return {
 		id: 'n1',
-		type: 'agentic',
+		type: 'agent',
 		state: 'healthy',
 		label: 'N',
 		x: 120,

@@ -32,8 +32,10 @@
 	);
 </script>
 
+<!-- The surface is the shared `.glass`, as Panel's is: a fixed fill left the
+     question cards opaque and deaf to the appearance setting. -->
 <div
-	class="border border-[var(--border)] r-surface bg-[var(--surface-raised)] overflow-hidden flex {row
+	class="glass r-surface overflow-hidden flex {row
 		? 'flex-row items-stretch'
 		: 'flex-col'} {cls}"
 >

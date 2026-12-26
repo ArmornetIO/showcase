@@ -93,7 +93,7 @@ const it = (
 
 /**
  * An item's lock, from the generated catalogue (rules.gen.ts, emitted from
- * internal/breach/wardrobe.go). Prices are NOT typed in this file: the number
+ * engine/breach/wardrobe.go). Prices are NOT typed in this file: the number
  * the outfitter shows is the number the server's purchase charges, and two
  * copies of a price list is how they would stop being the same number.
  */

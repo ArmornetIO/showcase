@@ -7,7 +7,7 @@
 // through `applyRemote`. That was built for the server. Nothing about it
 // requires the answer to come from one.
 //
-// So an offline table is a RemotePort backed by cmd/breachwasm: internal/breach,
+// So an offline table is a RemotePort backed by cmd/breachwasm: engine/breach,
 // compiled for the browser, holding the Match in Go exactly as the server does.
 // The client stops being a second implementation of the game and becomes a view
 // of the only one, on both paths, and `applyRemote` becomes the single door

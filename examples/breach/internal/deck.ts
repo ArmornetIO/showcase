@@ -4,7 +4,7 @@
 // ── The catalogue is generated; the piles are not ────────────────────────────
 // This file used to parse `cards.yaml` into a `CATALOGUE` and validate it on
 // the way in. That work now happens once, in Go, against the canonical
-// `internal/breach/cards.yaml` — a card whose owner does not exist or whose
+// `engine/breach/cards.yaml` — a card whose owner does not exist or whose
 // kind is a typo fails `make breachgen` rather than failing deep inside a
 // resolution in somebody's browser. The catalogue is re-exported below so every
 // importer keeps importing what it always imported.

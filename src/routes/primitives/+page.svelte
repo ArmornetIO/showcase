@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '$lib/primitives/actions/Button.svelte';
+	import SegmentGroup from '$lib/primitives/actions/SegmentGroup.svelte';
 	import Chip, { CHIP_CUTS, type ChipCut } from '$lib/primitives/status/Chip.svelte';
 	import ChipStudio from '$lib/primitives/status/ChipStudio.svelte';
 	import { CUT_NOTES } from '$lib/primitives/status/chip-knobs.js';
@@ -119,6 +120,8 @@
 	let lastExport = $state('');
 	let comboValue = $state(['github.com', 'npmjs.org', 'docker.io']);
 	let multiValue = $state(['soc2']);
+	let segValue = $state('block');
+	let segRow = $state('warn');
 
 	const demoVendorItems: ActionMenuItem[] = [
 		{ label: 'View details', icon: 'eye', onclick: () => (lastAction = 'View details') },
@@ -422,6 +425,41 @@
 					rows={3}
 				/>
 			</FormField>
+		</div>
+	</ShowcaseBlock>
+
+	<!-- SegmentGroup -->
+	<ShowcaseBlock component="SegmentGroup">
+		<h3 class="component-name">SegmentGroup</h3>
+		<p class="component-desc">One of two or three options, all visible. An option's <code class="demo-code">tone</code> colours it when picked, so a choice reads as what it means (Block red, Observe amber). <code class="demo-code">size="sm"</code> fits a table row.</p>
+		<div class="demo-row">
+			<span class="demo-label">md · toned</span>
+			<div class="demo-items">
+				<SegmentGroup
+					value={segValue}
+					onchange={(v) => (segValue = v)}
+					options={[
+						{ value: 'off', label: 'Off' },
+						{ value: 'warn', label: 'Observe', tone: 'warn' },
+						{ value: 'block', label: 'Block', tone: 'error' }
+					]}
+				/>
+			</div>
+		</div>
+		<div class="demo-row">
+			<span class="demo-label">sm</span>
+			<div class="demo-items">
+				<SegmentGroup
+					size="sm"
+					value={segRow}
+					onchange={(v) => (segRow = v)}
+					options={[
+						{ value: 'off', label: 'Off' },
+						{ value: 'warn', label: 'Observe', tone: 'warn' },
+						{ value: 'block', label: 'Block', tone: 'error' }
+					]}
+				/>
+			</div>
 		</div>
 	</ShowcaseBlock>
 

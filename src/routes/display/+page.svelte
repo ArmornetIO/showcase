@@ -13,10 +13,14 @@
 	import MeshMembrane from '$lib/mesh-studio/membrane/MeshMembrane.svelte';
 	import Sparkline from '$lib/display/metric/Sparkline.svelte';
 	import PeerCard from '$lib/display/entity/PeerCard.svelte';
+	import LiveRoster from '$lib/display/entity/LiveRoster.svelte';
 	import CodeBlock from '$lib/display/code/CodeBlock.svelte';
+	import CodeTabs from '$lib/display/code/CodeTabs.svelte';
 	import ConfigBlock from '$lib/display/code/ConfigBlock.svelte';
 	import ConsensusBar from '$lib/display/progress/ConsensusBar.svelte';
+	import ChatParts, { type ChatPart } from '$lib/display/chat/ChatParts.svelte';
 	import Timeline from '$lib/display/content/Timeline.svelte';
+	import RecordList from '$lib/display/list/RecordList.svelte';
 	import type { TimelineEvent } from '$lib/display/content/Timeline.svelte';
 	import CollapsibleStack from '$lib/display/content/CollapsibleStack.svelte';
 	import CollapsibleStackRow from '$lib/display/content/CollapsibleStackRow.svelte';
@@ -27,6 +31,8 @@
 	import TableFoot from '$lib/display/table/TableFoot.svelte';
 	import TablePager from '$lib/display/table/TablePager.svelte';
 	import FilterToolbar from '$lib/display/table/FilterToolbar.svelte';
+	import StatStrip from '$lib/primitives/chrome/StatStrip.svelte';
+	import Panel from '$lib/primitives/chrome/Panel.svelte';
 	import BulkActionBar from '$lib/display/table/BulkActionBar.svelte';
 	import Select from '$lib/primitives/forms/Select.svelte';
 	import Icon from '$lib/icons/Icon.svelte';
@@ -35,6 +41,58 @@
 	// ── Table furniture demo state ────────────────────────────────────────────
 	// FilterToolbar reports a count it does not compute, so the page has to do
 	// the filtering — otherwise the count is a decorative number.
+	const CHAT_PARTS: ChatPart[] = [
+		{
+			kind: 'verdict',
+			question: 'Does Acme process customer PII?',
+			votes: [
+				{ voter: 'anthropic/claude', answer: true, resolved: true, latencyMs: 412 },
+				{ voter: 'ollama/llama3', answer: true, resolved: true, latencyMs: 530 },
+				{ voter: 'line/language-eu', answer: false, resolved: true, latencyMs: 980 },
+				{ voter: 'ollama/qwen', answer: true, resolved: false, latencyMs: 0 }
+			]
+		},
+		{ kind: 'text', body: 'Most likely. Their DPA lists support-ticket contents as processed data.' },
+		{ kind: 'task', taskId: 't-8f2c', mode: 'github', title: 'File a renewal request', state: 'working' }
+	];
+	const MOVE_PARTS: ChatPart[] = [
+		{ kind: 'text', body: 'Here are the repositories without branch protection.' },
+		{
+			kind: 'moves',
+			moves: [
+				{ move: 'read', hook: 'table:repository' },
+				{ move: 'filter', hook: 'search:find', value: 'unprotected' },
+				{ move: 'select', hook: 'table:repository', value: '2' },
+				{ move: 'point', hook: 'button:enable-protection', value: 'Start here' },
+				{ move: 'navigate', value: 'vendor-register' },
+				{ move: 'tour', value: 'a 4-step tour' }
+			]
+		},
+		{
+			kind: 'proposal',
+			id: 'p-demo',
+			state: 'shown',
+			changes: [
+				{ move: 'fill', hook: 'field:risk-owner', value: 'Platform team' },
+				{ move: 'fill', hook: 'toggle:require-reviews', value: 'true' },
+				{ move: 'fill', hook: 'chips:tags', value: 'soc2, supply-chain' },
+				{ move: 'fill', hook: 'date:review-by', value: '2027-01-31' },
+				{ move: 'fill', hook: 'select:likelihood', value: 'Likely' },
+				{ move: 'click', hook: 'save:save' }
+			]
+		},
+		{
+			kind: 'proposal',
+			id: 'p-done',
+			state: 'applied',
+			changes: [
+				{ move: 'fill', hook: 'toggle:mfa', value: 'true' },
+				{ move: 'fill', hook: 'field:notes', value: 'Checked with the vendor on the 12th.' }
+			]
+		}
+	];
+	let replay = $state(0);
+
 	const AGENT_ROWS = [
 		{ name: 'agent-01', mode: 'enforce' },
 		{ name: 'agent-02', mode: 'observe' },
@@ -336,6 +394,15 @@ telemetry:
 			href: '#'
 		}
 	];
+
+	type DemoRecord = { id: string; name: string; kind: string; status: string; notes: string };
+	const demoRecords: DemoRecord[] = [
+		{ id: 'r1', name: 'acme/web', kind: 'Repos', status: 'scanned', notes: '42 packages, 3 flagged' },
+		{ id: 'r2', name: 'acme/api', kind: 'Repos', status: 'scanned', notes: '18 packages' },
+		{ id: 'r3', name: 'Okta', kind: 'Vendors', status: 'approved', notes: 'SOC 2 Type II, renews in March' },
+		{ id: 'r4', name: 'Stripe', kind: 'Vendors', status: 'in review', notes: 'Questionnaire 60% answered' }
+	];
+	let demoPicked = $state<string | null>('r3');
 </script>
 
 <svelte:head>
@@ -520,6 +587,63 @@ telemetry:
 		</div>
 	</ShowcaseBlock>
 
+	<!-- LiveRoster -->
+	<ShowcaseBlock component="LiveRoster">
+		<h3 class="component-name">LiveRoster</h3>
+		<p class="component-desc">Who else has the same live session open: a round <code class="demo-code">Avatar</code> for each person present, without the viewer, and a count past <code class="demo-code">max</code>. A seat with no name gets a stand-in drawn from its id. Draws nothing when nobody else is there. Pass the session's participant list as it arrives.</p>
+		<div class="demo-row">
+			<span class="demo-label">two others</span>
+			<div class="demo-items">
+				<LiveRoster
+					youId="me"
+					people={[
+						{ id: 'me', name: 'You', present: true },
+						{ id: 'a', name: 'Ada King', present: true },
+						{ id: 'b', name: 'Sam Patel', present: true },
+						{ id: 'c', name: 'Left Earlier', present: false }
+					]}
+				/>
+			</div>
+		</div>
+		<div class="demo-row">
+			<span class="demo-label">unnamed seats</span>
+			<div class="demo-items">
+				<LiveRoster people={['seat-a', 'seat-b', 'seat-c'].map((id) => ({ id, name: '', present: true }))} />
+			</div>
+		</div>
+		<div class="demo-row">
+			<span class="demo-label">past max</span>
+			<div class="demo-items">
+				<LiveRoster
+					max={3}
+					people={['Ada King', 'Sam Patel', 'Mei Lin', 'Jo Ruiz', 'Kit Obi', 'Lee Tran'].map((name) => ({ id: name, name, present: true }))}
+				/>
+			</div>
+		</div>
+	</ShowcaseBlock>
+
+	<!-- StatStrip · band -->
+	<ShowcaseBlock component="StatStrip">
+		<h3 class="component-name">StatStrip · band</h3>
+		<p class="component-desc">The top band of a panel, as the Risk register, Vendors and Editor policies draw their readings: a column per reading split by hairlines, the tone along the top edge, the applied filter washed in it. A reading with <code class="demo-code">onclick</code> is a filter; a zero reads dim. Put it in a <code class="demo-code">Panel padding="none"</code>.</p>
+		<div class="demo-row">
+			<span class="demo-label">band</span>
+			<div class="demo-items" style="flex:1;">
+				<Panel padding="none" class="w-full">
+					<StatStrip
+						density="band"
+						items={[
+							{ value: '4', label: 'Seen, no rule', color: 'danger', active: true, onclick: () => {} },
+							{ value: '0', label: 'Blocks held', color: 'warn' },
+							{ value: '2', label: 'Stopped now', color: 'warn', onclick: () => {}, info: 'Opens the list' },
+							{ value: '12', suffix: '/15', label: 'Enrolled agents' }
+						]}
+					/>
+				</Panel>
+			</div>
+		</div>
+	</ShowcaseBlock>
+
 	<!-- StatTile -->
 	<ShowcaseBlock component="StatTile">
 		<h3 class="component-name">StatTile</h3>
@@ -650,6 +774,25 @@ telemetry:
 		</div>
 	</ShowcaseBlock>
 
+	<!-- CodeTabs -->
+	<ShowcaseBlock component="CodeTabs">
+		<h3 class="component-name">CodeTabs</h3>
+		<p class="component-desc">One step written several ways — languages, SDKs — read one at a time. The docs site renders a run of adjacent fences that each carry <code class="demo-code">tab="label"</code> as one of these. Picking a tab switches every group on the page that offers the same label; a group without it shows its first tab.</p>
+		<div class="demo-row">
+			<span class="demo-label">two groups, one choice</span>
+			<div class="demo-items demo-items--wide" style="display:flex;flex-direction:column;width:100%;">
+				<CodeTabs tabs={[
+					{ label: 'Go', lang: 'go', file: 'main.go', code: 'fmt.Println("hello")' },
+					{ label: 'TypeScript', lang: 'ts', file: 'main.ts', code: "console.log('hello');" }
+				]} />
+				<CodeTabs tabs={[
+					{ label: 'Go', lang: 'bash', terminal: true, code: 'go run .' },
+					{ label: 'TypeScript', lang: 'bash', terminal: true, code: 'npx tsx main.ts' }
+				]} />
+			</div>
+		</div>
+	</ShowcaseBlock>
+
 	<!-- ConfigBlock -->
 	<ShowcaseBlock component="ConfigBlock">
 		<h3 class="component-name">ConfigBlock</h3>
@@ -748,6 +891,44 @@ telemetry:
 						</p>
 					</CollapsibleStackRow>
 				</CollapsibleStack>
+			</div>
+		</div>
+	</ShowcaseBlock>
+
+	<!-- RecordList -->
+	<ShowcaseBlock component="RecordList">
+		<h3 class="component-name">RecordList</h3>
+		<p class="component-desc">Any list of records that is not a table or a history: <code class="demo-code">rows</code> or a <code class="demo-code">grid</code> of cards, optionally under <code class="demo-code">group</code> headings, each item optionally opening a <code class="demo-code">detail</code>. The org's agent reads each item as the plain <code class="demo-code">record</code> you give it, so never draw a list of records with a hand-written each loop.</p>
+		<div class="demo-row">
+			<span class="demo-label">rows · detail</span>
+			<div class="demo-items demo-items--wide">
+				<RecordList
+					items={demoRecords}
+					key={(r) => r.id}
+					record={(r) => ({ name: r.name, status: r.status })}
+					group={(r) => r.kind}
+					name="demo records"
+				>
+					{#snippet item(r, { open })}{open ? '▾' : '▸'} {r.name} · {r.status}{/snippet}
+					{#snippet detail(r)}{r.notes}{/snippet}
+				</RecordList>
+			</div>
+		</div>
+		<div class="demo-row">
+			<span class="demo-label">grid · select</span>
+			<div class="demo-items demo-items--wide">
+				<RecordList
+					items={demoRecords}
+					layout="grid"
+					minCard="12rem"
+					key={(r) => r.id}
+					record={(r) => ({ name: r.name, status: r.status })}
+					selected={demoPicked}
+					onSelect={(r) => (demoPicked = r.id)}
+					name="demo cards"
+				>
+					{#snippet item(r)}<strong>{r.name}</strong><br />{r.notes}{/snippet}
+				</RecordList>
 			</div>
 		</div>
 	</ShowcaseBlock>
@@ -870,6 +1051,29 @@ telemetry:
 			<TablePager bind:page={pagerA} pageSize={25} total={18} noun="agent" />
 			<TablePager bind:page={pagerB} pageSize={25} total={140} noun="agent" />
 			<TablePager bind:page={pagerC} pageSize={25} total={48210} noun="interception" />
+		</div>
+	</ShowcaseBlock>
+
+	<ShowcaseBlock component="ChatParts">
+		<h3 class="component-name">ChatParts</h3>
+		<p class="component-desc">
+			An agent's reply, part by part: prose, a yes/no fan-out with each voter's answer and
+			latency, and work handed to an agent as a task. A dropped vote is shown but not counted.
+		</p>
+		<div style="max-width: 420px">
+			<ChatParts parts={CHAT_PARTS} />
+		</div>
+	</ShowcaseBlock>
+
+	<ShowcaseBlock component="ChatParts">
+		<h3 class="component-name">ChatParts · page moves</h3>
+		<p class="component-desc">
+			What the agent did on the page, one line a move, toned by kind: looking (sky), narrowing
+			(violet), guiding (amber). Proposed changes draw each value as its control shows it.
+		</p>
+		<button type="button" onclick={() => replay++}>Replay</button>
+		<div style="max-width: 420px">
+			{#key replay}<ChatParts parts={MOVE_PARTS} onpoint={() => {}} />{/key}
 		</div>
 	</ShowcaseBlock>
 </div>

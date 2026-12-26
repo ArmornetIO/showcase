@@ -11,18 +11,21 @@
 	import { OFFICE_DATA } from '../internal/office.gen.js';
 	import type { OfficeView } from '../wire.gen.js';
 	import type { FigureLook } from './figures.js';
+	import VoteBoard from './VoteBoard.svelte';
 	import { clock, shiftOutcome, SIDE_TONE, votesAgainst, type Side } from './shift.js';
 
 	interface Props {
 		office: OfficeView;
-		/** This reader's own character; everybody else is drawn in their kit. */
+		/** This reader's own character. */
 		look?: FigureLook;
+		/** Everybody's lobby character. A seat with none is drawn in its kit. */
+		looks?: Record<string, FigureLook>;
 		onclose: () => void;
 		/** Back to the lobby. Absent for a reader who may not end the table. */
 		onleave?: () => void;
 	}
 
-	let { office, look, onclose, onleave }: Props = $props();
+	let { office, look, looks, onclose, onleave }: Props = $props();
 
 	const D = OFFICE_DATA;
 	const player = (seat: string) => office.players.find((p) => p.seatId === seat);
@@ -38,8 +41,17 @@
 
 	const sideOf = (insider: boolean): Side => (insider ? 'insider' : 'loyal');
 	const lookOf = (seat: string, klassKey: string, side: Side): FigureLook =>
-		seat === mine && look ? look : { skin: klassByKey(klassKey), art: { worn: kitFor(klassKey), trim: SIDE_TONE[side] } };
+		(seat === mine ? look : undefined) ??
+		looks?.[seat] ?? { skin: klassByKey(klassKey), art: { worn: kitFor(klassKey), trim: SIDE_TONE[side] } };
 	const unmasked = $derived(office.reveal.find((r) => r.insider));
+	/** The vote that walked the insider out: the catch, as the room cast it. */
+	const caught = $derived(
+		trial?.escorted && unmasked && trial.escorted === unmasked.seatId && Object.keys(trial.votes ?? {}).length ? trial : null
+	);
+	/** Faces on the board: as the lobby dressed them, else in their kit. */
+	const boardLooks = $derived(
+		Object.fromEntries(office.reveal.map((r) => [r.seatId, lookOf(r.seatId, r.klassKey, sideOf(r.insider))]))
+	);
 
 	// The game is over and the page underneath still holds the mouse; this
 	// screen's buttons are unreachable until it lets go.
@@ -89,6 +101,14 @@
 				</span>
 			{/if}
 		{/snippet}
+
+		{#if caught}
+			<!-- ── The vote that caught them ─────────────────────────────────────── -->
+			<div class="flex flex-col gap-1.5">
+				<span class="font-mono text-[0.5rem] tracking-[0.18em] text-[var(--fg-dim)] uppercase">/ the vote that caught them</span>
+				<VoteBoard votes={caught.votes} out={caught.escorted} me={mine} nameOf={handle} looks={boardLooks} step={0.2} />
+			</div>
+		{/if}
 
 		<!-- ── The race ──────────────────────────────────────────────────────────
 		     The two clocks the match was really about, side by side for the first

@@ -40,10 +40,15 @@ export type { IconName } from './icons/Icon.svelte';
 export { default as PlatformMark, PLATFORM_LABEL, hasPlatformMark } from './icons/PlatformMark.svelte';
 export { default as ArmornetCrestChrome } from './icons/ArmornetCrestChrome.svelte';
 
+// The logo with an expression. The caller picks the face from state it
+// already has; agents never choose one.
+export { default as ArmornetFace, FACE_EXPRESSIONS } from './icons/ArmornetFace.svelte';
+export type { FaceExpression } from './icons/ArmornetFace.svelte';
+
 // THE logo. Anything that means "this product" — header, footer, hero,
 // favicon — renders this and nothing else. It is ArmornetCrestMesh pinned
 // to one shield; that choice lives here so it is made once, not per app.
-export { default as ArmornetLogo, LOGO_SHAPE, LOGO_GEOMETRY, LOGO_MARKUP } from './icons/ArmornetLogo.svelte';
+export { default as ArmornetLogo, LOGO_SHAPE, LOGO_GEOMETRY, LOGO_MARKUP, LOGO_SHIELD_MARKUP, LOGO_FIGURE_MARKUP } from './icons/ArmornetLogo.svelte';
 
 // Agent-mode node silhouettes — resolve a mode string to its glyph markup
 // (defaults to the Terminal glyph when the mode has no assigned outline).
@@ -137,6 +142,12 @@ export type {
 	ButtonShape,
 	ButtonTone
 } from './primitives/actions/Button.svelte';
+
+// Every action that saves goes through Save. Its guard is enforced
+// inside the component, never by a prompt: sensitive (the default) can never
+// be pressed by an agent; versioned may be, after the operator's Apply.
+export { default as Save } from './primitives/actions/Save.svelte';
+export type { SaveGuard } from './primitives/actions/Save.svelte';
 export { default as IconButton } from './primitives/actions/IconButton.svelte';
 export type { IconButtonVariant } from './primitives/actions/IconButton.svelte';
 export { default as ActionsMenu } from './primitives/actions/ActionsMenu.svelte';
@@ -157,6 +168,7 @@ export type { ExportFormat } from './primitives/actions/ExportMenu.svelte';
 export { default as Chip } from './primitives/status/Chip.svelte';
 export type { ChipColor, ChipLook } from './primitives/status/Chip.svelte';
 export { default as EdgeToolbarCard } from './primitives/cards/EdgeToolbarCard.svelte';
+export { default as ArticleCard } from './primitives/cards/ArticleCard.svelte';
 export { default as Tile } from './primitives/chrome/Tile.svelte';
 export type { TileVariant } from './primitives/chrome/Tile.svelte';
 export { default as StatCard } from './primitives/cards/StatCard.svelte';
@@ -247,8 +259,6 @@ export { default as Minimap } from './primitives/canvas/Minimap.svelte';
 export { default as SelectionBox } from './primitives/canvas/SelectionBox.svelte';
 export type {
 	CanvasCamera,
-	TourStep,
-	TourController,
 	CanvasContextValue,
 	SelectionHandler
 } from './primitives/canvas/canvas-camera.js';
@@ -562,7 +572,7 @@ export { default as MeshViewControls } from './mesh-studio/layout/MeshViewContro
 
 // A consumer that lays out its own nodes must size them against the same tuning
 // MeshStudio renders them with.
-export { DEFAULT_TUNING } from './mesh-studio/layout/mesh-tuning.js';
+export { DEFAULT_TUNING, DEFAULT_LABEL_SCALE } from './mesh-studio/layout/mesh-tuning.js';
 export type { MeshTuning } from './mesh-studio/layout/mesh-tuning.js';
 export {
 	MESH_NODE_COLOR,
@@ -628,6 +638,8 @@ export type { SummaryItem, SummaryVariant } from './display/metric/SummaryCards.
 export { default as PanelLoading } from './display/feedback/PanelLoading.svelte';
 export { default as DataTable } from './display/table/DataTable.svelte';
 export type { KvRow, TableColumn } from './display/table/DataTable.svelte';
+export { default as RecordList } from './display/list/RecordList.svelte';
+export type { RecordLayout } from './display/list/RecordList.svelte';
 export { default as FilterToolbar } from './display/table/FilterToolbar.svelte';
 export { default as TablePager, pageWindow } from './display/table/TablePager.svelte';
 export { default as BulkActionBar } from './display/table/BulkActionBar.svelte';
@@ -648,7 +660,7 @@ export { default as OverviewDrawer } from './display/drawer/OverviewDrawer.svelt
 export type { OverviewDrawerStat } from './display/drawer/OverviewDrawer.svelte';
 export { default as IncidentDrawer } from './display/drawer/IncidentDrawer.svelte';
 export type { IncidentDrawerData } from './display/drawer/IncidentDrawer.svelte';
-export { default as SheetDrawer } from './display/drawer/SheetDrawer.svelte';
+export { default as SheetDrawer, sheetOpen } from './display/drawer/SheetDrawer.svelte';
 export type { SheetDrawerSize, SheetDrawerBody } from './display/drawer/SheetDrawer.svelte';
 export { default as VerdictLogTab } from './display/tabs/VerdictLogTab.svelte';
 export type { VerdictStats, LogFilter, VerdictEntryVM } from './display/tabs/VerdictLogTab.svelte';
@@ -680,7 +692,13 @@ export type {
 } from './display/metric/PostureVerdict.svelte';
 export { default as Sparkline } from './display/metric/Sparkline.svelte';
 export { default as PeerCard } from './display/entity/PeerCard.svelte';
+export { default as LiveRoster, rosterInitials, rosterAlias } from './display/entity/LiveRoster.svelte';
+export type { RosterPerson } from './display/entity/LiveRoster.svelte';
+export { default as AgentMark } from './display/entity/AgentMark.svelte';
+export type { LineState } from './display/entity/AgentMark.svelte';
 export { default as CodeBlock } from './display/code/CodeBlock.svelte';
+export { default as CodeTabs } from './display/code/CodeTabs.svelte';
+export type { CodeTab } from './display/code/CodeTabs.svelte';
 export { default as ConfigBlock } from './display/code/ConfigBlock.svelte';
 export { default as Timeline } from './display/content/Timeline.svelte';
 export type {
@@ -712,7 +730,7 @@ export { default as RadialProgress } from './display/progress/RadialProgress.sve
 export { default as StackedBar } from './display/progress/StackedBar.svelte';
 export type { StackedSegment } from './display/progress/StackedBar.svelte';
 export { default as Pips } from './display/progress/Pips.svelte';
-export type { PipShape } from './display/progress/Pips.svelte';
+export type { PipShape, Pip } from './display/progress/Pips.svelte';
 
 // ── Choice lists ─────────────────────────────────────────────────────────────
 
@@ -781,6 +799,14 @@ export { default as ChatMessage } from './display/chat/ChatMessage.svelte';
 export type { ChatRole } from './display/chat/ChatMessage.svelte';
 export { default as ChatThread } from './display/chat/ChatThread.svelte';
 export type { ChatEntry } from './display/chat/ChatThread.svelte';
+export { default as ChatParts } from './display/chat/ChatParts.svelte';
+export type {
+	ChatMove,
+	ChatPart,
+	ChatVote,
+	ProposalState,
+	SaveTourShare
+} from './display/chat/ChatParts.svelte';
 export { default as Ticker } from './display/metric/Ticker.svelte';
 export { default as ProfileCard } from './primitives/cards/ProfileCard.svelte';
 export { default as GlowOutline } from './primitives/chrome/GlowOutline.svelte';
@@ -1020,6 +1046,7 @@ export type { ArmornetAgent } from './agent/types.js';
 // that speaks it, and a shared registry that listed them would be enumerating
 // its own consumers.
 export {
+	pageInstanceUid,
 	declareCapability,
 	subscribeCapability,
 	unsubscribeCapability,
@@ -1027,6 +1054,26 @@ export {
 	decodeAgentPayload
 } from './agent/registry.js';
 export type { LostCause } from './agent/registry.js';
+
+// Page hooks: components register what an agent may read or do;
+// app-ui reads liveHooks() and owns the transport.
+export {
+	registerHook,
+	liveHooks,
+	onHookChange,
+	hookChanged,
+	instanceKey,
+	hookLabel,
+	hookPolicy
+} from './agent/hooks.svelte.js';
+export type {
+	HookDecl,
+	LiveHook,
+	Move,
+	MoveKind,
+	MoveResult,
+	ParamSpec
+} from './agent/hooks.svelte.js';
 
 // The protobuf reader and writer every wiregen-emitted capability module
 // imports. Through the barrel because the breach example may not reach past it.
@@ -1061,3 +1108,18 @@ export { stripBase } from './routing/stripBase.js';
 // Tells a tab that a deploy replaced the bundle it runs. Reads compose's
 // build meta and header, so it works for SvelteKit and plain Vite apps alike.
 export { buildWatch } from './routing/build-watch.svelte.js';
+
+// ── Tours ────────────────────────────────────────────────────────────────────
+export { createTour, parseTours, dueTour, textKey } from './tour/tour.js';
+export type {
+	PageTour,
+	PageTourStep,
+	TourTrigger,
+	TourSwitch,
+	TourCompareMode,
+	TourController,
+	TourStepBase
+} from './tour/tour.js';
+export { TourPlayback, takeResume, positionPath, findStep } from './tour/playback.svelte.js';
+export type { TourPlaybackOptions, TourRect } from './tour/playback.svelte.js';
+export { default as TourLayer } from './tour/TourLayer.svelte';

@@ -10,8 +10,8 @@ shipped `dbmgr` is one file with no runtime asset dependency.
 ## Run it
 
 ```sh
-# terminal 1 — the API, from a dbmgr checkout
-go run ./cmd/dbmgr ui --db-url "postgres://…"
+# terminal 1 — the API, from a checkout of https://github.com/ArmornetIO/dbmgr
+go run ./cmd/dbmgr ui --db-url "postgres://…"   # 127.0.0.1:8090
 
 # terminal 2 — the UI with HMR, proxying /api to the above
 npm run dev            # http://localhost:5200

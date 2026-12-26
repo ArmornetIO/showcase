@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import HorizonBackdrop from '../backdrop/HorizonBackdrop.svelte';
 	import Backdrop from '../backdrop/Backdrop.svelte';
+	import { MOBIUS_ON } from '../backdrop/backdrops.js';
 	import type { BackdropChoice } from '../settings/store.svelte.js';
 	import NavDrawer from '../navigation/NavDrawer.svelte';
 	import IconButton from '../primitives/actions/IconButton.svelte';
@@ -31,6 +32,13 @@
 		iconRail?: boolean;
 		/** Width of the collapsed (icon-only) rail. Default: 64px. */
 		railWidth?: string;
+		/**
+		 * Collapse the icon rail while true, for a panel that needs the width
+		 * (an agent drawer pushing the page). The user's saved choice is left
+		 * alone and returns when this goes false; the toggle hides meanwhile,
+		 * since the width is not the user's to give back. Default false.
+		 */
+		collapseRail?: boolean;
 		/**
 		 * Skip the automatic PagePanel wrapper. Use for pages that own their
 		 * own full-bleed layout (e.g. console, canvas pages).
@@ -76,6 +84,16 @@
 		backdrop?: BackdropChoice;
 		/** 0–1, applied to the backdrop layer as `--backdrop-strength`. */
 		backdropStrength?: number;
+		/**
+		 * Pixels to give up at the inline end (the right, left to right) for a panel the host docks beside the
+		 * page (fixed-positioned, outside this shell). The content narrows; a
+		 * `LayoutHeader` keeps the full width, so the panel docks under it.
+		 *
+		 * Padding on `<main>`, not a third grid column: `<main>` stays the
+		 * inline-size container, so the pages' `@3xl:` queries see the width they
+		 * really have. Default 0.
+		 */
+		reserveEnd?: number;
 	}
 
 	let {
@@ -86,13 +104,23 @@
 		sidebarWidth = '220px',
 		iconRail = false,
 		railWidth = '64px',
+		collapseRail = false,
 		rawContent = false,
 		lockScroll = false,
 		ground = 'deep',
 		horizon = false,
 		backdrop = 'none',
-		backdropStrength = 0.85
+		backdropStrength = 0.85,
+		reserveEnd = 0
 	}: AppShellProps = $props();
+
+	// On the root, not the grid: overlays portalled to <body> (SheetDrawer, to
+	// escape a glass panel's containing block) must still open beside it.
+	$effect(() => {
+		const root = document.documentElement.style;
+		root.setProperty('--shell-reserve-end', `${reserveEnd}px`);
+		return () => root.removeProperty('--shell-reserve-end');
+	});
 
 	let navOpen = $state(false);
 
@@ -116,6 +144,8 @@
 		}
 	}
 
+	const collapsed = $derived(railCollapsed || collapseRail);
+
 	function closeNav() {
 		navOpen = false;
 	}
@@ -138,9 +168,11 @@
 	});
 </script>
 
-<!-- Mobile top bar — hidden on desktop via CSS -->
+<!-- Mobile top bar — hidden on desktop via CSS. z-45 sits under SheetDrawer's
+     scrim (46) and sheet (47), as the desktop rail does; at z-50 it covered every
+     sheet's header and its Close button. -->
 <header
-	class="hidden max-sm:flex max-sm:items-center max-sm:justify-between max-sm:px-4 max-sm:py-[0.75rem] max-sm:border-b max-sm:border-[var(--border)] max-sm:bg-[var(--bg-elev)] max-sm:sticky max-sm:top-0 max-sm:z-50"
+	class="hidden max-sm:flex max-sm:items-center max-sm:justify-between max-sm:px-4 max-sm:py-[0.75rem] max-sm:border-b max-sm:border-[var(--border)] max-sm:bg-[var(--bg-elev)] max-sm:sticky max-sm:top-0 max-sm:z-[45]"
 >
 	<div class="flex items-center">
 		{#if mobileBrand}
@@ -174,7 +206,7 @@
 	style:--rail-w={railWidth}
 	class:is-mobile={isMobile}
 	data-rail={iconRail || null}
-	data-rail-collapsed={iconRail && railCollapsed ? '' : null}
+	data-rail-collapsed={iconRail && collapsed ? '' : null}
 	data-lock-scroll={lockScroll || null}
 >
 	<!-- First Tab stop on every page: jump straight past the nav to the content.
@@ -183,9 +215,9 @@
 	{#if !isMobile}
 		<aside class="app-shell-aside">
 			<div class="app-shell-aside-inner">
-				{@render sidebar(iconRail && railCollapsed)}
+				{@render sidebar(iconRail && collapsed)}
 			</div>
-			{#if iconRail}
+			{#if iconRail && !collapseRail}
 				<button
 					type="button"
 					class="rail-toggle"
@@ -240,7 +272,7 @@
 			<div class="app-shell-backdrop">
 				<Backdrop id={backdrop} strength={backdropStrength} />
 			</div>
-		{:else if horizon}
+		{:else if horizon && MOBIUS_ON}
 			<div class="app-shell-backdrop">
 				<HorizonBackdrop />
 			</div>
@@ -262,6 +294,9 @@
 	.app-shell-grid {
 		display: grid;
 		grid-template-columns: var(--sidebar-w, 220px) 1fr;
+		/* The nav column's width, published so a sheet opened from the page
+		   (SheetDrawer) stops at the nav's edge instead of sliding under it. */
+		--shell-start: var(--sidebar-w, 220px);
 		min-height: 100vh;
 		background: var(--bg);
 		color: var(--fg);
@@ -334,6 +369,7 @@
 	}
 	.app-shell-grid[data-rail][data-rail-collapsed]:not(.is-mobile) {
 		grid-template-columns: var(--rail-w, 88px) 1fr;
+		--shell-start: var(--rail-w, 88px);
 	}
 	/* overflow visible so the edge-carat toggle can stick out past the border;
 	   SidebarNav owns its own internal vertical scroll (.nav-scroll). */
@@ -351,11 +387,17 @@
 	   each icon centres in the narrow rail (rather than left-hugging at the old
 	   expanded padding) so an icon-only rail reads as deliberate, and hairline
 	   dividers stand in for the hidden section titles. */
+	/* Both boxes clip in SidebarNav (`.sidebar-nav` hidden, `.nav-scroll` auto);
+	   unclip only one and the tooltip is cut off at the rail edge again. The rail
+	   is short (icons only), so losing internal scroll is fine. */
+	.app-shell-grid[data-rail][data-rail-collapsed]:not(.is-mobile)
+		.app-shell-aside
+		:global(.sidebar-nav) {
+		overflow: visible;
+	}
 	.app-shell-grid[data-rail][data-rail-collapsed]:not(.is-mobile)
 		.app-shell-aside
 		:global(.nav-scroll) {
-		/* Don't clip horizontally, so tooltips can escape past the rail border.
-		   (The rail is short — icons only — so losing internal scroll is fine.) */
 		overflow: visible;
 		/* Tighten the airy expanded gap-6 into a rail-appropriate rhythm. */
 		gap: 0.85rem;
@@ -470,6 +512,12 @@
 	}
 	.app-shell-main {
 		min-width: 0;
+		/* Pages lay out against the width left after the sidebar, not the viewport:
+		   `@container` queries / Tailwind `@3xl:` resolve against this box. A
+		   viewport breakpoint here picks a wide layout the content area can't hold
+		   on a 13" laptop. Inline-size only, so fixed overlays and sticky children
+		   are unaffected. */
+		container-type: inline-size;
 		/* `clip` (not `hidden`) contains horizontal overflow without turning the
 		   element into a scroll container — `hidden` forces overflow-y to compute
 		   to `auto`, which silently captures descendant `position: sticky` and
@@ -481,6 +529,14 @@
 		   CSS, so it outranks `@layer components` and the shorthand would reset
 		   the image to none. The stage owns the image; this owns the colour. */
 		background-color: var(--bg);
+		padding-inline-end: var(--shell-reserve-end, 0px);
+		transition: padding-inline-end 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+	/* The header reaches back over the reserve, on top of the gutter PagePanel
+	   undoes (0 on a raw page, which has no panel). */
+	.app-shell-main :global(.layout-header) {
+		margin-inline-end: calc(-1 * (var(--page-gutter, 0px) + var(--shell-reserve-end, 0px)));
+		transition: margin-inline-end 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 	}
 	/* When isMobile flips true the aside is removed from the DOM, so the
 	   grid only renders one column — no template override needed for the
@@ -488,7 +544,16 @@
 	   sticky mobile top bar. */
 	.app-shell-grid.is-mobile {
 		grid-template-columns: 1fr;
-		min-height: calc(100vh - 53px);
+		--shell-start: 0px;
+		/* Published so a full-height page can size itself under the bar. */
+		--shell-top: 53px;
+		min-height: calc(100dvh - var(--shell-top));
+	}
+	/* main's own 100vh floor outranked the grid's, so every phone page was the
+	   bar's height taller than the screen and a touch scroll slid it under the
+	   bar. As a grid item it already stretches to the grid's height. */
+	.app-shell-grid.is-mobile .app-shell-main {
+		min-height: 0;
 	}
 
 	/* ── Optional scroll lock (opt-in via the `lockScroll` prop) ──────────────

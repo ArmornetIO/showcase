@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { registerChoiceHook } from '../../agent/fieldHook.js';
 	import type { Snippet } from 'svelte';
 	import Icon, { type IconName } from '../../icons/Icon.svelte';
 	import Select, { type SelectItem } from '../forms/Select.svelte';
@@ -18,14 +20,36 @@
 		options: ViewToggleOption[];
 		value: string;
 		onchange: (v: string) => void;
+		/** Names it for the org's agent. */
+		name?: string;
 	}
 
-	let { options, value, onchange }: ViewToggleProps = $props();
+	let { options, value, onchange, name }: ViewToggleProps = $props();
+
+	let hookEl = $state<HTMLElement | null>(null);
+	let changed: (() => void) | undefined;
+	$effect(() => {
+		if (!hookEl) return;
+		const h = registerChoiceHook({
+			el: hookEl,
+			name,
+			label: hookEl.getAttribute('aria-label') ?? undefined,
+			value: () => value,
+			options: () => options.map((o) => o.value),
+			pick: (v) => onchange(v)
+		});
+		changed = h.changed;
+		return h.release;
+	});
+	$effect(() => {
+		void (value);
+		untrack(() => changed?.());
+	});
 
 	const iconMode = $derived(options.every((o) => o.icon || o.iconName));
 </script>
 
-<div class="view-toggle max-sm:overflow-x-auto" class:icon-mode={iconMode}>
+<div bind:this={hookEl} class="view-toggle max-sm:overflow-x-auto" class:icon-mode={iconMode}>
 	{#each options as opt, i (opt.value)}
 		{#if !iconMode && i > 0}
 			<span class="sep" aria-hidden="true"></span>

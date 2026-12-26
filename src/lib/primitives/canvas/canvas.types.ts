@@ -1,6 +1,10 @@
 // ── Mesh node taxonomy ────────────────────────────────────────────────────
 
-export type MeshNodeType = 'control-plane' | 'agentic' | 'proxy' | 'daemon';
+// What an object on the mesh IS, and nothing finer: which mode an agent runs
+// is its mode key and piece, never its type. `external` is anything outside
+// Armornet (a person, an IdP, a registry, an attacker) and draws plain: no
+// ports and no type label, because it has neither.
+export type MeshNodeType = 'server' | 'agent' | 'relay' | 'library' | 'external';
 
 /**
  * `offline` and `dormant` look alike and mean opposite things, which is why both
@@ -63,24 +67,27 @@ export interface Port {
 // ── Mesh node base palette ────────────────────────────────────────────────
 
 export const MESH_NODE_COLOR: Record<MeshNodeType, string> = {
-	'control-plane': '#5FEAD5',
-	'agentic':       '#C4A8FF',
-	'proxy':         '#38BDF8',
-	'daemon':        '#6EE7B7',
+	'server':   '#5FEAD5',
+	'agent':    '#C4A8FF',
+	'relay':    '#38BDF8',
+	'library':  '#6EE7B7',
+	'external': '#94A3B8',
 };
 
 export const MESH_NODE_FILL: Record<MeshNodeType, string> = {
-	'control-plane': 'rgba(95,234,213,0.14)',
-	'agentic':       'rgba(196,168,255,0.14)',
-	'proxy':         'rgba(56,189,248,0.14)',
-	'daemon':        'rgba(110,231,183,0.14)',
+	'server':   'rgba(95,234,213,0.14)',
+	'agent':    'rgba(196,168,255,0.14)',
+	'relay':    'rgba(56,189,248,0.14)',
+	'library':  'rgba(110,231,183,0.14)',
+	'external': 'rgba(148,163,184,0.10)',
 };
 
 export const MESH_NODE_LABEL: Record<MeshNodeType, string> = {
-	'control-plane': 'SERVER',
-	'agentic':       'AGENTIC',
-	'proxy':         'PROXY',
-	'daemon':        'DAEMON',
+	'server':   'SERVER',
+	'agent':    'AGENT',
+	'relay':    'RELAY',
+	'library':  'LIBRARY',
+	'external': '',
 };
 
 // ── Data-type color palette ───────────────────────────────────────────────

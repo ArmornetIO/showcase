@@ -18,7 +18,6 @@ export interface DocRelease {
 	version: string;
 	date?: string;
 	bump: Bump;
-	phase: string;
 	title: string;
 	proposed: boolean;
 	target?: number;
@@ -44,16 +43,26 @@ export interface DocItem {
 	surface?: string;
 	release: string;
 	status: 'built' | 'partial' | 'missing';
+	/** Absent only when nothing is built yet. */
+	stage?: Stage;
+	/** The day it reached each stage past alpha (YYYY-MM-DD). */
+	promoted?: Partial<Record<Stage, string>>;
+	/** GA targets only, never a claim about today. */
+	platforms?: Platform[];
 	ga_exception?: boolean;
 	depends_on?: string[];
 	summary: string;
 	description: string;
-	shipped?: string[];
+	shipped?: { text: string; doc?: string }[];
+	/** Public pages about the item. */
+	docs?: { title: string; url: string }[];
 	checklist?: DocProject[];
 }
 export interface RoadmapDoc {
 	as_of: string;
 	current_version: string;
+	/** The lowest stage any live item is at, computed by roadmapgen. */
+	phase: Stage;
 	launch: { date: string; title: string } | null;
 	releases: DocRelease[];
 	pillars: DocPillar[];
@@ -64,6 +73,11 @@ export interface RoadmapDoc {
 export type Track = 'product' | 'business' | 'marketing';
 export type Kind = 'completion' | 'hardening' | 'new';
 export type Status = 'missing' | 'partial' | 'complete' | 'shipped';
+/** Promotion order: Armornet is beta once every live item is beta, GA once every one is GA. */
+export const STAGES = ['alpha', 'beta', 'ga'] as const;
+export type Stage = (typeof STAGES)[number];
+/** kubernetes means a declarative API (CRDs and an operator), not a pod on a cluster. */
+export type Platform = 'linux' | 'darwin' | 'windows' | 'kubernetes' | 'esp32' | 'browser';
 export type Confidence = 'high' | 'medium' | 'low';
 export type Bump = 'major' | 'minor' | 'maintenance';
 /** Who wrote the record: a docs agent, or the founder (every product item). */
@@ -89,6 +103,11 @@ export interface Capability {
 	ga_required: boolean;
 	kind: Kind;
 	status: Status;
+	stage: Stage | null;
+	promoted: Partial<Record<Stage, string>>;
+	/** Public pages about the item. */
+	docs: { title: string; url: string }[];
+	platforms: Platform[];
 	percent: number | null;
 	evidence: string[];
 	gaps: Gap[];
@@ -130,7 +149,6 @@ export interface Release {
 	version: string;
 	date: string | null;
 	bump: Bump;
-	phase: string;
 	title: string;
 	/** A cadence suggestion, not a decision. */
 	proposed: boolean;
@@ -162,9 +180,14 @@ export interface Shipped {
 	area_id: string;
 	pillar: string | null;
 	evidence: string[];
+	/** A public page that explains it. */
+	doc?: string | null;
 }
 export interface Roadmap {
 	current_version: string;
+	phase: Stage;
+	/** Live items per stage; parked items are off the train and not counted. */
+	stages: Record<Stage, number>;
 	as_of: Record<string, string | null>;
 	releases: Release[];
 	ga: Release | null;
@@ -200,6 +223,7 @@ export interface Extra {
 /** The rules panel for the product track alone. A host with extra tracks passes its own. */
 export const PRODUCT_RULES = [
 	{ title: 'An item is an outcome', detail: 'Something a customer would notice: an Agent mode, a console page or a published package.' },
+	{ title: 'Stages promote the product', detail: 'Alpha: built and working, features still missing. Beta: every feature built; what is left is tuning, fixes and GA platforms. GA: done on every GA platform. Armornet is beta once every item is beta, and GA (1.0.0) once every one is GA. Parked items are not counted.' },
 	{ title: 'An item is a patch, a section is a minor', detail: 'Each item ships as its own patch. The items naming a minor are its section, and the minor is cut when the last one lands.' },
 	{ title: '1.0 finishes what exists', detail: 'Anything built or partly built lands before 1.0.0. Work with no code yet starts at 1.1.0, except open source and the Hardened CI runner.' },
 	{ title: 'The Armory is a track', detail: 'The Armory Research Network is worked on the whole time and no minor is cut on it.' },
@@ -218,6 +242,10 @@ export function blank(id: string, name: string, area_id: string, track: Track, o
 		ga_required: false,
 		kind: 'completion',
 		status: 'missing',
+		stage: null,
+		promoted: {},
+		docs: [],
+		platforms: [],
 		percent: null,
 		evidence: [],
 		gaps: [],
@@ -255,6 +283,10 @@ function toItem(it: DocItem): Capability {
 		surfaces: it.surface ? [it.surface] : [],
 		kind: it.status === 'missing' ? 'new' : 'completion',
 		status: ITEM_STATUS[it.status],
+		stage: it.stage ?? null,
+		promoted: it.promoted ?? {},
+		docs: it.docs ?? [],
+		platforms: it.platforms ?? [],
 		depends_on: it.depends_on ?? [],
 		confidence: 'high',
 		pillar: it.pillar,
@@ -308,7 +340,6 @@ export function buildRoadmap(doc: RoadmapDoc, todayISO: string, extra?: Extra): 
 			version: r.version,
 			date: r.date ?? (current ? todayISO : null),
 			bump: r.bump,
-			phase: r.phase,
 			title: r.title,
 			proposed: r.proposed,
 			current,
@@ -332,20 +363,20 @@ export function buildRoadmap(doc: RoadmapDoc, todayISO: string, extra?: Extra): 
 	const parked: Capability[] = [];
 	const shipped: Shipped[] = [];
 	const sectioned = new Set<string>();
-	const live = (id: string, name: string, pillar: string, cap: string | null, summary: string | null) =>
-		shipped.push({ id, name, summary, date: null, capability: cap, area_id: pillar, pillar, evidence: [] });
+	const live = (id: string, name: string, pillar: string, cap: string | null, summary: string | null, doc: string | null = null) =>
+		shipped.push({ id, name, summary, date: null, capability: cap, area_id: pillar, pillar, evidence: [], doc });
 
 	// The generator has already refused unknown releases, pillars and references.
 	for (const it of doc.items) {
 		const item = toItem(it);
 		const lines = it.shipped ?? [];
 		if (it.release === 'shipped') {
-			if (lines.length) lines.forEach((l, n) => live(`${it.id}~${n}`, l, it.pillar, null, item.name));
+			if (lines.length) lines.forEach((l, n) => live(`${it.id}~${n}`, l.text, it.pillar, null, item.name, l.doc ?? null));
 			else live(it.id, item.name, it.pillar, null, item.summary);
 			continue;
 		}
 		const onCard = it.release === 'parked' ? null : it.id;
-		lines.forEach((l, n) => live(`${it.id}~${n}`, l, it.pillar, onCard, onCard ? null : item.name));
+		lines.forEach((l, n) => live(`${it.id}~${n}`, l.text, it.pillar, onCard, onCard ? null : item.name, l.doc ?? null));
 		if (it.release === 'parked') {
 			parked.push(item);
 			continue;
@@ -354,7 +385,7 @@ export function buildRoadmap(doc: RoadmapDoc, todayISO: string, extra?: Extra): 
 		else if (it.release !== 'later') {
 			const rel = releases.find((r) => r.version === it.release)!;
 			item.target_release = it.release;
-			item.ga_required = rel.phase !== 'ga' || rel.bump === 'major';
+			item.ga_required = rel.version.startsWith('0.') || rel.bump === 'major';
 			sectioned.add(it.id);
 		}
 		areas.find((a) => a.id === it.pillar)!.capabilities.push(item);
@@ -369,6 +400,8 @@ export function buildRoadmap(doc: RoadmapDoc, todayISO: string, extra?: Extra): 
 
 	return {
 		current_version: doc.current_version,
+		phase: doc.phase,
+		stages: Object.fromEntries(STAGES.map((s) => [s, doc.items.filter((i) => i.stage === s && i.release !== 'parked').length])) as Record<Stage, number>,
 		as_of: { product: doc.as_of, ...(extra?.as_of ?? {}) },
 		releases,
 		ga: releases.find((r) => r.bump === 'major') ?? null,
@@ -469,7 +502,7 @@ export function checks(rm: Roadmap, today: number): Check[] {
 	const releaseChecks: CheckItem[] = [];
 	if (rm.posts.length)
 		for (const r of rm.releases) {
-			if ((r.bump === 'minor' || r.bump === 'major') && r.phase !== 'alpha' && !rm.posts.some((p) => p.version === r.version)) {
+			if ((r.bump === 'minor' || r.bump === 'major') && !rm.posts.some((p) => p.version === r.version)) {
 				releaseChecks.push({ cap: null, text: `${r.version} (${r.title}) has no changelog post planned.` });
 			}
 		}

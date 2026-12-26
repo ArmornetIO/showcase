@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { registerChoiceHook } from '../agent/fieldHook.js';
 	import type { Snippet } from 'svelte';
 
 	export interface Tab {
@@ -14,9 +16,31 @@
 		/** The id of the currently active tab. Bindable. */
 		active: string;
 		onchange?: (id: string) => void;
+		/** Names it for the org's agent. */
+		name?: string;
 	}
 
-	let { tabs, active = $bindable(), onchange }: TabsProps = $props();
+	let { tabs, active = $bindable(), onchange, name }: TabsProps = $props();
+
+	let hookEl = $state<HTMLElement | null>(null);
+	let changed: (() => void) | undefined;
+	$effect(() => {
+		if (!hookEl) return;
+		const h = registerChoiceHook({
+			el: hookEl,
+			name,
+			label: hookEl.getAttribute('aria-label') ?? undefined,
+			value: () => active,
+			options: () => tabs.map((t) => t.id),
+			pick: (v) => { active = v; onchange?.(v); }
+		});
+		changed = h.changed;
+		return h.release;
+	});
+	$effect(() => {
+		void (active);
+		untrack(() => changed?.());
+	});
 
 	function select(id: string) {
 		active = id;
@@ -24,7 +48,7 @@
 	}
 </script>
 
-<div role="tablist" class="tabs">
+<div bind:this={hookEl} role="tablist" class="tabs">
 	{#each tabs as tab (tab.id)}
 		<button
 			role="tab"

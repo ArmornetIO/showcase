@@ -8,6 +8,7 @@
  * object the server used to send, and nothing past it knows the encoding
  * changed.
  */
+import type { ProdView } from './path-to-prod/engine.js';
 import type { Appearance } from './internal/appearance.js';
 import type { Intent, Pose, TableView, Resolution } from './net.svelte.js';
 import {
@@ -54,7 +55,10 @@ export function encodeIntent(tableID: string, intent: Intent, attempt: string): 
 			appearance: intent.appearance ? appearanceToWire(intent.appearance) : undefined,
 			variant: intent.variant ?? 'unspecified',
 			pose: intent.pose,
-			actKey: intent.act_key ?? ''
+			actKey: intent.act_key ?? '',
+			manualSeats: intent.manual_seats ?? false,
+			pick: intent.pick ?? 0,
+			cardSeq: intent.card_seq ?? 0
 		})
 	});
 }
@@ -307,7 +311,8 @@ function table(v: WireTable | undefined): TableView {
 		config: {
 			size: v.config?.matchSize,
 			mode: v.config?.mode,
-			variant: set(v.config?.variant ?? 'unspecified') ?? 'ctf'
+			variant: set(v.config?.variant ?? 'unspecified') ?? 'ctf',
+			manual_seats: v.config?.manualSeats
 		},
 		host_id: v.hostId,
 		version: v.version,
@@ -349,7 +354,9 @@ function table(v: WireTable | undefined): TableView {
 			your_pool: l && l.yourPool.length ? l.yourPool.map(klass) : undefined
 		},
 		match: v.match ? (match(v.match) as unknown as TableView['match']) : undefined,
-		office: v.office
+		office: v.office,
+		prod: v.prod && v.prod.length ? (JSON.parse(new TextDecoder().decode(v.prod)) as ProdView) : undefined,
+		resume: v.resume ? { kind: v.resume.kind as 'resumed' | 'lost', down_ms: v.resume.downMs } : undefined
 	} as TableView;
 }
 

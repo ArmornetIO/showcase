@@ -33,7 +33,7 @@ export const LIBRARY_TOUR_SCENE: Scene = {
 			kind: 'mesh.node' as const,
 			place: { mode: 'pinned' as const, x: i ? 820 : 140, y: 120 },
 			tags: ['agent'],
-			node: { type: 'agentic' as const, state: 'dormant' as const, label: side, r: 34, flow: 0, opacity: 1 },
+			node: { type: 'agent' as const, state: 'dormant' as const, label: side, r: 34, flow: 0, opacity: 1 },
 		})),
 		...(['west', 'east'] as const).map((side) => ({
 			id: `e-${side}`,

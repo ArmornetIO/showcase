@@ -43,7 +43,7 @@
 		edgeNormal as normalBetween
 	} from '../primitives/canvas/edge-path.js';
 	import { perfBudget } from '../perf/budget.svelte.js';
-	import { DEFAULT_TUNING, type MeshTuning } from './layout/mesh-tuning.js';
+	import { DEFAULT_TUNING, DEFAULT_LABEL_SCALE, type MeshTuning } from './layout/mesh-tuning.js';
 	import {
 		ARC_GAP,
 		arcGeom,
@@ -76,12 +76,13 @@
 		insetLeafLabels = false,
 		unselectedDim = 0.62,
 		glBodies = false,
-		typeLabels = true,
-		labelScale = 1,
+		typeLabels = false,
+		labelScale = DEFAULT_LABEL_SCALE,
 		depthSortedParticles = false,
 		occlusion,
 		onSelect,
 		onLink,
+		onPortPress,
 		onFacetSelect,
 		onFoldToggle,
 		onNodeHover,
@@ -150,6 +151,9 @@
 		occlusion?: LandOcclusion;
 		onSelect?: (id: string | null) => void;
 		onLink?: (edge: StudioEdge) => void;
+		/** A port was pressed to start drawing a link from `nodeId`, so a caller can
+		 *  show what that node links to while the operator picks the far end. */
+		onPortPress?: (nodeId: string, portId: string) => void;
 		/** A fanned-out mode facet was clicked. `index` is the facet's occurrence
 		 *  among same-mode facets (0-based), for instance-precise targeting. */
 		onFacetSelect?: (nodeId: string, mode: string, index: number) => void;
@@ -686,8 +690,9 @@
 	}
 	/** Whether to run the outline-following energy trace. */
 	function showTrace(n: StudioNode): boolean {
-		// The control-plane hub has its own radar sweep — no traffic trace on it.
-		if (n.type === 'control-plane') return false;
+		// The server hub has its own radar sweep, and an external node carries no
+		// Armornet traffic of its own.
+		if (n.type === 'server' || n.type === 'external') return false;
 		// A multi-mode agent never traces its own outline — the traffic belongs to
 		// the child modes: their spokes when expanded, their badges when collapsed.
 		if (n.modes && n.modes.length > 1) return false;
@@ -761,6 +766,7 @@
 		// direction-locked sockets (in/out is a data-flow concept, not a wiring one).
 		const c = toCanvas(e.clientX, e.clientY);
 		link = { fromId: n.id, fromPort: portId, cx: c.x, cy: c.y };
+		onPortPress?.(n.id, portId);
 		svgEl?.setPointerCapture(e.pointerId);
 	}
 	function completeLink(target: StudioNode, targetPort: string | undefined) {
@@ -821,7 +827,7 @@
 	 *  around it. Nothing is actually lost — the links already say what the arcs
 	 *  said, and on a globe they are drawn as true 3D spokes that say it better. */
 	function showConnArcs(n: StudioNode): boolean {
-		return tuning.connArcs && n.type !== 'control-plane' && !isSolid(n);
+		return tuning.connArcs && n.type !== 'server' && n.type !== 'external' && !isSolid(n);
 	}
 
 	/** Captions are set in a soft neutral, not in the world's hue.
@@ -951,10 +957,6 @@
 			<pattern id="ms-tex-grid" width="7" height="7" patternUnits="userSpaceOnUse">
 				<circle cx="1" cy="1" r="0.9" fill="rgba(255,255,255,0.13)" />
 			</pattern>
-			<radialGradient id="ms-highlight" cx="35%" cy="35%" r="50%">
-				<stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
-				<stop offset="100%" stop-color="rgba(255,255,255,0)" />
-			</radialGradient>
 			<filter id="ms-glow" x="-60%" y="-60%" width="220%" height="220%">
 				<feGaussianBlur stdDeviation="3.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
 			</filter>
@@ -1251,21 +1253,10 @@
 						     carries it, and not in another orbit around another little globe.
 						     Six elements whatever the count, against five PER LINK: at 78
 						     members the arcs are ~390 elements and read as a halo, while this
-						     reads as "78, three of them broken" at any zoom.
-
-						     The ring states the HEALTHY SHARE and the pip states the FAULT
-						     COUNT, deliberately on separate channels — see `fault` above. -->
+						     reads as "78, three of them broken" at any zoom. -->
 						{@const cnt = n.count ?? 0}
 						{@const bad = Math.min(n.fault ?? 0, cnt)}
-						{@const ok = (cnt - bad) / cnt}
 						{@const rr = r + ARC_GAP}
-						{@const circ = 2 * Math.PI * rr}
-						{#if tuning.countRing}
-							<circle r={rr} fill="none" stroke={stroke(n)} stroke-width={1} opacity={0.16} />
-							<circle r={rr} fill="none" stroke={stroke(n)} stroke-width={2.4} stroke-linecap="round"
-								opacity={0.75} transform="rotate(-90)"
-								stroke-dasharray="{(circ * ok).toFixed(1)} {circ.toFixed(1)}" />
-						{/if}
 						<!-- The count itself is NOT drawn here — see the end of the node
 						     group. It has to out-rank the caption, the trace and any edge
 						     passing under the node, and the only way to win that is to be
@@ -1364,30 +1355,16 @@
 							/>
 							{/if}
 						{:else}
-						<!-- body fill — an opaque surface base under the accent tint, so the
-						     disc reads as a dark instrument face (edges can't show through)
-						     and the hue stays in the rim + glyph rather than the fill. -->
-						{#if !tuning.bodyFill}
-							<!-- Unfilled: the outline and the glyph stand on the canvas. Still
-							     a filled path, because the body fill IS this node's hit target
-							     — drawn as nothing, only the 1.8px rim was clickable and the
-							     node stopped opening. `transparent` takes the pointer where
-							     `none` lets it fall through to the canvas behind. -->
-							<path
-								d={cs && cShape ? cShape.outline : isIcon ? binsSilhouette(cs, r) : sil}
-								transform={cs && cShape ? `scale(${cScale})` : null}
-								fill="transparent"
-								stroke="none" />
-						{:else if cs && cShape}
-							<path d={cShape.outline} fill="var(--bg-elev)" stroke="none" opacity={tuning.bodyOpacity} transform="scale({cScale})" />
-							<path d={cShape.outline} fill={fill(n)} stroke="none" transform="scale({cScale})" />
-						{:else if isIcon}
-							<path d={binsSilhouette(cs, r)} fill="var(--bg-elev)" stroke="none" opacity={tuning.bodyOpacity} />
-							<path d={binsSilhouette(cs, r)} fill={fill(n)} stroke="none" opacity={0.5} />
-						{:else}
-							<path d={sil} fill="var(--bg-elev)" stroke="none" opacity={tuning.bodyOpacity} />
-							<path d={sil} fill={fill(n)} stroke="none" />
-						{/if}
+						<!-- Unfilled: the outline and the glyph stand on the canvas. Still
+						     a filled path, because the body fill IS this node's hit target
+						     — drawn as nothing, only the 1.8px rim was clickable and the
+						     node stopped opening. `transparent` takes the pointer where
+						     `none` lets it fall through to the canvas behind. -->
+						<path
+							d={cs && cShape ? cShape.outline : isIcon ? binsSilhouette(cs, r) : sil}
+							transform={cs && cShape ? `scale(${cScale})` : null}
+							fill="transparent"
+							stroke="none" />
 						<!-- Texture, inside the same silhouette the body uses. Drawn whether
 						     or not the body is filled: an unfilled disc is exactly the case
 						     with nothing in it, which is what reads as flat. -->
@@ -1395,9 +1372,6 @@
 							<path d={cs && cShape ? cShape.outline : sil}
 								transform={cs && cShape ? `scale(${cScale})` : null}
 								fill="url(#ms-tex-{tuning.bodyTexture})" stroke="none" pointer-events="none" />
-						{/if}
-						{#if !isIcon && tuning.bodyGloss}
-							<ellipse cx={-r * 0.26} cy={-r * 0.28} rx={r * 0.46} ry={r * 0.4} fill="url(#ms-highlight)" pointer-events="none" />
 						{/if}
 
 						<!-- segmented port arcs — ride the silhouette (parametric/custom; icons use the outline trace) -->
@@ -1425,7 +1399,7 @@
 						<!-- control-plane radar sweep — parametric discs only. A sampled body
 						     (the mesh-server crest) owns its own outline; a circle drawn
 						     across it reads as a ring the shield doesn't have. -->
-						{#if !cs && n.type === 'control-plane' && !isUnpowered(n.state) && showAnimate}
+						{#if !cs && n.type === 'server' && !isUnpowered(n.state) && showAnimate}
 							<circle r={r - 12} fill="none" stroke={sweepColor(n)} stroke-width={1}
 								stroke-dasharray="2 12" opacity={0.5} class="ms-sweep" />
 						{/if}
@@ -1462,7 +1436,7 @@
 						     own flow, so a busy node visibly turns faster than an idle one.
 						     One <circle> with a dash pattern, so the motion costs a single
 						     CSS rotation and no per-frame work. -->
-						{#if tuning.rimSweep && showAnimate && !piece && !isIcon}
+						{#if tuning.rimSweep && showAnimate && !piece && !isIcon && n.type !== 'external'}
 							{@const sr = r * 0.9}
 							{@const sc = 2 * Math.PI * sr}
 							<circle r={sr} fill="none" stroke={oc} stroke-width={Math.max(1.4, r * 0.05)}
@@ -1635,7 +1609,7 @@
 							{@const lchord = 2 * Math.sqrt(Math.max(0, r * r - (r * 0.06) ** 2)) * 0.82}
 							{@const llines = wrapText(n.label, lfs, lchord, 3)}
 							{@const extra = (llines.length - 1) * lfs * 1.05}
-							{#if typeLabels}
+							{#if typeLabels && MESH_NODE_LABEL[n.type]}
 								<text class="ms-t" y={-r * 0.36 - extra / 2} font-size={8} letter-spacing="0.18em" fill={labelInk(n)} opacity={0.8}>{MESH_NODE_LABEL[n.type]}</text>
 							{/if}
 							{#each llines as line, li (li)}
@@ -1795,16 +1769,30 @@
 									     treatment. It used to be a glyph-shaped blob with the raw wire
 									     key under it, which made the one view that shows an agent's
 									     modes the one view where a mode looks like nothing else. -->
-									{#if tuning.bodyFill}
-										<circle r={facetR} fill="var(--bg-elev)" opacity={tuning.bodyOpacity} />
-										<circle r={facetR} fill={fill(n)} />
-									{/if}
+									<!-- The disc is the facet's hit target, as on the node body: with
+									     only `fill="none"` circles, just the rim and glyph strokes took
+									     a click and the facet stopped opening its capability. -->
+									<circle r={facetR} fill="transparent" />
 									<circle r={facetR} fill="none" stroke={stroke(n)} stroke-width={1.8} opacity={0.9} />
 									<g transform="scale({fgs}) translate(-12,-12)" style:color={stroke(n)}
 										stroke="currentColor" fill="none" stroke-width={tuning.glyphWidth / fgs}
 										stroke-linecap="round" stroke-linejoin="round">{@html glyphForMode(fmode)}</g>
 									<text class="ms-t" y={facetR + captionGap(facetR)} font-size={fcfs}
-										font-weight={600} fill={labelInk(n)}>{labelForMode(fmode)}</text>
+										font-weight={600} fill={labelInk(n)}>{n.modeLabels?.[fi] ?? labelForMode(fmode)}</text>
+									{#if n.modeBadges?.[fi]}
+										<!-- Which kind of this mode it is, on the rim at one o'clock —
+										     where a notification badge sits, so it reads as a tag on
+										     the node rather than a second node. -->
+										{@const bR = facetR * 0.36}
+										{@const bS = (bR * 2 * 0.6) / 24}
+										<g transform="translate({facetR * 0.72},{-facetR * 0.72})">
+											<circle r={bR} fill="var(--bg)" />
+											<circle r={bR} fill={fill(n)} stroke={stroke(n)} stroke-width={1.6} />
+											<g transform="scale({bS}) translate(-12,-12)" style:color={stroke(n)}
+												stroke="currentColor" fill="none" stroke-width={1.8 / bS}
+												stroke-linecap="round" stroke-linejoin="round">{@html n.modeBadges[fi]}</g>
+										</g>
+									{/if}
 								</g>
 							{/each}
 						{:else}

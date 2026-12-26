@@ -13,6 +13,7 @@
 // care which.
 
 import { untrack } from 'svelte';
+import type { TableVariant } from '../api.js';
 import {
 	INITIATIVE,
 	ROSTER,
@@ -24,8 +25,8 @@ import {
 	type Klass,
 	type MatchSize
 } from './rules.js';
-import { botName } from './names.js';
-import { DEFAULT_APPEARANCE, randomLook, same, type Appearance } from './appearance.js';
+import { botName, randomBotNames } from './names.js';
+import { botColors, DEFAULT_APPEARANCE, randomLook, same, type Appearance } from './appearance.js';
 
 /** Who is sitting in a seat. `open` is a seat waiting for somebody. */
 export type Occupant =
@@ -119,7 +120,10 @@ export class BreachLobby {
 	size = $state<MatchSize>('2v2');
 	/** Which game the table plays. Set by the host before the table opens and
 	 *  fixed once it has — a networked table takes the server's word for it. */
-	variant = $state<'ctf' | 'insider_threat'>('ctf');
+	variant = $state<TableVariant>('ctf');
+	/** The host leaves seating to the players: an arrival stands until they
+	 *  take a chair. Off, the server seats them as they arrive. */
+	manualSeats = $state(false);
 	/** Seat the local player occupies, or `''` before they have chosen a side.
 	 *  Empty is the honest starting value: arriving at a table is not the same
 	 *  as sitting down at it, and pre-seating everybody at R1 was what made the
@@ -168,7 +172,13 @@ export class BreachLobby {
 		const o = seat.occupant;
 		if (o.kind === 'open') return DEFAULT_APPEARANCE;
 		const seed = o.kind === 'ai' ? `ai:${o.name}:${seat.id}` : o.id === 'you' ? `you:${this.#salt}` : `u:${o.id}`;
-		return randomLook(seed);
+		const look = randomLook(seed);
+		if (o.kind !== 'ai') return look;
+		// A bot also gets a colour of its own, different from the others'.
+		const bots = this.seats.filter((s) => s.occupant.kind === 'ai');
+		const colors = botColors(bots.map((s) => (s.occupant.kind === 'ai' ? s.occupant.name : '')));
+		const c = colors[bots.indexOf(seat)];
+		return c ? { ...look, suit: c.suit, plate: c.plate } : look;
 	}
 
 	readonly #salt = Math.random().toString(36).slice(2);
@@ -347,7 +357,7 @@ export class BreachLobby {
 	 */
 	applyRemote(view: {
 		your_seat?: string;
-		config?: { variant?: 'ctf' | 'insider_threat' };
+		config?: { variant?: TableVariant; manual_seats?: boolean };
 		lobby: {
 			phase: string;
 			mode: string;
@@ -423,6 +433,7 @@ export class BreachLobby {
 		this.mode = view.lobby.mode as AssignmentMode;
 		this.size = (view.lobby.size as MatchSize) || '2v2';
 		this.variant = view.config?.variant ?? 'ctf';
+		this.manualSeats = !!view.config?.manual_seats;
 		this.draftSeatId = view.lobby.draft_seat_id ?? null;
 		// The server computes this so two clients cannot disagree about whether
 		// the host may start — and so nobody has to re-implement the rule that
@@ -552,10 +563,10 @@ export class BreachLobby {
 	 *  same word would read as one player, and the index is the only thing here
 	 *  that can see the other three. */
 	fillWithAI() {
-		this.seats.forEach((seat, i) => {
-			if (seat.occupant.kind !== 'open') return;
-			this.sit(seat.id, { kind: 'ai', name: botName(i) });
-		});
+		const open = this.seats.filter((s) => s.occupant.kind === 'open');
+		const taken = this.seats.flatMap((s) => (s.occupant.kind === 'ai' ? [s.occupant.name] : []));
+		const names = randomBotNames(open.length, taken);
+		open.forEach((seat, i) => this.sit(seat.id, { kind: 'ai', name: names[i] ?? botName(i) }));
 	}
 
 	// ── Issuance ───────────────────────────────────────────────────────────────

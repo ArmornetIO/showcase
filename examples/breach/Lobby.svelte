@@ -23,16 +23,18 @@
 	// yourself around, with the size and mode sitting beside three people who
 	// had already sat down. Splitting it is the whole change.
 
-	import { onMount, untrack } from 'svelte';
+	import { onMount, untrack, type Component } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
 	import { Backdrop, LogoForge, prefersReducedMotion } from 'showcase';
 	import { BreachLobby } from './internal/lobby.svelte.js';
 	import type { AssignmentMode } from './internal/lobby.svelte.js';
-	import { defaultSizeFor, isOffice, type Faction, type MatchSize } from './internal/rules.js';
+	import { defaultSizeFor, sizesFor, type Faction, type MatchSize } from './internal/rules.js';
 	import ConnectionBanner from './hud/ConnectionBanner.svelte';
+	import ResumeBanner from './hud/ResumeBanner.svelte';
 	import WelcomeCard from './lobby/WelcomeCard.svelte';
 	import AgentSelect from './lobby/AgentSelect.svelte';
 	import StartScreen from './lobby/StartScreen.svelte';
+	import ProdStartScreen from './lobby/ProdStartScreen.svelte';
 	import InsiderStartScreen from './lobby/InsiderStartScreen.svelte';
 	import { OutfitterState } from './outfitter/outfitter.svelte.js';
 	import {
@@ -43,13 +45,13 @@
 		hasSession,
 		insiderThreatOffered,
 		inviteURL,
-		isCtfPath,
-		isInsiderPath,
 		openTable,
 		pickInsider,
+		setBrowserModeOpen,
 		toOnboarding,
 		type TableVariant
 	} from './api.js';
+	import { MODES, VARIANT_GAMES, arrivedMode, isTableMode, type BrowserGameProps, type BrowserMode, type GameMode, type TableMode } from './modes.js';
 	import { TableSocket } from './net.svelte.js';
 
 	interface Props {
@@ -261,30 +263,60 @@
 	// reason the title is: a room is already waiting for that player.
 	let started = $state(!!arrivedOnLink() || !!fromStepper);
 
-	/** Insider Threat's start screen, and its table when Play is pressed, unless
-	 *  the visitor arrived on the CTF's link or switches to it on the bar. CTF
-	 *  where the deployment does not offer it, since the server would refuse the
-	 *  table anyway. */
-	const insiderOffered = insiderThreatOffered();
-	let insider = $state(insiderOffered && (fromStepper ? fromStepper === 'insider' : !isCtfPath()));
-	pickInsider(insider);
+	const offered = MODES.filter((m) => m.offered());
+	const arrived = arrivedMode();
 
-	function pickGame(on: boolean) {
-		insider = on;
-		pickInsider(on);
+	/** The table mode behind the start screen: the one the visitor came back
+	 *  from the stepper with or arrived on the link of, else the first offered. */
+	let gameMode = $state.raw<TableMode>(
+		offered.find((m): m is TableMode => isTableMode(m) && m.id === (fromStepper ?? arrived?.id)) ?? offered.find(isTableMode)!
+	);
+	pickInsider(gameMode.id === 'insider');
+
+	function pickMode(m: GameMode) {
+		if (!isTableMode(m)) {
+			void openBrowserGame(m);
+			return;
+		}
+		if (BrowserGame) exitBrowserGame();
+		gameMode = m;
+		pickInsider(m.id === 'insider');
 	}
 
 	const titles = $derived(
-		insiderOffered
-			? [
-					{ label: 'Insider', current: insider, select: () => pickGame(true) },
-					{ label: 'CTF', current: !insider, select: () => pickGame(false) }
-				]
+		offered.length > 1
+			? offered.map((m) => ({ label: m.label, current: m === (openGame ?? gameMode), select: () => pickMode(m), fresh: m.fresh }))
 			: undefined
 	);
 
+	// The start screen stays up while a game downloads, so a failure leaves the
+	// player on it with the bar still there to try again.
+	let BrowserGame = $state.raw<Component<BrowserGameProps> | null>(null);
+	/** The browser mode on screen, lit on its own title screen's switch. */
+	let openGame = $state.raw<BrowserMode | null>(null);
+	let failedGame = $state('');
+
+	async function openBrowserGame(m: BrowserMode) {
+		failedGame = '';
+		try {
+			BrowserGame = (await m.load()).default;
+			openGame = m;
+			setBrowserModeOpen(true);
+		} catch {
+			failedGame = m.label;
+		}
+	}
+
+	function exitBrowserGame() {
+		BrowserGame = null;
+		openGame = null;
+		setBrowserModeOpen(false);
+	}
+
+	if (arrived && !isTableMode(arrived)) void openBrowserGame(arrived);
+
 	function play() {
-		pickVariant(insider ? 'insider_threat' : 'ctf');
+		pickVariant(gameMode.variant);
 		// Signed in, Enter game still goes through the stepper: its last step
 		// teaches the picked game and opens the table.
 		if (account) toOnboarding();
@@ -350,7 +382,7 @@
 		opening = true;
 		openError = null;
 		try {
-			const table = await openTable({ size, mode, variant: lobby.variant });
+			const table = await openTable({ size, mode, variant: lobby.variant, manual_seats: lobby.manualSeats });
 			invite = inviteURL(table.invite);
 			onjoin?.(table.table_id);
 		} catch (err) {
@@ -371,10 +403,19 @@
 	// `fill_ai` then fills the chair they appear to occupy.
 	$effect(() => {
 		if (!socket?.live || !localSide) return;
-		const seatId = lobby.firstOpenSeatOn(localSide);
+		// The server seats an arrival itself unless the host turned that off; on
+		// the side they picked already, there is nothing to re-take.
+		const already = lobby.seated && lobby.yourSide === localSide;
+		const seatId = already ? null : lobby.firstOpenSeatOn(localSide);
 		localSide = null;
 		if (seatId) socket.takeSeat(seatId);
 	});
+
+	/** Whether arrivals take their own chair. Routed like the variant. */
+	function pickManualSeats(on: boolean) {
+		if (socket?.live) socket.setManualSeats(on);
+		else lobby.manualSeats = on;
+	}
 
 	async function copy() {
 		// Asking for the link is what opens the table, so this is the one caller
@@ -497,14 +538,14 @@
 		lobby.variant = v;
 		// The new game's own table when the old size is not one it is played at,
 		// as the server does for a hosted table (`Table.resize`).
-		if (isOffice(lobby.size) !== (v === 'insider_threat')) {
+		if (!sizesFor(v).some((s) => s.id === lobby.size)) {
 			size = defaultSizeFor(v);
 			lobby.setSize(size);
 		}
 	}
 	// Back from the stepper the start screen is skipped, so Play never set the
 	// game picked there; the table would open as the CTF.
-	if (fromStepper && !arrivedOnLink()) pickVariant(insider ? 'insider_threat' : 'ctf');
+	if (fromStepper && !arrivedOnLink()) pickVariant(gameMode.variant);
 
 	// No `pickMode`. The character screen offers one way to hand characters out —
 	// the draft — so the only thing that still sets a mode is `openTable` below,
@@ -557,16 +598,25 @@
 	     three people, and nothing in it you could mistake for the board.
 	     Behind everything and inert to the pointer — a background that can
 	     swallow a click on a character is not a background. -->
-	<div class="absolute inset-0 z-0 pointer-events-none">
-		<Backdrop id="current-field" strength={0.9} />
-	</div>
+	{#if !BrowserGame}
+		<div class="absolute inset-0 z-0 pointer-events-none">
+			<Backdrop id="current-field" strength={0.9} />
+		</div>
+	{/if}
+
+	{#if failedGame}
+		<p role="alert" class="absolute top-3 left-1/2 -translate-x-1/2 z-30 m-0 rounded-md bg-[var(--bg-elev)] px-4 py-2 text-sm">
+			{failedGame} didn't load. Check your connection and pick it again.
+		</p>
+	{/if}
 
 	<!-- The banner is mounted HERE rather than inside a screen: a dropped socket
 	     is precisely when a screen might not render, and a connection warning
 	     that disappears with the thing it is warning about is no warning. -->
 	{#if socket}
-		<div class="absolute top-3 left-1/2 -translate-x-1/2 z-30">
+		<div class="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2">
 			<ConnectionBanner {socket} />
+			<ResumeBanner {socket} />
 		</div>
 	{/if}
 
@@ -577,9 +627,11 @@
 	     every change after it — so there is nothing left for a separate screen
 	     to do. `inert` while the curtain is up, so the tab key never reaches a
 	     roster the reader cannot see. -->
-	{#if startUp}
+	{#if BrowserGame && !titleUp}
+		<BrowserGame onexit={exitBrowserGame} {titles} />
+	{:else if startUp}
 		<div class="relative z-10 min-h-full" inert={titleUp}>
-			{#if insider}
+			{#if gameMode.id === 'insider'}
 				<InsiderStartScreen
 					{account}
 					leaving={started}
@@ -588,6 +640,8 @@
 					onplay={play}
 					{titles}
 				/>
+			{:else if gameMode.id === 'path-to-prod'}
+				<ProdStartScreen {account} leaving={started} globe={!titleUp} onplay={play} {titles} />
 			{:else}
 				<StartScreen {account} leaving={started} globe={!titleUp} onplay={play} {titles} />
 			{/if}
@@ -609,11 +663,12 @@
 			busy={opening}
 			filling={pendingFill}
 			error={openError}
-			oncopy={copy}
+			oncopy={VARIANT_GAMES[lobby.variant].online ? copy : undefined}
 			onfill={fillWithAI}
 			onpickside={socket && !socket.live ? undefined : pickSide}
 			onsize={pickSize}
 			onvariant={offerVariant && (!socket || socket.live) ? pickVariant : undefined}
+			onmanualseats={!socket || socket.live ? pickManualSeats : undefined}
 		/>
 	</div>
 	{/if}
@@ -645,7 +700,7 @@
 			     stays one big skip target for the whole of the curtain. -->
 			{#if welcoming}
 				<WelcomeCard
-					word={insiderOffered && isInsiderPath() ? 'Insider Threat' : undefined}
+					word={arrived?.word}
 					oncomplete={() => (titleDone = true)}
 				/>
 			{/if}

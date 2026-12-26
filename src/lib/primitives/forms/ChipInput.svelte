@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { hookChanged, instanceKey, registerHook } from '../../agent/hooks.svelte.js';
 
 	interface ChipInputProps {
 		value?: string[];
@@ -10,6 +11,10 @@
 		/** Order is meaning (a priority list): chips are numbered, draggable,
 		 *  and move with Alt+←/→ when focused. */
 		sortable?: boolean;
+		/** Names it for the org's agent. */
+		name?: string;
+		/** It saves when it changes: an agent's fill follows the Save rule. */
+		saves?: 'versioned' | 'sensitive';
 	}
 
 	let {
@@ -18,8 +23,46 @@
 		id,
 		class: cls = '',
 		disabled = false,
-		sortable = false
+		sortable = false,
+		name,
+		saves
 	}: ChipInputProps = $props();
+
+	// The agent fills the whole list as comma-separated text.
+	let hookEl = $state<HTMLElement | null>(null);
+	let hookId = '';
+	$effect(() => {
+		if (!hookEl) return;
+		const key = instanceKey('chips', { name, id }, hookEl, placeholder);
+		hookId = `chips:${key}`;
+		return registerHook({
+			id: hookId,
+			decl: {
+				name: 'chips',
+				kind: 'move',
+				description: 'A list of tags.',
+				moves: ['read', 'fill', 'point'],
+				params: { value: { type: 'string', max: 2000 } }
+			},
+			guard: saves,
+			summary: () => `${key}: ${value.length ? value.join(', ') : 'empty'}`,
+			read: () => ({ value }),
+			element: () => hookEl,
+			apply: async (m) => {
+				if (m.move === 'point' || m.move === 'read') return { ok: true };
+				if (saves === 'sensitive') return { error: 'only a person can change this list' };
+				const v = m.params?.value;
+				if (m.move !== 'fill' || typeof v !== 'string') return { error: 'fill takes comma-separated text' };
+				if (disabled) return { error: 'this list is not available right now' };
+				value = [...new Set(v.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, 50);
+				return { ok: true };
+			}
+		});
+	});
+	$effect(() => {
+		void value.length;
+		untrack(() => hookId && hookChanged(hookId));
+	});
 
 	let inputVal = $state('');
 	let chipEls = $state<HTMLElement[]>([]);
@@ -100,7 +143,7 @@
 </script>
 
 <!-- A <label> natively focuses its nested input on click — no JS handler needed. -->
-<label class="chip-input {cls}" aria-label="Tag input">
+<label bind:this={hookEl} class="chip-input {cls}" aria-label="Tag input">
 	{#each value as chip, i (chip)}
 		{#if canSort}
 			<!-- preventDefault on click: the wrapping <label> would otherwise steal focus to the text input. -->

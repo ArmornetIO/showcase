@@ -1,7 +1,6 @@
 import { readJson, writeJson } from '../storage.js';
 import { REGISTRY_MAP } from './registry.js';
 import type { BuilderTemplate } from './templates.js';
-import type { TourStep } from '../primitives/canvas/canvas-camera.js';
 import type { CanvasSessionPort, SessionOp, SessionState } from './session.js';
 import { LOCAL_SURFACES, type LocalSurface } from './localSurfaces.js';
 
@@ -169,7 +168,7 @@ export interface CanvasConnector {
  * `BuilderSnapshot` outside `pages` is shared by all of them.
  *
  * The split is "what you drew" versus "how the workspace is set up": grid size,
- * canvas extent and saved tours are properties of the tool, and having them
+ * canvas extent are properties of the tool, and having them
  * differ per page would mean the same layout looks different depending on which
  * tab you drew it in.
  */
@@ -207,7 +206,6 @@ interface BuilderSnapshot {
 	snapToGrid: boolean;
 	canvasW: number;
 	canvasH: number;
-	tours: Record<string, TourStep[]>;
 }
 
 /** A fresh blank page. A factory, not a shared constant: two pages handed the
@@ -239,8 +237,7 @@ const EMPTY: BuilderSnapshot = {
 	gridVisible: true,
 	snapToGrid: true,
 	canvasW: 3200,
-	canvasH: 2400,
-	tours: {}
+	canvasH: 2400
 };
 
 function snapTo(v: number, grid: number) {
@@ -284,8 +281,7 @@ function revive(parsed: unknown): BuilderSnapshot {
 		gridVisible: p.gridVisible ?? EMPTY.gridVisible,
 		snapToGrid: p.snapToGrid ?? EMPTY.snapToGrid,
 		canvasW: p.canvasW ?? EMPTY.canvasW,
-		canvasH: p.canvasH ?? EMPTY.canvasH,
-		tours: p.tours ?? EMPTY.tours
+		canvasH: p.canvasH ?? EMPTY.canvasH
 	};
 
 	if (!p.pages?.length) {
@@ -338,7 +334,6 @@ export class BuilderStore {
 	#nextGroupN = $state(EMPTY_PAGE.nextGroupN);
 	#nextFrameN = $state(EMPTY_PAGE.nextFrameN);
 	#nextClusterN = $state(EMPTY_PAGE.nextClusterN);
-	#tours = $state<Record<string, TourStep[]>>({});
 
 	// ── Pages ──────────────────────────────────────────────────────────────────
 	// The fields above ARE the active page — the store keeps one page live and
@@ -664,10 +659,6 @@ export class BuilderStore {
 		return this.#canvasH;
 	}
 
-	get tours(): Record<string, TourStep[]> {
-		return this.#tours;
-	}
-
 	// ── Lifecycle ──────────────────────────────────────────────────────────────
 	/**
 	 * Restore the saved canvas. Call from the builder page on mount; idempotent.
@@ -695,7 +686,6 @@ export class BuilderStore {
 		this.#snapToGrid = snapshot.snapToGrid;
 		this.#canvasW = snapshot.canvasW;
 		this.#canvasH = snapshot.canvasH;
-		this.#tours = snapshot.tours;
 		this.#seedHistory();
 	}
 
@@ -736,8 +726,7 @@ export class BuilderStore {
 			gridVisible: this.#gridVisible,
 			snapToGrid: this.#snapToGrid,
 			canvasW: this.#canvasW,
-			canvasH: this.#canvasH,
-			tours: this.#tours
+			canvasH: this.#canvasH
 		};
 	}
 
@@ -2274,19 +2263,6 @@ export class BuilderStore {
 				ids.includes(i.id) ? { ...i, y: Math.round(positions.get(i.id) ?? i.y) } : i
 			);
 		}
-		this.#persist();
-	}
-
-	// ── Tours ──────────────────────────────────────────────────────────────────
-	saveTour(name: string, steps: TourStep[]): void {
-		this.#tours = { ...this.#tours, [name]: steps };
-		this.#persist();
-	}
-
-	deleteTour(name: string): void {
-		const next = { ...this.#tours };
-		delete next[name];
-		this.#tours = next;
 		this.#persist();
 	}
 

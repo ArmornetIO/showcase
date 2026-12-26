@@ -64,6 +64,12 @@ export interface ComponentPayload {
 	componentId: string;
 	props: Record<string, unknown>;
 	w: number;
+	/**
+	 * Height for framing only; the component still sizes itself. Without it the
+	 * camera guesses 0.6×w, which for a wide, short strip (a header, a stat row)
+	 * frames several times the room it takes and shrinks the whole shot.
+	 */
+	h?: number;
 	/** 0..1, animatable — components enter and leave rather than blinking. */
 	opacity: number;
 	/**
@@ -153,7 +159,11 @@ export interface Scene {
 	 *  which `placementAt` handles. Möbius IS solved to x/y: its projection is
 	 *  fixed rather than spinning, so it is planar as far as placement cares. */
 	layout: MeshLayoutId;
-	hub: { x: number; y: number; r: number };
+	/** `label` defaults to "armornet". `hidden` is for a mesh with no server in it,
+	 *  where a hub would be a node connected to nothing. `margin` is the clear
+	 *  run from the hub to the nearest node: the solver's default packs a few
+	 *  nodes tight, which hides the links a diagram exists to show. */
+	hub: { x: number; y: number; r: number; label?: string; hidden?: boolean; margin?: number };
 	beats: Beat[];
 	objects: SceneObject[];
 	cues: Cue[];

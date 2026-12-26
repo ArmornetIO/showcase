@@ -34,7 +34,7 @@ export type LostCause = 'displaced' | 'closed';
 
 interface Subscriber {
 	owner: string;
-	frame: (type: string, payload: Uint8Array) => void;
+	frame: (type: string, payload: Uint8Array, peer?: string, subject?: string) => void;
 	lost: (reason: string, cause: LostCause) => void;
 }
 
@@ -52,6 +52,14 @@ const declared = new Set<string>();
  *  subscribe tell "declared too late" from "declared and quiet". */
 let dialled: string[] | null = null;
 let connecting: Promise<ArmornetAgent> | null = null;
+// How the hub names this page's connection, once dialled.
+let instanceUid = '';
+
+/** This page's Line instance uid, or '' before the connection opens. An agent
+ *  that writes to the page first is told it. */
+export function pageInstanceUid(): string {
+	return instanceUid;
+}
 
 /**
  * Says this page speaks a capability, before anything subscribes to it.
@@ -115,7 +123,10 @@ function connect(): Promise<ArmornetAgent> {
 		// No token: the session cookie IS the credential. A browser cannot set an
 		// Authorization header on a WebSocket, and it does not need to — the
 		// cookie that authenticates every other request travels here too.
-		await agent.connect(agentLineURL(), '', { capabilities: announcing.map(announced) });
+		const opened = await agent.connect(agentLineURL(), '', {
+			capabilities: announcing.map(announced)
+		});
+		instanceUid = opened.instance_uid ?? '';
 		dialled = announcing;
 		// The registry owns this slot, and it is the ONLY owner. A subscriber
 		// that reaches for `agent.onClose` itself overwrites this — the agent is
@@ -124,6 +135,7 @@ function connect(): Promise<ArmornetAgent> {
 		// promise holding a dead agent while reporting success.
 		agent.onClose = (reason) => {
 			connecting = null;
+			instanceUid = '';
 			dialled = null;
 			for (const sub of subscribers.values()) sub.lost(reason, 'closed');
 			subscribers.clear();
@@ -149,7 +161,7 @@ function connect(): Promise<ArmornetAgent> {
 export async function subscribeCapability(
 	capability: string,
 	owner: string,
-	onFrame: (type: string, payload: Uint8Array) => void,
+	onFrame: (type: string, payload: Uint8Array, peer?: string, subject?: string) => void,
 	onLost: (reason: string, cause: LostCause) => void
 ): Promise<ArmornetAgent> {
 	// Checked before the map is touched: a client that forgot to declare is a
@@ -183,8 +195,8 @@ export async function subscribeCapability(
 		// Bound every time rather than once: the module holds one handler per
 		// capability, and rebinding is how a remounted component takes over from
 		// the one it replaced without the module knowing either existed.
-		await agent.on(capability, (type, payload) => {
-			subscribers.get(capability)?.frame(type, payload);
+		await agent.on(capability, (type, payload, peer, subject) => {
+			subscribers.get(capability)?.frame(type, payload, peer, subject);
 		});
 		return agent;
 	} catch (err) {

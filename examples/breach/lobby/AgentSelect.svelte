@@ -41,7 +41,7 @@
 	import MarksShop from '../outfitter/MarksShop.svelte';
 	import Handle from './Handle.svelte';
 	import Standings from './Standings.svelte';
-	import { getLeaderboard, type Leader, type TableVariant } from '../api.js';
+	import { getLeaderboard, pathToProdOffered, type Leader, type TableVariant } from '../api.js';
 	import { handle } from './handle.svelte.js';
 	import type { OutfitterState } from '../outfitter/outfitter.svelte.js';
 	import Rank from './Rank.svelte';
@@ -76,6 +76,8 @@
 		/** Pick the game. Absent where the deployment does not offer a choice, or
 		 *  once the table is open — the variant is fixed at open. */
 		onvariant?: (v: TableVariant) => void;
+		/** Whether arrivals take their own chair, or are sat down on arrival. */
+		onmanualseats?: (on: boolean) => void;
 		/** Move to a side. The rail's flags call this directly rather than
 		 *  reopening the sides panel — switching is one click, and a panel that
 		 *  opens only to be clicked once and dismissed is a dialog standing in
@@ -97,12 +99,19 @@
 		onfill,
 		onsize,
 		onvariant,
+		onmanualseats,
 		onpickside
 	}: Props = $props();
 
+	const SEATING_OPTIONS = [
+		{ value: 'auto', label: 'Auto', description: 'Everyone is sat down as they arrive.' },
+		{ value: 'manual', label: 'Pick', description: 'Everyone takes their own chair.' }
+	];
+
 	const VARIANT_OPTIONS = [
 		{ value: 'ctf', label: 'CTF', description: 'The card game: take the buildings, hold the board.' },
-		{ value: 'insider_threat', label: 'Insider Threat', description: 'First person. Walk the office on foot.' }
+		{ value: 'insider_threat', label: 'Insider Threat', description: 'First person. Walk the office on foot.' },
+		...(pathToProdOffered() ? [{ value: 'path_to_prod', label: 'Path to Prod', description: 'Take turns building a career, from the first job to The Exit.' }] : [])
 	];
 
 	/** Insider Threat's map. Held in `gameDev.map` (the DevCog's GAME group sets
@@ -188,7 +197,7 @@
 	 *
 	 *  A local table has no server and therefore no host — the one person there
 	 *  is the host by default, which is why the socket's absence reads as true.
-	 *  The server enforces the same rule (`requireHost` in internal/breach), so
+	 *  The server enforces the same rule (`requireHost` in engine/breach), so
 	 *  this only decides whether the control is DRAWN; it is not the check. */
 	const isHost = $derived(!socket || socket.isHost);
 
@@ -226,7 +235,9 @@
 	 *  nothing saying which of them it is waiting on. */
 	const primary = $derived.by(() => {
 		if (!lobby.canChoose) return { label: lobby.blockedBecause ?? 'waiting', live: false };
-		if (!mine) return { label: 'choose a character', live: false };
+		// The office deals characters on start, so a table back from a shift has
+		// none to choose and must still be startable.
+		if (!mine && !(lobby.office && socket?.live)) return { label: 'choose a character', live: false };
 		if (socket?.live) {
 			if (!lobby.startable) return { label: 'waiting for the table', live: false };
 			return socket.isHost
@@ -400,7 +411,11 @@
 				{#each SIDE_ORDER as f (f)}
 					{@const yours = f === side && lobby.seated}
 					{@const n = lobby.countOn(f)}
-					{@const full = n.taken >= n.total && !yours}
+					{@const full = !lobby.firstTakeableSeatOn(f) && !yours}
+					<!-- Full means no chair a PERSON can take, which is what `pickSide`
+					     asks: a demonstrator's chair is takeable. Counting bots as taken
+					     greyed both flags at a table the host had filled, and left the
+					     guest it was filled for standing with no way to sit. -->
 					<!-- Your own flag stays live in the click-through. On the wide layout it
 					     is inert because all three panes are already on screen and re-picking
 					     the side you hold does nothing — stepping through, it is the only
@@ -446,7 +461,7 @@
 							{:else if full}
 								side full
 							{:else}
-								{n.total - n.taken} open — switch
+								{n.taken < n.total ? `${n.total - n.taken} open` : 'replace a bot'} — switch
 							{/if}
 						</span>
 					</button>
@@ -673,6 +688,18 @@
 						onpick={(v) => onsize?.(v as MatchSize)}
 						width="92px"
 					/>
+					{#if onmanualseats}
+						<StepSwitcher
+							variant="tile"
+							icon="user"
+							caption="seats"
+							label="Seating"
+							options={SEATING_OPTIONS}
+							value={lobby.manualSeats ? 'manual' : 'auto'}
+							onpick={(v) => onmanualseats(v === 'manual')}
+							width="92px"
+						/>
+					{/if}
 				</div>
 			{:else}
 				<span class="match-ro">

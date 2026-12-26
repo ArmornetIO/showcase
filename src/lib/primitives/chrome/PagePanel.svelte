@@ -37,17 +37,14 @@
 		max-width: var(--page-content-max);
 		margin-inline: auto;
 		box-sizing: border-box;
+		/* The gutter on the bottom too. It was 3–4rem, and every page that fits
+		   one screen took most of it back with a negative margin. */
 		padding-inline: var(--page-gutter);
-		padding-bottom: 3rem;
+		padding-bottom: var(--page-gutter);
 	}
 	@media (max-width: 639px) {
 		.page-panel {
 			--page-gutter: 1rem;
-		}
-	}
-	@media (min-width: 640px) {
-		.page-panel {
-			padding-bottom: 4rem;
 		}
 	}
 

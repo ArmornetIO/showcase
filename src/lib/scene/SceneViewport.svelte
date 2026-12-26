@@ -13,11 +13,14 @@
 	import GlobeShell from '../mesh-studio/globe/GlobeShell.svelte';
 	import MeshStudio from '../mesh-studio/MeshStudio.svelte';
 	import type { StudioNode, StudioEdge } from '../mesh-studio/studio.types.js';
+	import { DEFAULT_TUNING } from '../mesh-studio/layout/mesh-tuning.js';
 	import HorizonBackdrop from '../backdrop/HorizonBackdrop.svelte';
 	import SceneStage from './SceneStage.svelte';
 	import type { CanvasCamera } from '../primitives/canvas/canvas-camera.js';
 	import type { Scene, SceneObject, ActiveBurst } from './types.js';
 	import type { Placed } from './place.js';
+
+	const LABELLED = { ...DEFAULT_TUNING, edgeLabels: true };
 
 	let {
 		scene,
@@ -36,6 +39,7 @@
 		/** Off for the player: no grid, no dragging, no selection, no drop target —
 		 *  an audience is not authoring. */
 		interactive = true,
+		labels = false,
 		children,
 	}: {
 		scene: Scene;
@@ -56,6 +60,9 @@
 		onUserCamera?: () => void;
 		onDropComponent?: (componentId: string, x: number, y: number) => void;
 		interactive?: boolean;
+		/** Each link's label and each node's kind, drawn. A diagram is read, not
+		 *  watched: its author wrote "Line" on a link so that a reader sees it. */
+		labels?: boolean;
 		/** Overlaid ON the stage, above the canvas — captions and the like. */
 		children?: Snippet;
 	} = $props();
@@ -119,18 +126,23 @@
 	$effect(() => {
 		const evaluated = objects.filter((o) => o.kind === 'mesh.node');
 		const place = placement;
+		const hub: StudioNode[] = scene.hub.hidden
+			? []
+			: [
+					{
+						id: HUB_ID,
+						type: 'server',
+						state: 'healthy',
+						label: scene.hub.label ?? 'armornet',
+						x: scene.hub.x,
+						y: scene.hub.y,
+						r: scene.hub.r,
+						glyphAsBody: false,
+						flow: 0.8,
+					},
+				];
 		const next: StudioNode[] = [
-			{
-				id: HUB_ID,
-				type: 'control-plane',
-				state: 'healthy',
-				label: 'armornet',
-				x: scene.hub.x,
-				y: scene.hub.y,
-				r: scene.hub.r,
-				glyphAsBody: false,
-				flow: 0.8,
-			},
+			...hub,
 			...evaluated.map((o) => {
 				const p = place.get(o.id);
 				// On the globe, perspective scale is most of what reads as roundness,
@@ -159,7 +171,9 @@
 		if (place.size && next.some((n) => place.get(n.id)?.depth !== undefined)) {
 			next.sort((a, b) => (place.get(a.id)?.depth ?? 0) - (place.get(b.id)?.depth ?? 0));
 		}
-		liveNodes = next;
+		// A scene with no mesh is a screen of components; a lone hub on it would
+		// be a node connected to nothing.
+		liveNodes = evaluated.length ? next : [];
 	});
 
 	const edges = $derived(
@@ -247,6 +261,8 @@
 				allowLinkDraw={false}
 				edgeCurve="bow"
 				depthSortedParticles={isGlobe}
+				tuning={labels ? LABELLED : DEFAULT_TUNING}
+				typeLabels={labels}
 			/>
 			<SceneStage
 				components={componentObjects}

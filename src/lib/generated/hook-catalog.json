@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "moves": [
+    "point",
+    "navigate",
+    "filter",
+    "select",
+    "fill",
+    "click",
+    "tour",
+    "read"
+  ],
+  "hooks": [
+    {
+      "name": "button",
+      "component": "Button",
+      "kind": "move",
+      "description": "A button. Point at any; press only one that opens a drawer, dialog or menu or follows a link (it says opens). Anything else is the person's to press.",
+      "moves": [
+        "click",
+        "point"
+      ],
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "chips",
+      "component": "ChipInput",
+      "kind": "move",
+      "description": "A list of tags. Read it; fill it with comma-separated text. One that saves on change follows the Save rule.",
+      "moves": [
+        "read",
+        "fill",
+        "point"
+      ],
+      "params": {
+        "value": {
+          "type": "string",
+          "max": 2000
+        }
+      },
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "choice",
+      "component": "Tabs",
+      "kind": "move",
+      "description": "One of a set (Tabs, SegmentGroup, ViewToggle). Read the current value and options; select one of its options. Changes no data.",
+      "moves": [
+        "read",
+        "select",
+        "point"
+      ],
+      "params": {
+        "value": {
+          "type": "enum",
+          "options": "from-props"
+        }
+      },
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "date",
+      "component": "DateSelect",
+      "kind": "move",
+      "description": "A date field. Read it; fill it with a date as YYYY-MM-DD.",
+      "moves": [
+        "read",
+        "fill",
+        "point"
+      ],
+      "params": {
+        "value": {
+          "type": "string",
+          "max": 10
+        }
+      },
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "drawer",
+      "component": "SheetDrawer",
+      "kind": "read",
+      "description": "An open side sheet: part of what the person is looking at.",
+      "moves": [
+        "read",
+        "point"
+      ],
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "field",
+      "component": "Input",
+      "kind": "move",
+      "description": "A text field (Input or Textarea). Read and fill it; a private field (agent=\"off\", passwords) can only be pointed at, and a field that saves on change follows the Save rule.",
+      "moves": [
+        "read",
+        "fill",
+        "point"
+      ],
+      "params": {
+        "value": {
+          "type": "string",
+          "max": 2000
+        }
+      },
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "list",
+      "component": "RecordList",
+      "kind": "move",
+      "description": "A list of records that is not a table: rows or cards, maybe grouped under headings. Read up to 200 items as plain records; select opens an item by its index (or expands its detail) when items are clickable.",
+      "moves": [
+        "read",
+        "select",
+        "point"
+      ],
+      "params": {
+        "item": {
+          "type": "number"
+        }
+      },
+      "significance": 2,
+      "anchor": true
+    },
+    {
+      "name": "save",
+      "component": "Save",
+      "kind": "move",
+      "description": "A button that saves. Versioned saves may be clicked after the person presses Apply; sensitive ones only the person can press, so point at them instead.",
+      "moves": [
+        "click",
+        "point"
+      ],
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "search",
+      "component": "FilterToolbar",
+      "kind": "move",
+      "description": "The search box over a list. Read the text and result count; filter sets the text.",
+      "moves": [
+        "read",
+        "filter",
+        "point"
+      ],
+      "params": {
+        "text": {
+          "type": "string",
+          "max": 200
+        }
+      },
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "select",
+      "component": "Select",
+      "kind": "move",
+      "description": "A single-choice field. Read its label, value and options; fill it with one of its options.",
+      "moves": [
+        "read",
+        "fill",
+        "point"
+      ],
+      "params": {
+        "value": {
+          "type": "enum",
+          "options": "from-props"
+        }
+      },
+      "significance": 2,
+      "anchor": true
+    },
+    {
+      "name": "table",
+      "component": "DataTable",
+      "kind": "move",
+      "description": "A table of rows. Read its columns and up to 200 rows; select opens a row by its index when rows are clickable.",
+      "moves": [
+        "read",
+        "select",
+        "point"
+      ],
+      "params": {
+        "row": {
+          "type": "number"
+        }
+      },
+      "significance": 2,
+      "anchor": true
+    },
+    {
+      "name": "timeline",
+      "component": "Timeline",
+      "kind": "read",
+      "description": "A history of events. Read up to 200 as plain records (when, title, subject, change).",
+      "moves": [
+        "read",
+        "point"
+      ],
+      "significance": 1,
+      "anchor": true
+    },
+    {
+      "name": "toggle",
+      "component": "Toggle",
+      "kind": "move",
+      "description": "An on/off switch (Toggle or Checkbox). Read it; fill it with true or false. One that saves when flipped follows the Save rule.",
+      "moves": [
+        "read",
+        "fill",
+        "point"
+      ],
+      "params": {
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "significance": 1,
+      "anchor": true
+    }
+  ]
+}

@@ -14,6 +14,21 @@
 			content="A 2v2 card game on the Armornet globe: two seats attack, two defend, twelve rounds."
 		/>
 		<!--
+			Link-preview fallback, the same block in every showcase entry: SiteSeo only
+			runs in app-ui, and scrapers never run the JS that would add it. og:title
+			and og:description repeat the tags above because X reads only og:/twitter:
+			and leaves a large card blank without them. og:image is fetched out of
+			band, so it needs the full origin. /og.png is a public path (apps.yaml)
+			and the only raster of the mark; they skip SVG. No og:url: scrapers
+			default to the URL they fetched, which is right on every mount.
+		-->
+		<meta property="og:site_name" content="Armornet" />
+		<meta property="og:title" content="BREACH" />
+		<meta property="og:description" content="A 2v2 card game on the Armornet globe: two seats attack, two defend, twelve rounds." />
+		<meta property="og:image" content="https://armornet.io/og.png" />
+		<meta property="og:image:alt" content="Armornet" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<!--
 			Absolute on purpose. This is a public/ file, which Vite copies to the
 			bundle root and rebases with `--base=/breach/` — a relative `./` href
 			would instead be resolved as a module asset and 404 the copy in public/.

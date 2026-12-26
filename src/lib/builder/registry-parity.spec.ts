@@ -15,6 +15,8 @@ import { REGISTRY } from './registry.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const INTENTIONALLY_EXCLUDED: Record<string, string> = {
+	// Drawn by a TourPlayback over the live page, not placed on a canvas
+	TourLayer: 'tour overlay — driven by TourPlayback over the page, not a builder widget',
 	// Chart sub-components — internal implementation details, not standalone builder widgets
 	ChartLegend: 'chart sub-component — rendered internally by Chart',
 	DonutLegend: 'chart sub-component — rendered internally by DonutChart',
@@ -25,7 +27,8 @@ const INTENTIONALLY_EXCLUDED: Record<string, string> = {
 	CameraControls: 'canvas camera UI — rendered by Canvas, not draggable',
 	Minimap: 'canvas minimap overlay — not a droppable widget',
 	SelectionBox: 'canvas selection state UI — not a droppable widget',
-	MeshMembrane: 'ambient frontier hero canvas — full composition with live data, not a droppable widget',
+	MeshMembrane:
+		'ambient frontier hero canvas — full composition with live data, not a droppable widget',
 	LayerControls: 'builder-internal visibility/lock UI — not a canvas component',
 	// Model Explorer — each view takes a live report fetched from the model
 	// daemon (drift, ledger, captures, environments). A builder item carries only
@@ -34,14 +37,16 @@ const INTENTIONALLY_EXCLUDED: Record<string, string> = {
 	ErdDiagram: 'schema diagram — owns its own pan/zoom canvas and layout, not a droppable widget',
 	ErdOverviewView: 'model explorer view — renders a live DriftReport, not authorable from props',
 	ErdLedgerView: 'model explorer view — renders live ledger entries, not authorable from props',
-	ErdCompareView: 'model explorer view — renders a live schema comparison, not authorable from props',
+	ErdCompareView:
+		'model explorer view — renders a live schema comparison, not authorable from props',
 	ErdEnvironmentsView:
 		'model explorer view — renders live environment state, not authorable from props',
 	ErdCapturesView: 'model explorer view — renders live captures, not authorable from props',
 	AppearanceCard:
 		'theme control — sets the global glass/flat appearance, so placing one on a canvas would restyle the builder around it',
 
-	MeshStudio: 'mesh canvas composition — reads CANVAS_CTX, so it cannot render outside a Canvas host',
+	MeshStudio:
+		'mesh canvas composition — reads CANVAS_CTX, so it cannot render outside a Canvas host',
 	MeshCanvas: 'mesh canvas host — owns its own viewport and camera, not a droppable widget',
 	MeshViewControls: 'mesh view/zoom controls — rendered by the mesh canvas host, not draggable',
 	GlobeShell:
@@ -50,7 +55,8 @@ const INTENTIONALLY_EXCLUDED: Record<string, string> = {
 		'globe territory layer — reads CANVAS_CTX and takes caps solved by the globe packer, so it cannot render outside a Canvas host',
 	NodePiece:
 		'a node BODY, not a node — draws one solid inside a MeshStudio node group from a tangent frame the globe supplies, so it has nowhere to stand on its own',
-	EdgeToolbarCard: 'requires snippet children plus a docked toolbar snippet — nothing to place on its own',
+	EdgeToolbarCard:
+		'requires snippet children plus a docked toolbar snippet — nothing to place on its own',
 
 	// Flow/timeline view — specific to the arch diagram, not a general builder widget
 
@@ -101,8 +107,10 @@ const INTENTIONALLY_EXCLUDED: Record<string, string> = {
 	// Decorative / overlay utilities
 	ProfileCard: 'marketing profile card — absorbed into Card with type=profile',
 	GlowOutline: 'decorative glow border — CSS effect utility, not a standalone widget',
-	SvgFx: 'wraps arbitrary art in an SVG filter — an effect applied TO a component, with nothing of its own to place',
-	BreakoutStack: 'requires a container snippet plus an overlay snippet — a composition, not a placeable widget',
+	SvgFx:
+		'wraps arbitrary art in an SVG filter — an effect applied TO a component, with nothing of its own to place',
+	BreakoutStack:
+		'requires a container snippet plus an overlay snippet — a composition, not a placeable widget',
 
 	// The forge. A title scene and its layers — each is a demo on /brand, and none
 	// of them is a widget: they are all absolutely positioned against the centre
@@ -125,8 +133,8 @@ const INTENTIONALLY_EXCLUDED: Record<string, string> = {
 	PerfPanel: 'performance budget panel — developer tooling, not a product UI component',
 	PerfHud: 'frame/allocation HUD toggled with ` — developer tooling, not a product UI component',
 	GlobeDevControls: 'dev-cog globe intro controls — developer tooling, not a product UI component',
-	GameDevTools: 'DevCog + GAME group + frame HUD for a game scene — developer tooling, not a product UI component',
-
+	GameDevTools:
+		'DevCog + GAME group + frame HUD for a game scene — developer tooling, not a product UI component'
 };
 
 describe('index.ts ↔ REGISTRY parity', () => {

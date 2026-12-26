@@ -3,7 +3,7 @@ import { arcGeom, labelBox, nodeR, outerR, packingR, silhouetteR } from './mesh-
 import type { StudioNode } from '../studio.types.js';
 
 const node = (o: Partial<StudioNode> = {}): StudioNode =>
-	({ id: 'n', type: 'agentic', state: 'healthy', label: 'n', x: 0, y: 0, ...o }) as StudioNode;
+	({ id: 'n', type: 'agent', state: 'healthy', label: 'n', x: 0, y: 0, ...o }) as StudioNode;
 
 describe('nodeR', () => {
 	it('takes an explicit radius over the type default', () => {
@@ -11,8 +11,8 @@ describe('nodeR', () => {
 	});
 
 	it('falls back to a per-type default', () => {
-		expect(nodeR(node({ type: 'control-plane' }))).toBe(56);
-		expect(nodeR(node({ type: 'daemon' }))).toBe(42);
+		expect(nodeR(node({ type: 'server' }))).toBe(56);
+		expect(nodeR(node({ type: 'library' }))).toBe(42);
 		expect(nodeR(node())).toBe(50);
 	});
 

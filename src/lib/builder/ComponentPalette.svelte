@@ -24,7 +24,7 @@
 	// component registry.
 	import { onMount, type Snippet } from 'svelte';
 	import ComponentRenderer from './ComponentRenderer.svelte';
-	import { REGISTRY, type ComponentMeta } from './registry.js';
+	import { REGISTRY, defaultProps, type ComponentMeta } from './registry.js';
 	import { TEMPLATES, templateSource, type BuilderTemplate } from './templates.js';
 	import { fuzzyRank } from '../fuzzy.js';
 
@@ -98,14 +98,6 @@
 
 	const total = $derived(source.length);
 	const shown = $derived(groups.reduce((n, g) => n + g.items.length, 0));
-
-	/** Registry defaults — the same values the builder drops a fresh one with, so
-	 *  the thumbnail matches what you actually get. */
-	function defaults(meta: ComponentMeta): Record<string, unknown> {
-		const out: Record<string, unknown> = {};
-		for (const [k, def] of Object.entries(meta.props)) out[k] = def.default;
-		return out;
-	}
 
 	/** Authored at its real width and scaled to fit, never reflowed — a component
 	 *  squeezed into 100px would show a layout it never actually has.
@@ -282,7 +274,7 @@
 							>
 								<ComponentRenderer
 									componentId={meta.id}
-									props={defaults(meta)}
+									props={defaultProps(meta)}
 									w={meta.defaultW}
 									h={0}
 								/>

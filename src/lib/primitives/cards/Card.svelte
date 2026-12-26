@@ -193,7 +193,7 @@
 		{readTime}
 		{title}
 		{excerpt}
-		author={author ?? { initials: '', name: '' }}
+		{author}
 		{href}
 		{thumbHeight}
 		{variant}

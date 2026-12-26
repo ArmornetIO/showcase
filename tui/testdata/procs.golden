@@ -1,0 +1,10 @@
+ armornet ▸ mesh
+╭─ mesh [2] ───────────────────────────────────────────────────────────╮
+│ NAME  STATE    REST… │ logs: edge  (following)                       │
+│ edge  running  0     │ INFO line: connected                          │
+│ dns   failed   2     │                                               │
+│                      │                                               │
+│                      │                                               │
+│                      │                                               │
+╰──────────────────────────────────────────────────────────────────────╯
+ <tab> focus  <r> restart  <f> follow  </> filter  <:> command

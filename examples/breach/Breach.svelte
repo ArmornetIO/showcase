@@ -9,7 +9,9 @@
 	import CardFan from './CardFan.svelte';
 	import Lobby from './Lobby.svelte';
 	import InsiderThreat from './InsiderThreat.svelte';
-	import type { Refusal } from './insider/OfficeHud.svelte';
+	import type { MeetingChat, MeetingSay, Refusal } from './insider/OfficeHud.svelte';
+	import { SIGNS, say } from './insider/meeting-talk.js';
+	import { OFFICE_DATA } from './internal/office.gen.js';
 	import { BreachLobby } from './internal/lobby.svelte.js';
 	import type { Seated } from './internal/presence.js';
 	import RulesOverlay from './RulesOverlay.svelte';
@@ -23,6 +25,9 @@
 	import { resolve } from './internal/appearance.js';
 	import { openLocalTable } from './internal/local-table.js';
 	import { LocalOffice } from './internal/local-office.svelte.js';
+	import { LocalProd } from './internal/local-prod.svelte.js';
+	import { VARIANT_GAMES } from './modes.js';
+	import type { ProdIntent } from './path-to-prod/engine.js';
 	import { Simulation, recordDressed, recordReactions, simRecord } from './internal/sim.svelte.js';
 	import { klassByKey, seatOrder } from './internal/rules.js';
 	// ── The HUD ──────────────────────────────────────────────────────────────
@@ -39,6 +44,8 @@
 	import GameMenu from './hud/GameMenu.svelte';
 	import { Button } from 'showcase';
 	import { hudScale } from './hud/hud-scale.svelte.js';
+	// The HUD's type rules, on `.hud-type` below.
+	import './hud/hud-type.css';
 
 	interface Props {
 		/** Bring your own engine — for a host that wants to script or observe the
@@ -192,7 +199,7 @@
 		if (!view || view.phase !== 'playing' || match.stage !== 'select') return;
 		const klassKey = view.lobby.seats.find((s) => s.id === view.your_seat)?.klass_key;
 		if (!klassKey) return;
-		if (view.config.variant === 'insider_threat') match.enterOffice(klassKey);
+		if (VARIANT_GAMES[view.config.variant ?? 'ctf']?.street) match.enterOffice(klassKey);
 		else void match.takeSeat(klassKey);
 	});
 
@@ -202,9 +209,11 @@
 	// finished board — with `stage` still `play`, so the effect above then
 	// refused to enter the match that followed. Hung off the snapshot rather
 	// than the click because the other three screens never made one.
+	// `select` as well as `setup`: a full card table is dealt in the same step
+	// that ends the match, so the snapshot never says `setup` at all.
 	$effect(() => {
 		const view = socket?.view;
-		if (!view || view.phase !== 'setup' || match.stage === 'select') return;
+		if (!view || (view.phase !== 'setup' && view.phase !== 'select') || match.stage === 'select') return;
 		match.reset();
 	});
 
@@ -355,7 +364,7 @@
 	 * On a networked table the server is already the authority and this is just
 	 * `takeSeat`. On a LOCAL one it now opens the rules module first and hands
 	 * the match a port backed by it — so an offline game is hosted by
-	 * `internal/breach` itself rather than by this directory's copy of it, and
+	 * `engine/breach` itself rather than by this directory's copy of it, and
 	 * every board this file renders came from the same engine that will rule on
 	 * it. See internal/local-table.ts for why that shape works at all.
 	 *
@@ -368,7 +377,7 @@
 	async function enter(key: string) {
 		// The street plays no cards: no rules engine and no deal, or the card
 		// match's demonstrators play a game underneath that nobody can see.
-		if (lobby.variant === 'insider_threat') {
+		if (VARIANT_GAMES[lobby.variant].street) {
 			match.enterOffice(key);
 			return;
 		}
@@ -441,6 +450,12 @@
 	);
 	$effect(() => recordDressed(Object.keys(streetFigures), (seat) => lobby.lookAt(seat)));
 
+	/** A shift a server restart brought back, keyed by the table object. */
+	const officeResumed = $derived.by(() => {
+		const v = socket?.view;
+		return v?.resume?.kind === 'resumed' ? { key: `${v.id}:${v.epoch}`, downMs: v.resume.down_ms } : null;
+	});
+
 	/** The office's moves, routed to whichever host holds the match. */
 	const officeActions = $derived.by(() => {
 		const s = socket;
@@ -491,6 +506,128 @@
 			localOffice = null;
 		};
 	});
+
+	// ── Path to Prod ───────────────────────────────────────────────────────────
+	// The career game is a lobby table too. Offline the rules module hosts it
+	// (internal/local-prod.svelte.ts), dealt from the lobby's seats on the way
+	// in and dropped on the way out, as the office is.
+	const inProd = $derived(lobby.variant === 'path_to_prod' && (socket ? !!socket.view?.prod : match.stage !== 'select'));
+	/** A hosted game's door: the socket's view for this seat, and its sender. */
+	const socketProd = {
+		get view() {
+			return socket?.view?.prod ?? null;
+		},
+		act: (i: ProdIntent) => socket?.prod(i)
+	};
+	let localProd = $state<LocalProd | null>(null);
+	let prodError = $state<string | null>(null);
+	$effect(() => {
+		if (!inProd || socket) return;
+		let gone = false;
+		let opened: LocalProd | null = null;
+		const seated = untrack(() => lobby.seats.filter((s) => s.occupant.kind !== 'open'));
+		const me = untrack(() => lobby.youSeatId || seated.find((s) => s.occupant.kind === 'human')?.id || '');
+		const seats = seated.map((s, i) => ({
+			id: s.id,
+			name: s.occupant.kind === 'open' ? '' : s.occupant.name,
+			bot: s.occupant.kind === 'ai',
+			color: ['#F472B6', '#38BDF8', '#FB923C', '#34D399'][i % 4]
+		}));
+		prodError = null;
+		LocalProd.open(seats, me).then(
+			(g) => {
+				if (gone) g.close();
+				else localProd = opened = g;
+			},
+			(err) => {
+				console.warn('breach: prod-rules.wasm did not load', err);
+				prodError = 'Couldn’t start the game: the rules module didn’t load.';
+			}
+		);
+		return () => {
+			gone = true;
+			opened?.close();
+			localProd = null;
+		};
+	});
+
+	// ── An offline meeting's talk ──────────────────────────────────────────────
+	// The office cannot carry words between players yet, so a networked shift
+	// has no chat. Offline it is only you and the bots: your lines show, and as
+	// a meeting opens each bot speaks from the chat's own sentences
+	// (insider/meeting-talk.ts): where it last worked, a worm sign it was near
+	// enough to see, and who it saw nearest that sign.
+	let offlineTalk = $state<MeetingSay[]>([]);
+	const botWasAt = new Map<string, string>();
+	let myPose: { x: number; z: number } | null = null;
+	$effect(() => {
+		for (const [seat, p] of Object.entries(localOffice?.poses ?? {})) {
+			const st = OFFICE_DATA.stations.find((s) => Math.hypot(s.x - p.x, s.z - p.z) <= s.radius);
+			if (st) botWasAt.set(seat, st.name);
+		}
+	});
+	/** The last worm sign, where it was, and where everybody stood as it fired. */
+	let lastSign: { text: string; station: string; at: number; where: Record<string, { x: number; z: number }> } | null = null;
+	let signSeen = 0;
+	$effect(() => {
+		for (const r of localOffice?.reactions ?? []) {
+			if (r.id <= signSeen) continue;
+			signSeen = r.id;
+			const sign = SIGNS.find((x) => x.key === r.key);
+			const st = OFFICE_DATA.stations.find((x) => x.id === r.station);
+			if (sign && st) {
+				const where: Record<string, { x: number; z: number }> = { ...untrack(() => localOffice?.poses ?? {}) };
+				const mine = untrack(() => localOffice?.view?.me?.seatId);
+				if (mine && myPose) where[mine] = myPose;
+				lastSign = { text: sign.text, station: st.id, at: performance.now(), where };
+			}
+		}
+	});
+	let talkOpen = false;
+	let talkTimers: ReturnType<typeof setTimeout>[] = [];
+	$effect(() => {
+		const open = !!localOffice?.view?.meeting;
+		if (open === talkOpen) return;
+		talkOpen = open;
+		talkTimers.forEach(clearTimeout);
+		if (!open) return;
+		offlineTalk = [];
+		const players = untrack(() => localOffice?.view?.players ?? []);
+		const handle = (seat: string) => players.find((p) => p.seatId === seat)?.handle ?? seat;
+		const bots = players.filter((p) => p.bot && !p.escorted);
+		const lines: MeetingSay[] = [];
+		const sign = lastSign && performance.now() - lastSign.at < 90_000 ? lastSign : null;
+		const st = sign && OFFICE_DATA.stations.find((x) => x.id === sign.station);
+		for (const [i, b] of bots.entries()) {
+			const at = botWasAt.get(b.seatId);
+			lines.push({ seat: b.seatId, text: at ? say('was_at', { place: at }) : 'I was walking the floor.' });
+			const me = sign?.where[b.seatId];
+			if (!sign || !st || !me || Math.hypot(me.x - st.x, me.z - st.z) > 16) continue;
+			lines.push({ seat: b.seatId, text: say('saw_sign', { sign: sign.text }) });
+			// Who stood nearest the sign, as this bot saw the room.
+			const near = Object.entries(sign.where)
+				.filter(([seat]) => seat !== b.seatId && players.some((p) => p.seatId === seat && !p.escorted))
+				.map(([seat, p]) => ({ seat, d: Math.hypot(p.x - st.x, p.z - st.z) }))
+				.sort((a, b) => a.d - b.d)[0];
+			if (near && near.d < 10)
+				lines.push({ seat: b.seatId, text: i % 2 ? say('suspect', { person: handle(near.seat) }) : say('saw_near', { person: handle(near.seat), place: st.name }) });
+		}
+		// Somebody answers the first accusation.
+		const accused = lines.findIndex((l) => l.text.startsWith('I suspect') || (l.text.startsWith('I saw') && l.text.includes(' near ')));
+		const other = bots.find((b) => b.seatId !== lines[accused]?.seat);
+		if (accused >= 0 && other) lines.splice(accused + 1, 0, { seat: other.seatId, text: 'Not sure' });
+		talkTimers = lines.map((l, k) => setTimeout(() => (offlineTalk = [...offlineTalk, l]), 900 + k * 1400));
+	});
+	$effect(() => () => talkTimers.forEach(clearTimeout));
+	const offlineChat = $derived<MeetingChat | undefined>(
+		!socket && localOffice
+			? {
+					messages: offlineTalk,
+					note: 'offline',
+					onsend: (text) => (offlineTalk = [...offlineTalk, { seat: localOffice?.view?.me?.seatId ?? '', text }])
+				}
+			: undefined
+	);
 
 	onMount(() => match.start());
 
@@ -633,17 +770,23 @@
 <!-- Insider Threat is a different game, not a different board: past the lobby it
      replaces the whole stage. Before then the lobby sits over the board as it
      does for every table. -->
-{#if inStreet}
+{#if inProd}
+	{#await import('./path-to-prod/PathToProd.svelte') then { default: PathToProd }}
+		<PathToProd door={socket ? socketProd : localProd} error={socket ? null : prodError} onleave={!socket || socket.isHost ? leaveStreet : () => {}} />
+	{/await}
+{:else if inStreet}
 	<InsiderThreat
 		others={streetOthers}
 		figures={streetFigures}
 		pilot={!!sim?.seat}
-		onpose={socket ? (p) => socket?.pose(p) : localOffice ? (p) => localOffice?.pose(p) : undefined}
+		onpose={socket ? (p) => socket?.pose(p) : localOffice ? (p) => ((myPose = p), localOffice?.pose(p)) : undefined}
 		onleave={!socket || socket.isHost ? leaveStreet : undefined}
 		{office}
 		reactions={socket?.reactions ?? localOffice?.reactions}
 		act={officeActions}
 		refusal={socket ? officeRefusal : localOffice?.refusal}
+		resumed={officeResumed}
+		chat={offlineChat}
 	/>
 {:else}
 <!-- `--play-h` is published here rather than written into two class strings: the
@@ -1048,32 +1191,6 @@
 {/if}
 
 <style>
-	/* ── The type, and why it was never heavy ────────────────────────────────────
-	   Every label on this HUD asks for `font-mono` + `font-black`. Tailwind v4's
-	   `font-mono` is the SYSTEM stack — SF Mono on a Mac — and SF Mono ships no
-	   black. So the browser was quietly serving 600, or synthesising a smeared
-	   bold, on the exact type that has to survive at 8px over a lit plate.
-
-	   Two rules, in one place, rather than a `font-family` on two hundred spans:
-
-	   1. Numerals stay MONOSPACED, on the real mono face, which does ship a 700.
-	      Tabular figures are load-bearing here — a clock counting down and a score
-	      changing must not reflow the plate they sit in.
-
-	   2. WORDS — every uppercase label, name and verb — go to the UI face at 700.
-	      It has an x-height built for small sizes. Orbitron would be heavier still
-	      and is right where the game shouts (a title, a takeover); as a label face
-	      at 8px it is exactly the arcade-first legibility trade this HUD keeps
-	      losing. */
-	.hud-type :global(.font-mono) {
-		font-family: var(--mono);
-	}
-
-	.hud-type :global(.font-mono.uppercase.font-black) {
-		font-family: var(--sans);
-		font-weight: 700;
-	}
-
 	/* Applied per CLUSTER rather than once at the root: the rails are pinned to
 	   their corners and the battle centre is centred on a translate, so each one
 	   grows from where it is anchored instead of the whole HUD growing off the

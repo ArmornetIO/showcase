@@ -10,9 +10,20 @@ import type { Scene } from './types.js';
 import { SAMPLE_SCENE } from './sample-scene.js';
 import { BRIDGE_SCENE } from './bridge-scene.js';
 import { TUI_SCENE } from './tui-scene.js';
+import { QUICKSTART_SCENE } from './quickstart-scene.js';
+import { RELAY_ACTIVITY_SCENE } from './relay-activity-scene.js';
 import { LIBRARY_TOUR_SCENE } from './library-tour-scene.js';
+import { SHARD_STORE_SCENE } from './shard-store-scene.js';
 
-export const SCENES: readonly Scene[] = [SAMPLE_SCENE, BRIDGE_SCENE, TUI_SCENE, LIBRARY_TOUR_SCENE];
+export const SCENES: readonly Scene[] = [
+	SAMPLE_SCENE,
+	BRIDGE_SCENE,
+	TUI_SCENE,
+	QUICKSTART_SCENE,
+	RELAY_ACTIVITY_SCENE,
+	LIBRARY_TOUR_SCENE,
+	SHARD_STORE_SCENE
+];
 
 /** The registry's `scene` enum options — derived, so a new scene added above
  *  offers itself to documents without a second edit. */

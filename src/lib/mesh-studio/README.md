@@ -1,6 +1,6 @@
 # mesh-studio
 
-The interactive mesh canvas: an editable graph of agents around a control-plane hub. Drag nodes, draw links from any port, fan a multi-mode agent out into satellites, spin the whole thing on a globe.
+The interactive mesh canvas: an editable graph of agents around a server hub. Drag nodes, draw links from any port, fan a multi-mode agent out into satellites, spin the whole thing on a globe.
 
 `MeshStudio.svelte` is a **layer inside a shared `<Canvas>`**, not a standalone widget. Canvas owns pan/zoom and publishes the transform; layers read it and draw into the same world coordinates. That's what lets `GlobeShell` sit under `MeshStudio` and stay registered to it — they're siblings reading one camera, not a component wrapping another.
 

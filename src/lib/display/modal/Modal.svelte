@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
+	import type { BreadcrumbItem } from '../../navigation/Breadcrumbs.svelte';
 
 	export type ModalVariant = 'default' | 'danger' | 'warn' | 'success' | 'agentic';
 	/** `full` is for a modal that is a WORKING surface — a two-pane editor, not a
@@ -29,6 +30,12 @@
 		children,
 		footer
 	}: ModalProps = $props();
+
+	// A host that draws page breadcrumbs as the full path (LayoutHeader's
+	// 'layout-header-trail' context) gets the same path here, ending in this
+	// pop-up's own title, in place of the eyebrow. Hosts without one are unchanged.
+	const hostTrail = getContext<(() => BreadcrumbItem[]) | undefined>('layout-header-trail');
+	const trail = $derived(hostTrail?.() ?? []);
 
 	let dialogEl = $state<HTMLDialogElement | null>(null);
 
@@ -121,7 +128,16 @@
 		{#if title || closable}
 			<div class="modal-header">
 				{#if title}
-					<h2 class="modal-title">{title}</h2>
+					<div class="modal-titles">
+						{#if trail.length}
+							<nav class="modal-trail" aria-label="Breadcrumb">
+								{#each trail as c, i (i)}<span>{c.label}</span><span class="sep" aria-hidden="true"
+										>/</span
+									>{/each}<span class="here" aria-current="page">{title}</span>
+							</nav>
+						{/if}
+						<h2 class="modal-title">{title}</h2>
+					</div>
 				{/if}
 				{#if closable}
 					<button class="modal-close" onclick={onclose} aria-label="Close" type="button">
@@ -267,6 +283,30 @@
 		gap: 1rem;
 		padding: 22px 26px 16px;
 		flex-shrink: 0;
+	}
+	/* The page's trail, then this pop-up: the same mono path the page header draws. */
+	.modal-trail {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		font-family: var(--mono);
+		font-size: 0.6rem;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--fg-dim);
+	}
+	.modal-trail .sep {
+		opacity: 0.5;
+	}
+	.modal-trail .here {
+		color: var(--accent);
+	}
+	.modal-titles {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		min-width: 0;
 	}
 	.modal-title {
 		font-family: var(--mono-display);

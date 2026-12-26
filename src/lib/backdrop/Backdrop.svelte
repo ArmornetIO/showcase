@@ -31,6 +31,7 @@
 		FAMILIES,
 		isFamily,
 		isMobius,
+		MOBIUS_ON,
 		parseStack,
 		type BackdropId,
 		type BlendMode
@@ -81,7 +82,7 @@
 		onselect
 	}: Props = $props();
 
-	const stack = $derived(parseStack(id));
+	const stack = $derived(parseStack(id).filter((l) => MOBIUS_ON || !isMobius(l)));
 
 	/**
 	 * Which layer an authored composition belongs to.

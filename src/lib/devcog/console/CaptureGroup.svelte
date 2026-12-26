@@ -4,8 +4,13 @@
 	import type { NitsController } from '../qa/nits.svelte.js';
 	import GhostButton from '../qa/GhostButton.svelte';
 	import NitList from '../qa/NitList.svelte';
+	import { onNitSinks, type NitSink } from '../qa/sinks.js';
 
 	let { nits }: { nits: NitsController } = $props();
+
+	// Sinks a page script registered; each action is one more batch button.
+	let sinks = $state<NitSink[]>([]);
+	$effect(() => onNitSinks((s) => (sinks = s)));
 </script>
 
 <div class="dc-capture">
@@ -35,6 +40,16 @@
 				{/if}
 			</GhostButton>
 		</div>
+		{#each sinks as sink (sink.id)}
+			<div class="dc-capture-actions">
+				{#each sink.actions as action (action.id)}
+					<GhostButton onclick={() => sink.send(action.id, nits.copyTargets)} title={action.label}>
+						{action.label}
+						{#if nits.selectedCount > 0}({nits.selectedCount}){/if}
+					</GhostButton>
+				{/each}
+			</div>
+		{/each}
 	{/if}
 	<NitList {nits} />
 </div>

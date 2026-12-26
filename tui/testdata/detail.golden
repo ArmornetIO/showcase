@@ -1,0 +1,10 @@
+ armornet ▸ resources ▸ proxy ▸ rule ▸ r3
+╭─ r3 ─────────────────────────────────────────────────────────────────╮
+│ FIELD   VALUE                                                        │
+│ id      r3                                                           │
+│ action  block                                                        │
+│ value   pkg-r3                                                       │
+│                                                                      │
+│                                                                      │
+╰──────────────────────────────────────────────────────────────────────╯
+ </> filter  <:> command  <esc> back  <?> keys  <q> quit

@@ -175,6 +175,7 @@ export function resolvePlacement(scene: Scene): Map<string, Placed> {
 		solveMeshLayout(all, {
 			layout: scene.layout,
 			hub: scene.hub,
+			hubMargin: scene.hub.margin,
 			pinned: allPinned,
 			lanes: scene.layout === 'radial',
 			laneClearance: 12,

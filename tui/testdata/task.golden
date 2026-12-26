@@ -1,0 +1,16 @@
+ armornet ▸ setup
+╭─ setup ──────────────────────────────────────────────────────────────╮
+│ ✓ Request an enrollment                                              │
+│ ● Approve in the console                                             │
+│ ○ Write agent.yaml                                                   │
+│ ○ Start the agent                                                    │
+│                                                                      │
+│╭─ action ───────────────────────────────────────────────────────────╮│
+││ Code ABCD-1234   https://armornet.example/agents/enroll            ││
+│╰────────────────────────────────────────────────────────────────────╯│
+│                                                                      │
+│ Enrolling host with https://armornet.example                         │
+│                                                                      │
+│                                                                      │
+╰──────────────────────────────────────────────────────────────────────╯
+ <:> command  <?> keys  <q> quit

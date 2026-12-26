@@ -1,6 +1,6 @@
 // ── How an office shift ended, from the reader's chair ───────────────────────
 // The office's counterpart of hud/outcome.ts. The server says which side won
-// and why in its own words (internal/breach/office: clock.go, meeting.go); this
+// and why in its own words (engine/breach/office: clock.go, meeting.go); this
 // turns that into what GameOver prints for whoever is reading — the insider
 // who got the worm out reads a different line than the clerk who let them.
 //

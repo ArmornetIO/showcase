@@ -16,7 +16,7 @@
 // explanation, which is what lets the HUD show them with no prose at all.
 //
 // ── The tracks are generated ─────────────────────────────────────────────────
-// The twelve upgrades themselves come from `internal/breach/rules.yaml`. What
+// The twelve upgrades themselves come from `engine/breach/rules.yaml`. What
 // stays here is the colour they are drawn in, which no rule reads, and the
 // Klass-shaped wrappers the components already call.
 

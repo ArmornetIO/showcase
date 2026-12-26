@@ -6,7 +6,7 @@
 	// builds the index (from the generated route map) and navigates on select;
 	// it owns no input, no dropdown and no keyboard handling.
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 	import SearchInput from '$lib/primitives/forms/SearchInput.svelte';
 	import CommandPalette from '$lib/primitives/actions/CommandPalette.svelte';
 	import type { CmdGroup, CmdItem } from '$lib/primitives/actions/CommandPalette.svelte';
@@ -87,7 +87,7 @@
 		if (!entry) return;
 		open = false;
 		query = '';
-		goto(`${base}${entry.route}#${entry.id}`);
+		goto(`${base()}${entry.route}#${entry.id}`);
 	}
 </script>
 

@@ -112,6 +112,37 @@ export function randomLook(seed: string): Appearance {
 	return { ...DEFAULT_APPEARANCE, loadout };
 }
 
+/**
+ * The colours dealt to bots, one family each: the suit (the body) in a mid
+ * shade and the chest plate a lighter one, so a bot reads as one colour from
+ * across a room. Red and blue are left out: they are the sides' (SIDE_TONE),
+ * and a bot painted in one would read as a side.
+ */
+export const BOT_COLORS = [
+	{ name: 'orange', suit: '#C2620E', plate: '#FDBA74' },
+	{ name: 'gold', suit: '#A88207', plate: '#FDE047' },
+	{ name: 'green', suit: '#4D7C0F', plate: '#BEF264' },
+	{ name: 'teal', suit: '#0F766E', plate: '#5EEAD4' },
+	{ name: 'violet', suit: '#6D28D9', plate: '#C4B5FD' },
+	{ name: 'magenta', suit: '#A21CAF', plate: '#F0ABFC' },
+	{ name: 'pearl', suit: '#CBD5E1', plate: '#FFFFFF' }
+] as const;
+
+/**
+ * The colours for a table's bots, in seat order: different from each other
+ * while there are colours to go round. Seeded by their names, which every
+ * screen at the table already shares, so all of them paint a bot alike.
+ */
+export function botColors(names: readonly string[]): { suit: string; plate: string }[] {
+	const rand = rng(`colors:${names.join('|')}`);
+	const order = [...BOT_COLORS];
+	for (let i = order.length - 1; i > 0; i--) {
+		const j = Math.floor(rand() * (i + 1));
+		[order[i], order[j]] = [order[j], order[i]];
+	}
+	return names.map((_, i) => order[i % order.length]);
+}
+
 /** FNV-1a into mulberry32 — a seeded stream, which `Math.random` is not. */
 function rng(seed: string): () => number {
 	let h = 0x811c9dc5;

@@ -41,6 +41,8 @@
 		type Release,
 		type Shipped,
 		type Status,
+		type Stage,
+		STAGES,
 		type Roadmap,
 		type Track
 	} from './model.js';
@@ -62,6 +64,30 @@
 		shipped: 'var(--palette-emerald)'
 	};
 	const toneOf = (c: Capability) => STATUS_TONE[shownStatus(c)];
+	const STAGE_LABEL = { alpha: 'alpha', beta: 'beta', ga: 'GA' } as const;
+	const STAGE_TONE = { alpha: 'var(--palette-amber)', beta: 'var(--palette-cyan)', ga: 'var(--palette-emerald)' } as const;
+	/** One hard-edged band per stage the bar has been through, split where it was promoted. */
+	const stageBands = (c: Capability, start: number, end: number): string | undefined => {
+		if (!c.stage) return undefined;
+		const at = (s: Stage) => {
+			const d = dayOf(c.promoted[s] ?? null);
+			return d === null ? null : Math.min(100, Math.max(0, ((d - start) / (end - start)) * 100));
+		};
+		const tint = (s: Stage) => `color-mix(in srgb, ${STAGE_TONE[s]} 16%, var(--surface-raised))`;
+		const stops: string[] = [];
+		let from = 0;
+		let cur: Stage = 'alpha';
+		for (const s of ['beta', 'ga'] as const) {
+			const x = at(s);
+			if (x === null) continue;
+			stops.push(`${tint(cur)} ${from}% ${x}%`);
+			from = x;
+			cur = s;
+		}
+		stops.push(`${tint(cur)} ${from}% 100%`);
+		return `linear-gradient(90deg, ${stops.join(', ')})`;
+	};
+	const PLATFORM_LABEL = { linux: 'Linux', darwin: 'macOS', windows: 'Windows', kubernetes: 'Kubernetes', esp32: 'ESP32-C6', browser: 'Browser (WASM)' } as const;
 	const areaOf = (id: string) => rm.areas.find((a) => a.id === id);
 
 	// ── View state ──────────────────────────────────────────────────────────
@@ -117,16 +143,6 @@
 	});
 
 	const gaDay = dayOf(rm.ga?.date ?? null);
-	const betaRelease = rm.releases.find((r) => r.phase === 'beta' && dayOf(r.date) !== null) ?? null;
-	const betaDay = dayOf(betaRelease?.date ?? null);
-
-	const phases = $derived(
-		[
-			{ id: 'alpha', label: 'Alpha · 0.0.x', start: range.start, end: betaDay ?? gaDay ?? range.end },
-			...(betaDay !== null ? [{ id: 'beta', label: `Beta · 0.x.x${betaRelease?.proposed ? ' · proposed start' : ''}`, start: betaDay, end: gaDay ?? range.end }] : []),
-			...(gaDay !== null ? [{ id: 'ga', label: 'GA · 1.x.x', start: gaDay, end: range.end }] : [])
-		].filter((p) => p.end > range.start && p.start < range.end)
-	);
 
 	// ── Release gates ───────────────────────────────────────────────────────
 	const gateDays = rm.releases
@@ -208,6 +224,13 @@
 			};
 			for (const c of areaCaps) {
 				const p = placeOf(c, rm, today);
+				// A staged item's bar is its whole life, so it starts at the left edge and its
+				// colour changes where it was promoted.
+				if (c.stage && (p.type === 'due' || p.type === 'bar') && (p.type === 'due' ? p.by : p.end) > range.start) {
+					const end = p.type === 'due' ? p.by : Math.min(p.end, range.end);
+					placed.push({ key: c.id, cap: c, post: null, start: range.start, end, point: false, openStart: false, clipped: end >= range.end, reach: 0, due: p.type === 'due' ? p.release : null });
+					continue;
+				}
 				if (p.type === 'bar' || p.type === 'point') {
 					const s = p.type === 'bar' ? p.start : p.at;
 					const e = p.type === 'bar' ? p.end : p.at;
@@ -372,6 +395,11 @@
 	);
 </script>
 
+<!-- On the meta line, not the title row: a narrow card has no width to spare for it there. -->
+{#snippet stage(c: Capability)}
+	{#if c.stage}<span class="badge stage stage-{c.stage}">{STAGE_LABEL[c.stage]}</span>{/if}
+{/snippet}
+
 {#snippet badges(c: Capability)}
 	<!-- Plain open-question counts are on nearly every card, so they live in the drawer; only a flag earns a mark. -->
 	{#if flagged(c)}<span class="badge bad" title="Has a conflict or scope flag">!</span>{/if}
@@ -384,7 +412,8 @@
 			<li>
 				<span class="glyph ok">✓</span>
 				<span class="shipped-body">
-					<span><strong>{s.name}</strong> <span class="muted mono">{s.date ? fmtDate(s.date) : 'live'}</span></span>
+					<span><strong>{s.name}</strong> <span class="muted mono">{s.date ? fmtDate(s.date) : 'live'}</span>{#if s.doc}
+							<a class="doc-link" href={s.doc} target="_blank" rel="noopener noreferrer">doc ↗</a>{/if}</span>
 					{#if s.summary}<span>{s.summary}</span>{/if}
 					{#each s.evidence as e, ei (ei)}<span class="muted mono small">{e}</span>{/each}
 					{#if c}<span><Chip size="sm" onclick={() => openCap(c)}>{c.name}</Chip></span>{/if}
@@ -413,6 +442,7 @@
 		<button class="mini st-{shownStatus(c)} k-{c.kind}" style:--tone={toneOf(c)} onclick={() => openCap(c)}>
 			<span class="glyph">{GLYPH[shownStatus(c)]}</span>
 			<span class="mname">{c.name}</span>
+			{@render stage(c)}
 			{#if why}<em class="why">{why}</em>{/if}
 			{@render badges(c)}
 			<span class="chev" aria-hidden="true">›</span>
@@ -426,8 +456,8 @@
 	{/snippet}
 	{#snippet title()}Roadmap{/snippet}
 	{#snippet lede()}
-		Through <strong>1.0.0</strong> we finish what already exists — code- and feature-complete on every current area —
-		and open-source everything. Net-new work starts at <strong>1.1.0</strong>.
+		Every item is alpha, beta or GA. Armornet is beta once every item is beta, and <strong>1.0.0</strong> once every
+		item is GA and everything is open-sourced. Net-new work starts at <strong>1.1.0</strong>.
 	{/snippet}
 	{#snippet meta()}
 		<span class="asof">
@@ -441,7 +471,8 @@
 	<header class="bar">
 		<ol class="milestones">
 			<li class="now"><b>{rm.current_version}</b> now</li>
-			<li class="beta"><b>{betaRelease?.version ?? '—'}</b> beta · {betaRelease ? fmtDate(betaRelease.date) : 'undated'}{betaRelease?.proposed ? ' (proposed)' : ''}</li>
+			<!-- The phase is computed from item stages, so it has no date to show. -->
+			<li class="phase"><b>{STAGE_LABEL[rm.phase]}</b> {STAGES.map((s) => `${rm.stages[s]} ${STAGE_LABEL[s]}`).join(' · ')}</li>
 			<li class="ga"><b>{rm.ga?.version ?? '1.0.0'}</b> GA · {fmtDate(rm.ga?.date ?? null)}</li>
 		</ol>
 		<p class="progress">
@@ -462,7 +493,8 @@
 					<span class="legend"><span class="swatch dashed"></span><span class="legend-v">net-new</span></span>
 					<span class="legend"><span class="swatch fade"></span><span class="legend-v">no start date, drawn from today</span></span>
 					<span class="legend"><span class="swatch rule-launch"></span><span class="legend-v">launch · {fmtDate(rm.launch?.date ?? null)}</span></span>
-					<span class="legend"><span class="swatch phase-key"></span><span class="legend-v">axis tint: alpha, beta, GA</span></span>
+					<span class="legend"><span class="badge stage">alpha</span><span class="legend-v">an item's stage. Armornet is beta once every live item is beta, GA once every one is GA</span></span>
+					<span class="legend"><span class="legend-v">A bar runs from the left edge to its release, coloured alpha (amber), then beta (cyan) and GA (green) from the day it was promoted.</span></span>
 					<span class="legend"><span class="badge bad">!</span><span class="legend-v">conflict or scope flag</span></span>
 					<span class="legend-v">Hover or focus a card for its summary; › opens the full record.</span>
 				</span>
@@ -489,12 +521,9 @@
 				</div>
 
 				{#snippet releaseAxis()}
-					{#each phases as p (p.id)}
-						<div class="phase phase-{p.id}" style:left="{pct(p.start)}%" style:width="{pct(p.end) - pct(p.start)}%" title={p.label}></div>
-					{/each}
 					{#each rm.releases as r (r.version)}
 						{@const d = dayOf(r.date)}
-						{@const tag = r.current ? 'today' : r === betaRelease ? 'beta' : r.version === rm.ga?.version ? 'GA' : ''}
+						{@const tag = r.current ? 'today' : r.version === rm.ga?.version ? 'GA' : ''}
 						<!-- Unlabelled maintenance releases were dots that said nothing; the release list carries them. -->
 						{#if d !== null && d >= range.start && d < range.end && (r.bump !== 'maintenance' || r.current)}
 							{@const set = dueBy.get(r.version) ?? []}
@@ -572,7 +601,8 @@
 													class:open-start={it.openStart}
 													class:overhang={span < width}
 													class:hot={it.due !== null && hot === it.due}
-													style:--tone={toneOf(c)}
+													style:--tone={c.stage ? STAGE_TONE[c.stage] : toneOf(c)}
+													style:background={stageBands(c, it.start, it.end)}
 													style:--fill="{(span / width) * 100}%"
 													style:left="{pct(it.start)}%"
 													style:width="calc({width}% - 3px)"
@@ -590,7 +620,7 @@
 														<span class="chev" aria-hidden="true">›</span>
 													</span>
 													<!-- A banded card's column already names its release. -->
-													<span class="card-meta">{it.due ? '' : `${when} · `}{kindLabel(c)}{c.owner ? ` · ${c.owner}` : ''}</span>
+													<span class="card-meta">{@render stage(c)} {it.due ? '' : `${when} · `}{kindLabel(c)}{c.owner ? ` · ${c.owner}` : ''}</span>
 												</button>
 											</Tooltip>
 										{:else}
@@ -622,8 +652,7 @@
 					</div>
 				{/each}
 
-				<!-- Releases sit in a footer so the top axis is months alone; phase is a tint
-				     here with no label, since the release that opens it names it. -->
+				<!-- Releases sit in a footer so the top axis is months alone. -->
 				<div class="label head foot">Release</div>
 				<div class="track foot">{@render releaseAxis()}</div>
 
@@ -736,7 +765,6 @@
 			>
 				<div class="chips">
 					<Chip size="sm" cut="shield" color={r.bump === 'major' ? 'accent' : r.bump === 'minor' ? 'cyan' : 'default'}>{r.bump}</Chip>
-					<Chip size="sm">{r.phase}</Chip>
 					{#if r.proposed}<Chip size="sm" color="warn">proposed, not decided</Chip>{/if}
 					<Chip size="sm">{targeted.length} cards</Chip>
 					{#if r.gates.length}<Chip size="sm">{r.gates.length} gates</Chip>{/if}
@@ -778,6 +806,10 @@
 					<dt>Lives in</dt>
 					<dd>{c.surfaces.join(', ')}</dd>
 				{/if}
+				{#if c.platforms.length}
+					<dt>GA on</dt>
+					<dd>{c.platforms.map((p) => PLATFORM_LABEL[p]).join(', ')}</dd>
+				{/if}
 				<dt>Due</dt>
 				<dd>{rel ? `${rel.version} · ${fmtDate(rel.date)}` : windowLabel(c)}</dd>
 				{#if c.owner ?? area?.owner}
@@ -789,10 +821,20 @@
 			<div class="chips">
 				{#if c.pillar}<Chip color="cyan">{pillarName(c.pillar)}</Chip>{/if}
 				<Chip color={c.kind === 'new' ? 'warn' : 'default'}>{kindLabel(c)}</Chip>
+				{#if c.stage}<Chip color={c.stage === 'ga' ? 'success' : c.stage === 'beta' ? 'cyan' : 'warn'}>{STAGE_LABEL[c.stage]}</Chip>{/if}
 			</div>
 
 			{#if c.summary}<p class="summary">{c.summary}</p>{/if}
 			{#if c.description}<p class="muted">{c.description}</p>{/if}
+
+			{#if c.docs.length}
+				<SectionBar label="Docs · {c.docs.length}" />
+				<ul class="list docs-list">
+					{#each c.docs as d (d.url)}
+						<li><a class="doc-link" href={d.url} target="_blank" rel="noopener noreferrer">{d.title} ↗</a></li>
+					{/each}
+				</ul>
+			{/if}
 
 			{#if shipped.length}
 				<SectionBar label="Shipped · {shipped.length}" />
@@ -850,7 +892,6 @@
 		<div class="drawer">
 			<div class="chips">
 				<Chip cut="shield" color={r.bump === 'major' ? 'accent' : r.bump === 'minor' ? 'cyan' : 'default'}>{r.bump}</Chip>
-				<Chip>{r.phase}</Chip>
 				{#if r.proposed}<Chip color="warn">proposed cadence, not decided</Chip>{/if}
 				{#if r.current}<Chip color="success" lead="dot" pulse>current version</Chip>{/if}
 			</div>
@@ -917,7 +958,7 @@
 	.milestones .now b {
 		color: var(--palette-rose);
 	}
-	.milestones .beta b,
+	.milestones .phase b,
 	.progress .warn {
 		color: var(--palette-amber);
 	}
@@ -995,7 +1036,7 @@
 	/* A month never gets narrower than --month-w: a long horizon scrolls rather
 	   than squeezing every bar into a sliver. */
 	/* Lanes share the viewport height so the whole chart fits on one screen: the
-	   fixed rows (month, phase, releases) and each row's padding come off first.
+	   fixed rows (month, releases) and each row's padding come off first.
 	   Most cards are due-by bars starting today, so they overlap and packing
 	   cannot save lanes; only the lane height can give. */
 	.gantt {
@@ -1081,18 +1122,6 @@
 		text-transform: uppercase;
 		color: var(--fg-muted);
 		white-space: nowrap;
-	}
-	.phase {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-	}
-	.phase-beta,
-	.swatch.phase-key {
-		background: color-mix(in srgb, var(--palette-amber) 8%, transparent);
-	}
-	.phase-ga {
-		background: var(--accent-faint);
 	}
 	.later-rel {
 		font-family: var(--mono);
@@ -1364,6 +1393,27 @@
 	.badge.bad {
 		border-color: var(--palette-rose);
 		color: var(--palette-rose);
+	}
+	.doc-link {
+		font-family: var(--mono);
+		font-size: var(--t-small);
+		color: var(--accent);
+	}
+	.docs-list {
+		list-style: none;
+		padding: 0;
+	}
+	.badge.stage-alpha {
+		border-color: var(--palette-amber);
+		color: var(--palette-amber);
+	}
+	.badge.stage-beta {
+		border-color: var(--palette-cyan);
+		color: var(--palette-cyan);
+	}
+	.badge.stage-ga {
+		border-color: var(--palette-emerald);
+		color: var(--palette-emerald);
 	}
 	.badge.founder {
 		border-color: var(--palette-emerald);

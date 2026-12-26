@@ -2,6 +2,7 @@
   "/actions": [
     "ActionsMenu",
     "ExportMenu",
+    "Save",
     "Icon"
   ],
   "/alert-blade": [
@@ -83,10 +84,13 @@
     "MeshMembrane",
     "Sparkline",
     "PeerCard",
+    "LiveRoster",
     "CodeBlock",
+    "CodeTabs",
     "ConfigBlock",
     "ConsensusBar",
     "Timeline",
+    "RecordList",
     "CollapsibleStack",
     "CollapsibleStackRow",
     "SheetDrawer",
@@ -94,6 +98,8 @@
     "TableFoot",
     "TablePager",
     "FilterToolbar",
+    "StatStrip",
+    "Panel",
     "BulkActionBar",
     "Select",
     "Icon"
@@ -182,6 +188,7 @@
   ],
   "/primitives": [
     "Button",
+    "SegmentGroup",
     "ChipStudio",
     "StatusDot",
     "StatusBadge",

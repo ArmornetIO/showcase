@@ -81,6 +81,27 @@ async function loadExec(execUrl: string): Promise<GoConstructor> {
 	return defined;
 }
 
+/** Wraps a Go callback so that a failure it returns is thrown: Go has no way to
+ *  throw into JavaScript. `ExportSync` in wasm/bridge finds this on globalThis as
+ *  `__goThrows`. It is here and not compiled by the module because that takes
+ *  `eval`, which a page's script policy refuses. */
+function goThrows(go: (...args: unknown[]) => unknown) {
+	return (...args: unknown[]) => {
+		const out = go(...args) as { __goError?: Error } | null | undefined;
+		if (out?.__goError) throw out.__goError;
+		return out;
+	};
+}
+
+/** `sha256:<hex>` of a module's bytes. Empty where the page is not a secure
+ *  context (plain http off localhost), which has no `crypto.subtle`. */
+async function digest(bytes: Response): Promise<string> {
+	const buf = await bytes.arrayBuffer();
+	if (!globalThis.crypto?.subtle) return '';
+	const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+	return 'sha256:' + Array.from(sum, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Memoised per URL rather than per module: there is more than one Go module in
  *  this tree now — the transport and, on the game route, the rules engine — and
  *  a single flag would have let the second load clobber the first's namespace. */
@@ -112,7 +133,22 @@ export function loadWasmModule<T>(
 
 		const go = new GoCtor();
 		await mustBeBuilt(wasmUrl, /^application\/wasm$/i);
-		const res = await WebAssembly.instantiateStreaming(fetch(wasmUrl), go.importObject);
+		// The bytes are compiled and hashed from one download, the compile still
+		// streaming. The digest is the module's version: modules carry none of
+		// their own, so an unchanged one rebuilds to the same bytes.
+		const fetched = await fetch(wasmUrl);
+		if (!fetched.body) throw new Error(`${wasmUrl} — empty response, ${FIX}`);
+		const [forCompile, forDigest] = fetched.body.tee();
+		const [res, version] = await Promise.all([
+			WebAssembly.instantiateStreaming(
+				new Response(forCompile, { headers: fetched.headers }),
+				go.importObject
+			),
+			digest(new Response(forDigest))
+		]);
+
+		// Before the module runs: its main publishes the exports that need it.
+		(globalThis as unknown as Record<string, unknown>).__goThrows = goThrows;
 
 		// Deliberately NOT awaited. The module's main parks forever on purpose:
 		// returning from it would tear down the Go runtime under the callbacks
@@ -124,6 +160,8 @@ export function loadWasmModule<T>(
 		if (!published) {
 			throw new Error(`${wasmUrl} ran but published no ${globalName} namespace`);
 		}
+		// Read by the module when it connects (bridge.Namespace.Version).
+		(published as Record<string, unknown>).version = version;
 		return published as T;
 	})();
 

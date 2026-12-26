@@ -76,6 +76,16 @@
 	.icon-btn-sm { width: 22px; height: 22px; }
 	.icon-btn-md { width: 28px; height: 28px; }
 	.icon-btn-lg { width: 36px; height: 36px; }
+	/* A finger needs ~44px. Grow the hit area, not the box, so nothing moves: on
+	   a phone the 22px Close buttons on drawers were a near miss every time. */
+	@media (pointer: coarse) {
+		.icon-btn { position: relative; }
+		.icon-btn::after {
+			content: '';
+			position: absolute;
+			inset: min(0px, calc((100% - 44px) / 2));
+		}
+	}
 
 	/* ── Variants ─────────────────────────────────────────────────────────── */
 	.icon-btn-default:hover {

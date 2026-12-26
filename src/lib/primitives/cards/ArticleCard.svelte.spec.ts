@@ -30,4 +30,11 @@ describe('ArticleCard', () => {
 		await expect.element(page.getByText('Jane Doe')).toBeInTheDocument();
 		await expect.element(page.getByText('JD')).toBeInTheDocument();
 	});
+
+	it('drops the byline and read time when a doc has neither', async () => {
+		render(ArticleCard, { index: 2, category: 'HOW-TO', title: 'Quickstart', excerpt: 'Install.', href: '/docs/q' });
+		await expect.element(page.getByText('Quickstart')).toBeInTheDocument();
+		await expect.element(page.locator('.ac-author')).not.toBeInTheDocument();
+		await expect.element(page.locator('.ac-meta-dot')).not.toBeInTheDocument();
+	});
 });

@@ -29,9 +29,23 @@
 	import { DOCKED, DARK, stepDrone, beam, droneGoal, lightLevel, type Drone } from './insider/drone.js';
 	import { doorStates, stepDoors, doorAt, toggle, leafModel, leafMesh, withDoors, type DoorState } from './insider/doors.js';
 	import type { SwingDoor } from './insider/office.js';
-	import OfficeHud, { type OfficeActions, type Refusal } from './insider/OfficeHud.svelte';
+	import OfficeHud, { type MeetingChat, type OfficeActions, type Refusal, type Resumed } from './insider/OfficeHud.svelte';
 	import GameMenu from './hud/GameMenu.svelte';
-	import { armColors, meshFigure, STILL, STRIDE_M, type FigureLook } from './insider/figures.js';
+	import TouchControls, { padTuning, touchPad } from './insider/TouchControls.svelte';
+	import {
+		armColors,
+		meshFigure,
+		meshMotion,
+		motionFrame,
+		motionPose,
+		MOTIONS,
+		STATION_MOTION,
+		STILL,
+		STRIDE_M,
+		type FigureGroup,
+		type FigureLook,
+		type Motion
+	} from './insider/figures.js';
 	import { armBoxes, armModel } from './insider/arms.js';
 	import { hazardMarks, shiftMarks } from './insider/shift-list.js';
 	import { navGrid, route, type NavGrid, type Point2 } from './insider/nav.js';
@@ -111,6 +125,8 @@
 		figures?: Record<string, FigureLook>;
 		/** The last move the office said no to, and when. */
 		refusal?: Refusal | null;
+		/** Set when this shift was brought back by a server restart. */
+		resumed?: Resumed | null;
 		/** Drawn as a backdrop: the start screen's office (insider/OfficeTour).
 		 *  The default map at its default seed, filling its parent rather than
 		 *  the window, with no HUD, no dev tools and no keys or mouse taken. */
@@ -120,6 +136,12 @@
 		/** A simulation's autopilot (internal/sim.svelte.ts): walk this job's
 		 *  stations in turn and work each one, in place of the keys. */
 		pilot?: boolean;
+		/** Off: the map's own walk-in cues (LOCAL_CUES) stay quiet, for a
+		 *  camera flown over the floor rather than walked into a room. */
+		localCues?: boolean;
+		/** A meeting's talk, handed to the HUD. Absent until the office can
+		 *  carry words between players. */
+		chat?: MeetingChat;
 	}
 	let {
 		others = [],
@@ -131,9 +153,12 @@
 		follow,
 		figures = {},
 		refusal = null,
+		resumed = null,
 		tour = false,
 		tourMap,
-		pilot = false
+		pilot = false,
+		localCues = true,
+		chat
 	}: Props = $props();
 
 	// ── Lighting cues (insider/lighting.ts) ───────────────────────────────────
@@ -334,6 +359,10 @@
 	 *  and the one the crosshair is on with nothing in the way. Drawn only on
 	 *  this screen; written only when they change. */
 	let liftable = $state<string | null>(null);
+	/** Whether that one is facing you: the office's lift cone, measured as the
+	 *  server measures it (match.go sees), from their relayed pose and yours. */
+	let liftSeen = $state<boolean | null>(null);
+	const LIFT_CONE = (OFFICE_DATA.badges.liftCone * Math.PI) / 180;
 	let aimed = $state<string | null>(null);
 	const SIGHT = { x: 0.05, y: 0.05, z: 0.05 };
 
@@ -357,6 +386,7 @@
 	function placeMarks(vp: Float32Array, w: number, h: number) {
 		const p = walker.pos;
 		let best = Infinity, lit: HTMLElement | null = null;
+		const placed: { el: HTMLElement; s: (typeof targets)[number]; x: number; y: number; edge: string | null; d: number }[] = [];
 		for (const [i, s] of targets.entries()) {
 			const el = marks[i];
 			if (!el) continue;
@@ -367,19 +397,98 @@
 			let sx = ((cx / cw + 1) / 2) * w, sy = ((1 - cy / cw) / 2) * h;
 			const pad = 48;
 			const on = cw > 0.1 && sx > pad && sx < w - pad && sy > pad && sy < h - pad;
+			let edge: string | null = null;
 			if (!on) {
 				const right = (s.x - p.x) * Math.cos(look.yaw) + (s.z - p.z) * Math.sin(look.yaw) > 0;
 				sx = right ? w - 16 : 16;
 				sy = cw > 0.1 ? Math.min(h - pad, Math.max(pad, sy)) : h / 2;
-				el.dataset.edge = right ? 'r' : 'l';
-			} else delete el.dataset.edge;
-			el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+				edge = right ? 'r' : 'l';
+			}
 			const d = Math.hypot(s.x - p.x, s.z - p.z);
-			el.querySelector('.wp-m')!.textContent = `${Math.round(d)}m`;
-			el.removeAttribute('data-lit');
+			placed.push({ el, s, x: sx, y: sy, edge, d });
 			if (d < best) [best, lit] = [d, el];
 		}
+		// A marker's words never sit on the HUD's or on another marker's: the
+		// next one and then the nearest keep theirs, the rest shrink to their
+		// icon and distance.
+		const taken = markKeepOut(w, h);
+		placed.sort((a, b) => Number(b.s.next) - Number(a.s.next) || a.d - b.d);
+		for (const m of placed) {
+			const full = markBox(m.x, m.y, m.edge, m.s.label.length * (m.s.next ? 7.4 : 6.4) + 16, m.s.next ? 74 : 54);
+			const hit = (r: number[]) => taken.some((t) => r[0] < t[0] + t[2] && t[0] < r[0] + r[2] && r[1] < t[1] + t[3] && t[1] < r[1] + r[3]);
+			const compact = hit(full);
+			const small = markBox(m.x, m.y, m.edge, 44, 46);
+			// Even its icon would land on words: it stays, faint, behind them.
+			const faded = compact && hit(small);
+			taken.push(compact ? small : full);
+			if (compact) m.el.dataset.compact = '';
+			else delete m.el.dataset.compact;
+			if (faded) m.el.dataset.faded = '';
+			else delete m.el.dataset.faded;
+			if (m.edge) m.el.dataset.edge = m.edge;
+			else delete m.el.dataset.edge;
+			m.el.style.transform = `translate(${m.x.toFixed(1)}px, ${m.y.toFixed(1)}px)`;
+			m.el.querySelector('.wp-m')!.textContent = `${Math.round(m.d)}m`;
+			m.el.removeAttribute('data-lit');
+		}
 		if (!anyNext) lit?.setAttribute('data-lit', '');
+	}
+	/** A marker's box on screen: centred on its point, or hugging the edge it rides. */
+	const markBox = (x: number, y: number, edge: string | null, bw: number, bh: number) =>
+		edge === 'l' ? [x, y - bh / 2, bw, bh] : edge === 'r' ? [x - bw, y - bh / 2, bw, bh] : [x - bw / 2, y - bh / 2, bw, bh];
+	/** Where the HUD's own words are: the scoreboard, the radar, your shift
+	 *  list and news, the crosshair's lines above and below, the bottom row. */
+	const markKeepOut = (w: number, h: number): number[][] => [
+		[w / 2 - 250, 0, 500, 112],
+		[0, 0, 220, 250],
+		[w - 310, 40, 310, 440],
+		[w / 2 - 320, h / 2 - 90, 640, 350],
+		[0, h - 170, w, 170]
+	];
+
+	// ── What coworkers are seen doing (insider/figures.ts MOTIONS) ───────────
+	/** One-off motions on a coworker, from what the office tells everybody:
+	 *  whoever called the meeting waves, a Threat Hunter's trial opens with
+	 *  them pointing, and the votes, told to all at the count, go up as hands.
+	 *  Nothing else names who did what, by design (reach.go). */
+	const gestures = new Map<string, { motion: Motion; at: number }>();
+	let meetingSeen = '';
+	let votesSeen: string | null = null;
+	$effect(() => {
+		const mt = office?.meeting;
+		const called = mt?.calledBy ? `${mt.kind}|${mt.calledBy}` : '';
+		if (called && called !== meetingSeen) gestures.set(mt!.calledBy, { motion: mt!.kind === 'trial' ? 'point' : 'wave', at: performance.now() });
+		meetingSeen = called;
+		const votes = office?.lastMeeting?.votes;
+		const counted = votes ? JSON.stringify(votes) : '';
+		// A count already in the view when it opened is old news.
+		if (votesSeen !== null && counted && counted !== votesSeen)
+			for (const [seat, choice] of Object.entries(votes!)) if (choice && choice !== 'skip') gestures.set(seat, { motion: 'vote', at: performance.now() });
+		votesSeen = counted;
+	});
+	/** Standing this long inside a station's ring, facing it, is working it.
+	 *  The office never says who is working what; the pose already does. */
+	const WORK_STILL_S = 0.4;
+	/** Each seat's own offset into a looping motion, so two coworkers side by
+	 *  side are not in step. */
+	const seatPhase = (seat: string) => [...seat].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 97;
+	/** What a coworker is doing, if anything but walking or standing about. */
+	function motionOf(seat: string, s: { x: number; z: number; yaw: number; still: number }, now: number): { motion: Motion; frame: number } | null {
+		const g = gestures.get(seat);
+		if (g) {
+			const frame = motionFrame(g.motion, (now - g.at) / 1000);
+			if (frame !== null) return { motion: g.motion, frame };
+			gestures.delete(seat);
+		}
+		const own = now / 1000 + seatPhase(seat);
+		if (office?.players.some((p) => p.seatId === seat && p.escorted)) return { motion: 'escorted', frame: motionFrame('escorted', own)! };
+		if (!office || office.meeting || office.phase === 'over' || s.still < WORK_STILL_S) return null;
+		const st = OFFICE_DATA.stations.find((x) => Math.hypot(x.x - s.x, x.z - s.z) <= x.radius && STATION_MOTION[x.kind]);
+		if (!st) return null;
+		const dx = st.x - s.x, dz = st.z - s.z, d = Math.hypot(dx, dz);
+		if (d > 0.8 && dx * Math.sin(s.yaw) - dz * Math.cos(s.yaw) <= 0) return null;
+		const motion = STATION_MOTION[st.kind];
+		return { motion, frame: motionFrame(motion, own)! };
 	}
 
 	// The server places players — the shift start, a meeting — and says so with
@@ -429,13 +538,40 @@
 			}
 			return;
 		}
-		if (!pilotPath.length) pilotPath = route(nav, p, st) ?? [{ x: st.x, z: st.z }];
+		stepToward(st, dt);
+	}
+	/** One step along the floor's own route to a station, at walking speed. */
+	function stepToward(st: OfficeStation, dt: number) {
+		if (!nav) return;
+		const p = walker.pos;
+		if (!pilotPath.length) pilotPath = route(nav, p, st) ?? [];
+		// No way round, or already in the goal's cell: straight at it.
+		if (!pilotPath.length) pilotPath = [{ x: st.x, z: st.z }];
 		const to = pilotPath[0], dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz);
 		const step = gameDev.tuning.walkSpeed * dt;
 		if (d <= step) pilotPath.shift();
 		const k = d > 1e-3 ? Math.min(1, step / d) : 1;
 		if (d > 1e-3) look.yaw = Math.atan2(dx, -dz);
 		walker = { ...walker, mode: 'ground', vel: { x: 0, y: 0, z: 0 }, pos: { x: p.x + dx * k, y: p.y, z: p.z + dz * k } };
+	}
+
+	// A development build's way for a script to walk you to a station, along
+	// the same route the autopilot takes. Stripped from production builds.
+	let devGoal: OfficeStation | null = null;
+	if (import.meta.env.DEV) {
+		$effect(() => {
+			const w = window as unknown as { __insiderWalk?: (to: string) => boolean; __insiderArrived?: () => boolean };
+			w.__insiderWalk = (to) => {
+				devGoal = OFFICE_DATA.stations.find((s) => s.id === to || s.name.toLowerCase() === to.toLowerCase()) ?? null;
+				pilotPath = [];
+				return !!devGoal;
+			};
+			w.__insiderArrived = () => !devGoal;
+			return () => {
+				delete w.__insiderWalk;
+				delete w.__insiderArrived;
+			};
+		});
 	}
 
 	function respawn() {
@@ -473,10 +609,11 @@
 		const k = (c: string) => (held.has(c) ? 1 : 0);
 		look.yaw += (k('ArrowRight') - k('ArrowLeft')) * TURN * frameDt;
 		look.pitch = Math.max(-1.3, Math.min(1.3, look.pitch + (k('ArrowUp') - k('ArrowDown')) * LOOK * frameDt));
-		const forward = k('KeyW') - k('KeyS') - stick.y;
-		const strafe = k('KeyD') - k('KeyA') + stick.x;
-		const run = held.has('ShiftLeft') || held.has('ShiftRight') || stickRun;
-		const tuning = gameDev.tuning;
+		const still = taskOpen ? 0 : 1;
+		const forward = (k('KeyW') - k('KeyS') + pad.forward) * still;
+		const strafe = (k('KeyD') - k('KeyA') + pad.strafe) * still;
+		const run = held.has('ShiftLeft') || held.has('ShiftRight') || pad.run;
+		const tuning = padTuning(gameDev.tuning, pad);
 		const dt = frameDt * gameDev.timeScale;
 		drone = stepDrone(hasDrone ? drone : { ...drone, out: false }, dt);
 		stepDoors(doors, dt);
@@ -493,6 +630,11 @@
 			acc = 0;
 		} else if (pilot) {
 			steerPilot(dt);
+			acc = 0;
+		} else if (devGoal) {
+			const p = walker.pos;
+			if (Math.hypot(devGoal.x - p.x, devGoal.z - p.z) <= devGoal.radius * 0.6) devGoal = null;
+			else stepToward(devGoal, dt);
 			acc = 0;
 		} else if (gameDev.noclip) {
 			// Flying is not physics: move the feet along the view and let the walker
@@ -512,7 +654,7 @@
 			};
 			acc = 0;
 		} else {
-			const input = { forward, strafe, yaw: look.yaw, run, jump: held.has('Space') };
+			const input = { forward, strafe, yaw: look.yaw, run, jump: !taskOpen && (held.has('Space') || pad.jump) };
 			acc += dt;
 			let n = 0;
 			for (; acc >= DT && n < MAX_STEPS; n++, acc -= DT) walker = stepWalker(world, walker, input, DT, tuning);
@@ -530,7 +672,7 @@
 		const p = walker.pos;
 		const st = OFFICE_DATA.stations.find((s) => Math.hypot(s.x - p.x, s.z - p.z) <= s.radius) ?? null;
 		const zk = zoneAt(p.x, p.z);
-		for (const c of LOCAL_CUES[map.def.id] ?? [])
+		for (const c of localCues ? (LOCAL_CUES[map.def.id] ?? []) : [])
 			if ((c.zone && c.zone === zk && zk !== zone) || (c.station && c.station === st?.id && st.id !== station?.id)) fireLocal(c.cue);
 		station = st;
 		zone = zk;
@@ -543,14 +685,46 @@
 		}
 		wasDark = dark;
 		droneHud = drone;
+		airborne = walker.mode !== 'ground';
 		const d = follow ? null : doorAt(doors, p);
 		doorHint = d ? `E · ${d.shut ? 'open' : 'shut'} door` : null;
 	}
 
+	/** Something in front of you the HUD offers under the crosshair. */
+	const inFront = $derived(office?.phase === 'playing' && (!!station || !!office.me?.channel || !!liftable || !!aimed));
+	/** The controls, in full for a first look: until the first step, or 20 s. */
+	let controlsFull = $state(true);
+	let controlsKept = false;
+	$effect(() => {
+		const t = setTimeout(() => !controlsKept && (controlsFull = false), 20_000);
+		return () => clearTimeout(t);
+	});
+	const MOVES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+	/** A task's mini-game is open over the view (OfficeHud): no walking or
+	 *  looking until it closes, and the mouse is handed back to the page. */
+	let taskOpen = false;
+	let lockedBefore = false;
+	function busy(open: boolean) {
+		taskOpen = open;
+		held.clear();
+		if (open) {
+			lockedBefore = document.pointerLockElement === canvas;
+			if (lockedBefore) document.exitPointerLock();
+		} else if (lockedBefore) {
+			// Taken back if the close came from a click or a key; a game that
+			// closed on its own leaves the click-to-look hint instead.
+			capture();
+		}
+	}
+
 	const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight']);
 	function onKey(e: KeyboardEvent) {
-		if ((e.target as HTMLElement)?.closest?.('input, textarea')) return;
+		if (taskOpen) return;
+		if ((e.target as HTMLElement)?.closest?.('input, textarea, select, [data-own-keys]')) return;
 		if (e.type === 'keydown' && !e.repeat) {
+			if (e.code === 'KeyH') [controlsFull, controlsKept] = [!controlsFull, true];
+			else if (MOVES.has(e.code) && controlsFull && !controlsKept) controlsFull = false;
 			if (e.code === 'KeyF' && hasDrone) {
 				drone = { ...drone, out: !drone.out };
 				droneAuto = false;
@@ -568,46 +742,25 @@
 	let locked = $state(false);
 	let mapOpen = $state(false);
 	function capture() {
-		if (tour) return;
+		if (tour || taskOpen) return;
 		if (touchUi) return; // iOS has no pointer lock, and a drag-to-look ends in a click
 		canvas?.requestPointerLock()?.catch(() => {});
 	}
 	function onMouse(e: MouseEvent) {
-		if (!locked) return;
+		if (!locked || taskOpen) return;
 		look.yaw += e.movementX * MOUSE;
 		look.pitch = Math.max(-1.3, Math.min(1.3, look.pitch - e.movementY * MOUSE));
 	}
 
 	// ── Touch ─────────────────────────────────────────────────────────────────
-	// A phone has no pointer lock and no keys: the left thumb walks a stick, the
-	// right drags the view. The walker only takes a direction and walk-or-run,
-	// so the stick is a direction until it is pushed to the rim, which runs.
+	// A phone has no pointer lock and no keys: the left thumb walks a stick and
+	// the right jumps (insider/TouchControls.svelte); a drag anywhere else on
+	// the canvas looks.
 	let touchUi = $state(typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
-	const STICK_R = 48; // px, the knob's travel
-	const DEAD = 0.2;
-	const RUN_AT = 0.85;
 	const TOUCH_LOOK = 0.005; // radians per pixel
-	let stick = $state({ x: 0, y: 0 });
-	const stickRun = $derived(Math.hypot(stick.x, stick.y) >= RUN_AT);
-	let stickAt: { id: number; x: number; y: number } | null = null;
-	function stickDown(e: PointerEvent) {
-		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		stickAt = { id: e.pointerId, x: r.left + r.width / 2, y: r.top + r.height / 2 };
-		stickMove(e);
-	}
-	function stickMove(e: PointerEvent) {
-		if (e.pointerId !== stickAt?.id) return;
-		let x = (e.clientX - stickAt.x) / STICK_R, y = (e.clientY - stickAt.y) / STICK_R;
-		const m = Math.hypot(x, y);
-		if (m > 1) [x, y] = [x / m, y / m];
-		stick = m < DEAD ? { x: 0, y: 0 } : { x, y };
-	}
-	function stickUp(e: PointerEvent) {
-		if (e.pointerId !== stickAt?.id) return;
-		stickAt = null;
-		stick = { x: 0, y: 0 };
-	}
+	const pad = touchPad();
+	/** Off the ground, for the jump slot; copied at the HUD's 10Hz. */
+	let airborne = $state(false);
 
 	let lookAt: { id: number; x: number; y: number } | null = null;
 	function lookDown(e: PointerEvent) {
@@ -664,11 +817,18 @@
 		/** Where each other player is DRAWN. Poses land at 10Hz; easing toward
 		 *  them is what keeps a figure walking rather than teleporting. `phase`
 		 *  is how far through its walk cycle the distance covered has carried it. */
-		const shown = new Map<string, { x: number; y: number; z: number; yaw: number; phase: number; moving: boolean }>();
+		const shown = new Map<string, { x: number; y: number; z: number; yaw: number; phase: number; moving: boolean; still: number }>();
+		type GpuGroup = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number; rgb: RGB; emits: boolean };
 		/** Each seat's character on the GPU, rebuilt when its look changes. By
 		 *  content: the lobby hands over new objects on every snapshot, and
-		 *  re-meshing a walk cycle per broadcast would be the frame budget. */
-		const bodies = new Map<string, { look: FigureLook; key: string; groups: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number; rgb: RGB; emits: boolean }[] }>();
+		 *  re-meshing a walk cycle per broadcast would be the frame budget. Its
+		 *  motions are meshed only once somebody is seen doing one. */
+		const bodies = new Map<string, { look: FigureLook; key: string; groups: GpuGroup[]; motions: Map<Motion, GpuGroup[]> }>();
+		const toGpu = (meshed: FigureGroup[]): GpuGroup[] =>
+			meshed.map((g) => {
+				const buffer = createBuffer(gl, g.verts);
+				return { vao: createVao(gl, prog, [{ buffer, attribs: MAP_ATTRIBS }]), buffer, count: g.count, rgb: gpu.tone(g.color), emits: g.emits };
+			});
 		function bodyFor(seat: string, look: FigureLook) {
 			const had = bodies.get(seat);
 			if (had?.look === look) return had;
@@ -677,17 +837,20 @@
 				had.look = look;
 				return had;
 			}
-			for (const g of had?.groups ?? []) {
+			for (const g of [...(had?.groups ?? []), ...[...(had?.motions.values() ?? [])].flat()]) {
 				gl.deleteBuffer(g.buffer);
 				gl.deleteVertexArray(g.vao);
 			}
-			const groups = meshFigure(look).map((g) => {
-				const buffer = createBuffer(gl, g.verts);
-				return { vao: createVao(gl, prog, [{ buffer, attribs: MAP_ATTRIBS }]), buffer, count: g.count, rgb: gpu.tone(g.color), emits: g.emits };
-			});
-			const body = { look, key, groups };
+			const body = { look, key, groups: toGpu(meshFigure(look)), motions: new Map<Motion, GpuGroup[]>() };
 			bodies.set(seat, body);
 			return body;
+		}
+		/** A motion's frames for a seat, meshed the first time they are wanted. */
+		function motionFor(seat: string, look: FigureLook, motion: Motion) {
+			const body = bodyFor(seat, look);
+			let groups = body.motions.get(motion);
+			if (!groups) body.motions.set(motion, (groups = toGpu(meshMotion(look, motion))));
+			return groups;
 		}
 		let poseAt = 0;
 		/** Your arms: their colours by look, and how far through a stride and
@@ -856,7 +1019,7 @@
 
 			glc.resize();
 			gl.useProgram(prog);
-			const eye = walkerEye(walker);
+			const eye = walkerEye(walker, padTuning(gameDev.tuning, pad));
 			const goal = droneGoal(drone, eye, look.yaw, now / 1000);
 			dp ??= { ...goal };
 			const fly = Math.min(1, frameDt * 5);
@@ -979,7 +1142,7 @@
 			const me = walker.pos, fx = Math.sin(look.yaw), fz = -Math.cos(look.yaw);
 			const acting = !follow && office?.phase === 'playing';
 			const gone = acting ? office!.players.filter((p) => p.escorted).map((p) => p.seatId) : [];
-			let lift: { seat: string; x: number; z: number; off: number } | null = null;
+			let lift: { seat: string; x: number; z: number; off: number; seen: boolean } | null = null;
 			let aim: { seat: string; x: number; z: number; along: number } | null = null;
 			const inReach = new Set<string>();
 			for (const o of others) {
@@ -989,7 +1152,7 @@
 					continue;
 				}
 				let s = shown.get(o.seat);
-				if (!s) shown.set(o.seat, (s = { ...o, phase: 0, moving: false }));
+				if (!s) shown.set(o.seat, (s = { ...o, phase: 0, moving: false, still: 0 }));
 				const px = s.x, pz = s.z;
 				// Eased toward the latest pose, a bot's as a person's: the office
 				// walks its bots and relays every step.
@@ -1000,13 +1163,17 @@
 				const moved = Math.hypot(s.x - px, s.z - pz);
 				s.phase = (s.phase + moved / STRIDE_M) % 1;
 				s.moving = moved > 0.3 * frameDt;
+				s.still = s.moving ? 0 : s.still + frameDt;
 				if (acting && !gone.includes(o.seat)) {
 					const dx = s.x - me.x, dz = s.z - me.z, d = Math.hypot(dx, dz);
 					const along = dx * fx + dz * fz, across = Math.abs(dx * fz - dz * fx);
 					if (d <= LIFT_REACH) {
 						inReach.add(o.seat);
 						const off = d > 1e-3 ? Math.acos(Math.max(-1, Math.min(1, along / d))) : 0;
-						if (!lift || off < lift.off) lift = { seat: o.seat, x: s.x, z: s.z, off };
+						// From them to you, against where they face (yaw 0 looks down −z).
+						const turn = Math.atan2(-dx, dz) - s.yaw;
+						const seen = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) <= LIFT_CONE;
+						if (!lift || off < lift.off) lift = { seat: o.seat, x: s.x, z: s.z, off, seen };
 					}
 					if (along > 0 && along <= AIM_M && across <= AIM_HALF && (!aim || along < aim.along)) aim = { seat: o.seat, x: s.x, z: s.z, along };
 				}
@@ -1022,8 +1189,9 @@
 				// A figure faces its local +z (the visor is at −n); this turns that
 				// to the walker's forward for `yaw`, (sin, 0, −cos).
 				gl.uniformMatrix4fv(U.model, false, new Float32Array([-c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, -c, 0, s.x, s.y, s.z, 1]));
-				const frame = s.moving ? Math.floor(s.phase * FRAMES) % FRAMES : STILL;
-				for (const g of bodyFor(o.seat, look).groups) {
+				const doing = motionOf(o.seat, s, now);
+				const frame = doing ? doing.frame : s.moving ? Math.floor(s.phase * FRAMES) % FRAMES : STILL;
+				for (const g of doing ? motionFor(o.seat, look, doing.motion) : bodyFor(o.seat, look).groups) {
 					gl.bindVertexArray(g.vao);
 					gl.uniform3fv(U.color, tint ? mix3(g.rgb, C.accent, tint) : g.rgb);
 					gl.uniform1f(U.lit, 1);
@@ -1038,6 +1206,8 @@
 			const nextLift = seen(lift) ? lift!.seat : null;
 			const nextAim = seen(aim) ? aim!.seat : null;
 			if (nextLift !== liftable) liftable = nextLift;
+			const nextSeen = nextLift && lift ? lift.seen : null;
+			if (nextSeen !== liftSeen) liftSeen = nextSeen;
 			if (nextAim !== aimed) aimed = nextAim;
 
 			// The drone: a body, four rotors and a lens that is the bulb. Drawn
@@ -1066,7 +1236,11 @@
 			if (!follow && !gameDev.chase) {
 				gl.clear(gl.DEPTH_BUFFER_BIT);
 				const c = armColorsFor(office?.me?.seatId ? figures[office.me.seatId] : undefined);
-				for (const b of armBoxes(glc.cssWidth / glc.cssHeight, armPhase, armAmp, !grounded)) {
+				// Your hands do the work you are seen doing at the station.
+				const at = office?.me?.channel && OFFICE_DATA.stations.find((x) => x.id === office!.me!.channel!.station);
+				const doing = at ? STATION_MOTION[at.kind] : undefined;
+				const work = doing ? motionPose(doing, (t / MOTIONS[doing].seconds) % 1) : undefined;
+				for (const b of armBoxes(glc.cssWidth / glc.cssHeight, armPhase, armAmp, !grounded, work)) {
 					gl.uniformMatrix4fv(U.model, false, armModel(armM, eye, look.yaw, look.pitch, b));
 					draw(figure, gl.TRIANGLES, b.part === 'hand' ? c.hand : c.sleeve, 1);
 				}
@@ -1126,7 +1300,7 @@
 	     data attributes are written there, not here; declared so Svelte keeps
 	     the CSS that keys on them. -->
 	{#each targets as s, i (s.id)}
-		<div class="wp" class:next={s.next} style:--tone="var({s.tone})" bind:this={marks[i]} data-lit={null} data-edge={null}>
+		<div class="wp" class:next={s.next} style:--tone="var({s.tone})" bind:this={marks[i]} data-lit={null} data-edge={null} data-compact={null} data-faded={null}>
 			<span class="wp-in">
 				<span class="wp-chev l"><Icon name="chevron-left" size={16} /></span>
 				<span class="wp-chev r"><Icon name="chevron-right" size={16} /></span>
@@ -1137,6 +1311,10 @@
 			</span>
 		</div>
 	{/each}
+	<!-- Before the HUD, so every HUD button sits over the stick's half. -->
+	{#if touchUi && !follow && !noGl && !tour}
+		<TouchControls {pad} {airborne} />
+	{/if}
 	{#if !noGl && !follow && !tour}
 		<div class="gear">
 			<GameMenu
@@ -1148,7 +1326,7 @@
 		</div>
 	{/if}
 	{#if !tour}
-		<div class="hud">
+		<div class="hud" class:touch={touchUi}>
 			<button type="button" class="radar" aria-label="Open the map" onclick={() => (mapOpen = true)}>
 				<Radar
 					world={composed.world}
@@ -1172,37 +1350,27 @@
 		</div>
 		<div class="reticle" class:hot={!!station && !!office} aria-hidden="true"></div>
 	{/if}
-	{#if touchUi && !follow && !noGl && !tour}
-		<div
-			class="stick"
-			class:run={stickRun}
-			onpointerdown={stickDown}
-			onpointermove={stickMove}
-			onpointerup={stickUp}
-			onpointercancel={stickUp}
-			aria-hidden="true"
-		>
-			<span class="knob" style:transform="translate({stick.x * STICK_R}px, {stick.y * STICK_R}px)"></span>
-		</div>
-		<button
-			class="jump"
-			aria-label="Jump"
-			onpointerdown={() => held.add('Space')}
-			onpointerup={() => held.delete('Space')}
-			onpointercancel={() => held.delete('Space')}
-			onpointerleave={() => held.delete('Space')}
-		>
-			<Icon name="chevron-up" size={28} />
-		</button>
-	{/if}
-	{#if !locked && !follow && !noGl}
-		<p class="hint">
-			{touchUi
-				? 'drag to look · stick walk · push to the rim to run · tap radar for map'
-				: `click to look · WASD walk · shift run · space jump · tab map${MAP_DOORS[mapDef.id]?.length ? ' · E door' : ''}${hasDrone ? ' · F drone' : ''}`}
+	<!-- Not over a station's prompt, a job's ring or a meeting: they sit where it would. -->
+	{#if !follow && !noGl && !tour && !office?.meeting && office?.phase !== 'over'}
+		<!-- How to move: on the side, out of the way. In full at the start, then
+		     folded to a key until it is asked for. -->
+		<p class="controls" class:touch={touchUi} class:full={controlsFull}>
+			{#if controlsFull}
+				{#each touchUi
+					? ['left thumb · walk', 'drag up past the rim · sprint', 'drag right · look', 'hold jump · launch']
+					: ['click · look', 'WASD · walk', 'shift · run', 'space · jump', 'tab · map', ...(MAP_DOORS[mapDef.id]?.length ? ['E · door'] : []), ...(hasDrone ? ['F · drone'] : []), 'H · hide this'] as line (line)}
+					<span class="ctl">{line}</span>
+				{/each}
+			{:else if !touchUi}
+				controls · H
+			{/if}
 		</p>
-	{:else if doorHint}
+	{/if}
+	<!-- Under the crosshair only when nothing in front of you needs it. -->
+	{#if !inFront && doorHint}
 		<p class="hint door">{doorHint}</p>
+	{:else if !inFront && !locked && !touchUi && !follow && !noGl && !office?.meeting && office?.phase !== 'over'}
+		<p class="hint">Click to look</p>
 	{/if}
 	{#if office && act}
 		<OfficeHud
@@ -1212,10 +1380,16 @@
 			{zone}
 			{act}
 			{liftable}
+			{liftSeen}
 			{aimed}
 			{refusal}
+			{resumed}
+			touch={touchUi}
 			{onleave}
 			look={office.me?.seatId ? figures[office.me.seatId] : undefined}
+			looks={figures}
+			{chat}
+			onbusy={busy}
 		/>
 	{/if}
 </div>
@@ -1250,57 +1424,20 @@
 		height: 100%;
 		touch-action: none;
 	}
-	.stick,
-	.jump {
-		position: absolute;
-		touch-action: none;
-		user-select: none;
-		-webkit-user-select: none;
-		border: 1.5px solid color-mix(in srgb, var(--fg) 35%, transparent);
-		border-radius: var(--r-pill);
-		background: color-mix(in srgb, var(--bg) 35%, transparent);
-	}
-	.stick {
-		left: calc(var(--sp-4) + env(safe-area-inset-left));
-		bottom: calc(var(--sp-4) + env(safe-area-inset-bottom));
-		width: 128px;
-		height: 128px;
-		display: grid;
-		place-items: center;
-	}
-	.knob {
-		width: 52px;
-		height: 52px;
-		border-radius: var(--r-pill);
-		background: color-mix(in srgb, var(--fg) 45%, transparent);
-		pointer-events: none;
-	}
-	.stick.run {
-		border-color: var(--accent);
-	}
-	.stick.run .knob {
-		background: var(--accent);
-	}
-	/* Above the case file, which holds the bottom-right corner. */
-	.jump {
-		right: calc(var(--sp-4) + env(safe-area-inset-right));
-		bottom: calc(var(--sp-4) + 96px + env(safe-area-inset-bottom));
-		width: 72px;
-		height: 72px;
-		display: grid;
-		place-items: center;
-		color: var(--fg);
-		padding: 0;
-	}
-	.jump:active {
-		border-color: var(--accent);
-		color: var(--accent);
-	}
 	.hud {
 		position: absolute;
 		top: var(--sp-4);
 		left: var(--sp-4);
 		width: 180px;
+	}
+	/* A phone's radar: small enough to leave the stick its half. */
+	.hud.touch {
+		top: 10px;
+		left: calc(env(safe-area-inset-left) + 12px);
+		width: 96px;
+	}
+	.hud.touch .radar {
+		height: 96px;
 	}
 	.radar {
 		display: block;
@@ -1380,6 +1517,14 @@
 	.wp:not(.next) .wp-label {
 		font-size: 9px;
 	}
+	/* Where its words would land on the HUD or another marker: icon and distance only. */
+	.wp:global([data-compact]) .wp-label,
+	.wp:global([data-compact]) .wp-next {
+		display: none;
+	}
+	.wp:global([data-faded]) .wp-in {
+		opacity: 0.2;
+	}
 	.wp-label,
 	.wp-m {
 		font-family: var(--mono);
@@ -1392,9 +1537,40 @@
 	.wp-m {
 		color: var(--fg);
 	}
+	/* Bottom left, over your plate: how to move, quiet. */
+	.controls {
+		position: absolute;
+		left: var(--sp-4);
+		bottom: calc(var(--sp-4) + 112px);
+		max-width: 440px;
+		margin: 0;
+		font-family: var(--mono);
+		font-size: var(--t-micro);
+		letter-spacing: 0.1em;
+		line-height: 1.6;
+		color: var(--fg-dim);
+		text-shadow: 0 1px 4px var(--bg);
+		opacity: 0.75;
+		pointer-events: none;
+	}
+	.controls.full {
+		opacity: 1;
+	}
+	/* One control a line, so a phrase never breaks across two. */
+	.ctl {
+		display: block;
+		white-space: nowrap;
+	}
+	.controls.touch {
+		left: calc(env(safe-area-inset-left) + 12px);
+		top: 204px;
+		bottom: auto;
+		max-width: 220px;
+	}
+	/* The crosshair's own line, where the work prompt would be. */
 	.hint {
 		position: absolute;
-		top: calc(50% + 20px);
+		top: calc(50% + 26px);
 		left: 50%;
 		transform: translateX(-50%);
 		margin: 0;
@@ -1411,7 +1587,6 @@
 	}
 	/* Above the reticle: the station prompt has the space under it. */
 	.hint.door {
-		top: calc(50% - 36px);
 		color: var(--fg);
 	}
 	.drone {

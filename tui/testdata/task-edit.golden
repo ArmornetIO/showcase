@@ -1,0 +1,16 @@
+ armornet ▸ setup · http://localhost:8080
+╭─ setup · http://localhost:8080 ──────────────────────────────────────╮
+│ ● Request an enrollment                                              │
+│                                                                      │
+│╭─ change server ────────────────────────────────────────────────────╮│
+││ server: http://localhost:8080                                      ││
+│╰────────────────────────────────────────────────────────────────────╯│
+│                                                                      │
+│ no output yet                                                        │
+│                                                                      │
+│                                                                      │
+│                                                                      │
+│                                                                      │
+│                                                                      │
+╰──────────────────────────────────────────────────────────────────────╯
+ <enter> start again  <esc> cancel  <:> command  <?> keys  <q> quit

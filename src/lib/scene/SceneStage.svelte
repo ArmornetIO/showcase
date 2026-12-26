@@ -55,9 +55,9 @@
 			const p = placement.get(o.id);
 			if (!p || !o.component) continue;
 			const hw = o.component.w / 2;
-			// Height is not authored, so approximate from the width. Framing a
-			// little generously beats clipping the payoff card.
-			const hh = (o.component.w * 0.6) / 2;
+			// Unauthored height is approximated from the width. Framing a little
+			// generously beats clipping the payoff card.
+			const hh = (o.component.h ?? o.component.w * 0.6) / 2;
 			minX = Math.min(minX, p.x - hw);
 			maxX = Math.max(maxX, p.x + hw);
 			minY = Math.min(minY, p.y - hh);

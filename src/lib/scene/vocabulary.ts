@@ -44,7 +44,7 @@ export interface Channel {
 
 export const NODE_STATES = ['healthy', 'degraded', 'offline'];
 export const EDGE_STYLES = Object.keys(EDGE_STYLE_DASH).concat(['scanning', 'encrypted', 'pulse']);
-export const NODE_TYPES = ['control-plane', 'agentic', 'proxy', 'daemon'];
+export const NODE_TYPES = ['server', 'agent', 'relay', 'library', 'external'];
 
 export const CHANNELS: Channel[] = [
 	// ── Mesh node ──────────────────────────────────────────────────────────
@@ -96,7 +96,7 @@ export const CHANNELS: Channel[] = [
 		type: 'step',
 		options: NODE_TYPES,
 		group: 'Form',
-		preset: 'proxy',
+		preset: 'relay',
 	},
 	{
 		id: 'node.label',

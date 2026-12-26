@@ -24,11 +24,19 @@
 	}
 	export interface CtxAction {
 		label: string;
+		/** What the action does when its label alone is generic ("New" →
+		 *  "New vendor"): the button's accessible name, and what the org's agent
+		 *  reads, so asked to "add a vendor" it can find the button. The label is
+		 *  still what shows. */
+		hint?: string;
 		icon?: IconName;
 		/** Greys the action and blocks the click — e.g. a form that is not fileable yet. */
 		disabled?: boolean;
 		/** Shows in-flight state on the action; implies disabled. */
 		loading?: boolean;
+		/** It only opens a drawer, dialog or menu, and saves nothing, so the org's
+		 *  agent may press it. Any other action is only pointed at. */
+		opens?: boolean;
 		onclick: () => void;
 	}
 </script>
@@ -36,8 +44,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../../icons/Icon.svelte';
-	import ActionsMenu, { type ActionMenuItem } from './ActionsMenu.svelte';
+	import { untrack } from 'svelte';
+	import ActionsMenu, { type ActionMenuAction, type ActionMenuItem } from './ActionsMenu.svelte';
 	import Select, { type SelectItem } from '../forms/Select.svelte';
+	import { registerButtonHook, registerChoiceHook, registerSearchHook } from '../../agent/fieldHook.js';
 
 	// Standardized per-page contextual menu, rendered in a page's LayoutHeader
 	// `eyebrowActions` snippet: active-filter chips · Filter dropdown (search +
@@ -140,6 +150,110 @@
 		...display
 	]);
 
+	// ── Page hooks ──────────────────────────────────────────────────────────────
+	// The whole strip is the org's agent's to read and work, on every page that
+	// renders one: search as `search`, each facet and the sort as a `choice`, and
+	// every action, ⋯ row and Display row as a `button`. A row inside a closed
+	// panel anchors on that panel's trigger. A view change runs as it arrives; an
+	// action is pressable only when it `opens` something. The panels' own Selects
+	// register nothing, since their rows are actions, not values.
+	type Reg = { release: () => void; changed: () => void };
+	let filterEl = $state<HTMLButtonElement | null>(null);
+	let displayEl = $state<HTMLButtonElement | null>(null);
+	let menuEl = $state<HTMLButtonElement | null>(null);
+	let primaryEl = $state<HTMLButtonElement | null>(null);
+	let secondaryEls = $state<(HTMLButtonElement | null)[]>([]);
+	let viewChanged: (() => void)[] = [];
+
+	const rowsOf = (items: ActionMenuItem[]) =>
+		items.filter((i): i is ActionMenuAction => !i.kind || i.kind === 'item');
+	const actionHook = (el: HTMLElement, a: CtxAction | ActionMenuAction, opens = a.opens ?? false): Reg =>
+		registerButtonHook({
+			el,
+			name: ('hint' in a && a.hint) || a.label,
+			label: ('hint' in a && a.hint) || a.label,
+			opens,
+			disabled: () => !!(a.disabled || ('loading' in a && a.loading)),
+			press: a.onclick
+		});
+
+	$effect(() => {
+		const regs: Reg[] = [];
+		if (primaryEl && primary) regs.push(actionHook(primaryEl, primary));
+		secondary.forEach((a, i) => {
+			const el = secondaryEls[i];
+			if (el) regs.push(actionHook(el, a));
+		});
+		if (menuEl) {
+			const el = menuEl;
+			regs.push(
+				registerButtonHook({ el, label: menuLabel, opens: true, disabled: () => false, press: () => el.click() })
+			);
+			for (const r of rowsOf(menu)) regs.push(actionHook(el, r));
+		}
+		// Display rows change how the page draws, never data.
+		if (displayEl) for (const r of rowsOf(display)) regs.push(actionHook(displayEl, r, true));
+		return () => regs.forEach((r) => r.release());
+	});
+
+	$effect(() => {
+		const regs: Reg[] = [];
+		if (filterEl) {
+			const el = filterEl;
+			const s = search;
+			if (s)
+				regs.push(
+					registerSearchHook({ el, placeholder: s.placeholder ?? 'Search…', value: () => s.value, set: s.set })
+				);
+			for (const g of filterGroups) {
+				const vals = g.options.map((o) => o.v);
+				regs.push(
+					registerChoiceHook({
+						el,
+						name: g.title,
+						value: () => (Array.isArray(g.current) ? g.current.join(', ') : g.current),
+						options: () => (Array.isArray(g.current) ? vals : [...new Set(['all', ...vals])]),
+						// ponytail: on a multi-select facet a select only adds; unticking stays
+						// the person's until a deselect param is worth adding to `choice`.
+						pick: (v) => (Array.isArray(g.current) ? !g.current.includes(v) && g.set(v) : g.set(v))
+					})
+				);
+			}
+		}
+		if (displayEl && sort) {
+			const el = displayEl;
+			const s = sort;
+			regs.push(
+				registerChoiceHook({
+					el,
+					name: 'sort-by',
+					value: () => s.key,
+					options: () => s.options.map((o) => o.v),
+					pick: (v) => s.set(v, s.dir)
+				}),
+				registerChoiceHook({
+					el,
+					name: 'sort-direction',
+					value: () => s.dir,
+					options: () => ['asc', 'desc'],
+					pick: (v) => s.set(s.key, v === 'desc' ? 'desc' : 'asc')
+				})
+			);
+		}
+		viewChanged = regs.map((r) => r.changed);
+		return () => regs.forEach((r) => r.release());
+	});
+
+	// A page that mutates its filter state in place re-renders nothing above, so
+	// the agent hears the change from here.
+	$effect(() => {
+		void search?.value;
+		for (const g of filterGroups) void g.current;
+		void sort?.key;
+		void sort?.dir;
+		untrack(() => viewChanged.forEach((c) => c()));
+	});
+
 	const TRIGGER =
 		'flex items-center gap-1 h-7 px-2 rounded-md font-mono text-[0.68rem] transition-colors';
 	const triggerTone = (open: boolean) =>
@@ -148,7 +262,9 @@
 			: 'text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-raised)]';
 </script>
 
-<div class="flex items-center gap-1.5 min-w-0">
+<!-- Wraps rather than running off the right edge when a phone is narrower
+     than the strip. -->
+<div class="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
 	<!-- page-specific control slot (e.g. mesh layout picker) -->
 	{@render controls?.()}
 
@@ -170,9 +286,11 @@
 			closeOnSelect={false}
 			label="Filter"
 			header={search || chips.length ? filterHeader : undefined}
+			hook={false}
 		>
 			{#snippet trigger({ open, toggle })}
 				<button
+					bind:this={filterEl}
 					type="button"
 					onclick={toggle}
 					aria-haspopup="menu"
@@ -193,9 +311,10 @@
 
 	<!-- Display (sort) -->
 	{#if sort || display.length}
-		<Select items={displayItems} placement="bottom-end" closeOnSelect={false} label="Display">
+		<Select items={displayItems} placement="bottom-end" closeOnSelect={false} label="Display" hook={false}>
 			{#snippet trigger({ open, toggle })}
 				<button
+					bind:this={displayEl}
 					type="button"
 					onclick={toggle}
 					aria-haspopup="menu"
@@ -216,12 +335,13 @@
 	{@render actions?.()}
 
 	<!-- secondary ghost actions -->
-	{#each secondary as a (a.label)}
+	{#each secondary as a, i (a.label)}
 		<button
+			bind:this={secondaryEls[i]}
 			type="button"
 			onclick={a.onclick}
 			disabled={a.disabled || a.loading}
-			class="flex items-center gap-1 h-7 px-2 rounded-md font-mono text-[0.68rem] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-raised)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+			class="flex shrink-0 items-center whitespace-nowrap gap-1 h-7 px-2 rounded-md font-mono text-[0.68rem] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-raised)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
 		>
 			{#if a.icon}<Icon name={a.loading ? 'loader-2' : a.icon} size={13} />{/if}
 			{a.label}
@@ -233,6 +353,7 @@
 		<ActionsMenu items={menu} placement="bottom-end">
 			{#snippet trigger({ open: menuOpen, toggle })}
 				<button
+					bind:this={menuEl}
 					type="button"
 					onclick={toggle}
 					aria-label={menuLabel}
@@ -260,10 +381,12 @@
 	     it unambiguously primary without shouting over the content. -->
 	{#if primary}
 		<button
+			bind:this={primaryEl}
 			type="button"
 			onclick={primary.onclick}
+			aria-label={primary.hint}
 			disabled={primary.disabled || primary.loading}
-			class="flex items-center gap-1 h-7 px-2.5 rounded-md border border-[var(--accent)]/45 bg-[var(--accent-faint-strong)] text-[var(--accent)] font-mono text-[0.68rem] font-semibold hover:border-[var(--accent)] hover:bg-[var(--accent)]/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--accent)]/45 disabled:hover:bg-[var(--accent-faint-strong)]"
+			class="flex shrink-0 items-center whitespace-nowrap gap-1 h-7 px-2.5 rounded-md border border-[var(--accent)]/45 bg-[var(--accent-faint-strong)] text-[var(--accent)] font-mono text-[0.68rem] font-semibold hover:border-[var(--accent)] hover:bg-[var(--accent)]/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[var(--accent)]/45 disabled:hover:bg-[var(--accent-faint-strong)]"
 		>
 			<Icon name={primary.loading ? 'loader-2' : (primary.icon ?? 'plus')} size={13} />
 			{primary.label}
@@ -298,15 +421,33 @@
 {/snippet}
 
 {#snippet searchField()}
-	<div class="flex items-center gap-1.5">
-		<Icon name="search" size={13} class="text-[var(--fg-dim)]" />
+	<!-- The field draws the focus state itself (border + glyph go accent), so the
+	     input's own outline is suppressed rather than doubled. -->
+	<label
+		class="group flex items-center gap-2 h-8 min-w-64 px-2.5 rounded-md border border-[var(--border)] bg-[var(--input-bg)] transition-colors hover:border-[var(--border-strong)] focus-within:border-[var(--accent)]/60 focus-within:bg-[var(--accent-faint)]"
+	>
+		<Icon
+			name="search"
+			size={13}
+			class="shrink-0 text-[var(--fg-dim)] transition-colors group-focus-within:text-[var(--accent)]"
+		/>
 		<input
+			type="text"
 			value={search?.value ?? ''}
 			oninput={(e) => search?.set((e.currentTarget as HTMLInputElement).value)}
 			placeholder={search?.placeholder ?? 'Search…'}
-			class="flex-1 bg-transparent outline-none font-mono text-[0.72rem] text-[var(--fg)] placeholder:text-[var(--fg-dim)]"
+			class="flex-1 min-w-0 p-0 border-0 bg-transparent outline-none! font-mono text-[0.72rem] text-[var(--fg)] placeholder:text-[var(--fg-dim)]"
 		/>
-	</div>
+		{#if search?.value}
+			<button
+				type="button"
+				onclick={() => search?.set('')}
+				aria-label="Clear search"
+				class="shrink-0 flex items-center justify-center w-5 h-5 rounded text-[var(--fg-dim)] hover:text-[var(--fg)] hover:bg-[var(--surface-raised)]"
+				><Icon name="x" size={11} /></button
+			>
+		{/if}
+	</label>
 {/snippet}
 
 <style>

@@ -205,7 +205,7 @@
 	{#if tab === 'handoff'}
 		<!-- Clipboard only. There used to be an in-app conversation here, wired to
 		     a model through a dev-server spool of its own; it was removed rather
-		     than ported when that spool was replaced (spec 044). An authoring tool
+		     than ported when that spool was replaced. An authoring tool
 		     that needs a built Go binary and a second process running to open a
 		     text box is a worse trade than copying a brief. -->
 		<div class="sec">CLIPBOARD</div>

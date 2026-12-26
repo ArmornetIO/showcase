@@ -1,0 +1,10 @@
+ armornet ▸ resources ▸ proxy ▸ rule ▸ create rule
+╭─ create rule ────────────────────────────────────────────────────────╮
+│▸ action  ‹ block ›                                                   │
+│  scope   global                                                      │
+│  value     package, publisher or license                             │
+│  reason    (optional)                                                │
+│                                                                      │
+│                                                                      │
+╰──────────────────────────────────────────────────────────────────────╯
+ <tab> next  <←/→> choose  <enter> submit  <esc> cancel

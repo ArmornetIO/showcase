@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { CardVariant } from './card.types.js';
 
 	interface Props {
@@ -20,6 +21,9 @@
 		featured?: boolean;
 		variant?: CardVariant;
 		class?: string;
+		/** A control the choice depends on, drawn just above the call to action:
+		 *  how many seats a per-seat plan is bought for. */
+		beforeCta?: Snippet;
 	}
 
 	let {
@@ -37,7 +41,8 @@
 		badge,
 		featured = false,
 		variant = 'accent',
-		class: cls = ''
+		class: cls = '',
+		beforeCta
 	}: Props = $props();
 
 	type PricingTokens = {
@@ -204,6 +209,10 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+
+	{#if beforeCta}
+		<div class="mt-auto">{@render beforeCta()}</div>
 	{/if}
 
 	{#if !pending}

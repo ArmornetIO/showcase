@@ -11,6 +11,7 @@
 	import IncidentDrawer from '$lib/display/drawer/IncidentDrawer.svelte';
 	import OverviewDrawer from '$lib/display/drawer/OverviewDrawer.svelte';
 	import PersonListPanel from '$lib/display/entity/PersonListPanel.svelte';
+	import AgentMark, { type LineState } from '$lib/display/entity/AgentMark.svelte';
 	import Tabs from '$lib/navigation/Tabs.svelte';
 	import Button from '$lib/primitives/actions/Button.svelte';
 	import type { LogEventVM } from '$lib/display/tabs/eventLog.js';
@@ -242,6 +243,20 @@
 				onAdd={() => {}}
 				onRemove={() => {}}
 			/>
+		</div>
+	</ShowcaseBlock>
+
+	<ShowcaseBlock component="AgentMark">
+		<h3 class="component-name">AgentMark</h3>
+		<p class="component-desc">
+			An agent's face: its mode's glyph and colour, from the generated mode catalogue, with its Line
+			state on the corner. Resuming is a dropped socket whose session Line still holds, not a
+			departure.
+		</p>
+		<div class="demo-row">
+			{#each [['language', 'live'], ['github', 'connecting'], ['posture', 'resuming'], ['relay', 'closed'], ['not-a-mode', 'live']] as [mode, line] (mode)}
+				<AgentMark {mode} line={line as LineState} />
+			{/each}
 		</div>
 	</ShowcaseBlock>
 </div>

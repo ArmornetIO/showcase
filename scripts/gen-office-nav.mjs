@@ -3,7 +3,7 @@
  * gen-office-nav.mjs
  *
  * Bakes the default Insider Threat map's walkable floor into
- * internal/breach/office/nav.json, which the office engine embeds to walk its
+ * engine/breach/office/nav.json, which the office engine embeds to walk its
  * bots. The map is TypeScript geometry (examples/breach/insider/), so the grid
  * is computed by the same navGrid the client used to draw bots walking — the
  * server and every screen then agree on where a bot can go.
@@ -34,5 +34,5 @@ const { module } = await runnerImport(resolve(here, 'office-nav.ts'), {
 const body = JSON.parse(module.bake());
 const content = JSON.stringify({ generated: banner('gen-office-nav', 'showcase/examples/breach/insider'), ...body }, null, '\t') + '\n';
 
-const res = emit(repo, { check, gen: 'gen-office-nav' }, [{ path: 'internal/breach/office/nav.json', content, lang: Lang.json }]);
+const res = emit(repo, { check, gen: 'gen-office-nav' }, [{ path: 'engine/breach/office/nav.json', content, lang: Lang.json }]);
 report(res, 'gen-office-nav', 'npm run gen:office-nav');

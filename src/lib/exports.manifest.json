@@ -85,11 +85,26 @@
 					"component": "ArmornetCrestChrome"
 				},
 				{
+					"component": "ArmornetFace",
+					"symbols": [
+						"FACE_EXPRESSIONS"
+					],
+					"types": [
+						"FaceExpression"
+					],
+					"note": [
+						"The logo with an expression. The caller picks the face from state it",
+						"already has; agents never choose one."
+					]
+				},
+				{
 					"component": "ArmornetLogo",
 					"symbols": [
 						"LOGO_SHAPE",
 						"LOGO_GEOMETRY",
-						"LOGO_MARKUP"
+						"LOGO_MARKUP",
+						"LOGO_SHIELD_MARKUP",
+						"LOGO_FIGURE_MARKUP"
 					],
 					"note": [
 						"THE logo. Anything that means \"this product\" \u2014 header, footer, hero,",
@@ -250,6 +265,17 @@
 					]
 				},
 				{
+					"component": "Save",
+					"types": [
+						"SaveGuard"
+					],
+					"note": [
+						"Every action that saves goes through Save. Its guard is enforced",
+						"inside the component, never by a prompt: sensitive (the default) can never",
+						"be pressed by an agent; versioned may be, after the operator's Apply."
+					]
+				},
+				{
 					"component": "IconButton",
 					"types": [
 						"IconButtonVariant"
@@ -289,6 +315,10 @@
 				},
 				{
 					"component": "EdgeToolbarCard"
+				},
+				{
+					"component": "ArticleCard",
+					"from": "./primitives/cards/ArticleCard.svelte"
 				},
 				{
 					"component": "Tile",
@@ -511,8 +541,6 @@
 				{
 					"types": [
 						"CanvasCamera",
-						"TourStep",
-						"TourController",
 						"CanvasContextValue",
 						"SelectionHandler"
 					]
@@ -1162,7 +1190,8 @@
 				},
 				{
 					"symbols": [
-						"DEFAULT_TUNING"
+						"DEFAULT_TUNING",
+						"DEFAULT_LABEL_SCALE"
 					],
 					"note": [
 						"A consumer that lays out its own nodes must size them against the same tuning",
@@ -1333,6 +1362,13 @@
 					]
 				},
 				{
+					"component": "RecordList",
+					"types": [
+						"RecordLayout"
+					],
+					"from": "./display/list/RecordList.svelte"
+				},
+				{
 					"component": "FilterToolbar"
 				},
 				{
@@ -1384,6 +1420,9 @@
 				},
 				{
 					"component": "SheetDrawer",
+					"symbols": [
+						"sheetOpen"
+					],
 					"types": [
 						"SheetDrawerSize",
 						"SheetDrawerBody"
@@ -1459,7 +1498,29 @@
 					"component": "PeerCard"
 				},
 				{
+					"component": "LiveRoster",
+					"types": [
+						"RosterPerson"
+					],
+					"symbols": [
+						"rosterInitials",
+						"rosterAlias"
+					]
+				},
+				{
+					"component": "AgentMark",
+					"types": [
+						"LineState"
+					]
+				},
+				{
 					"component": "CodeBlock"
+				},
+				{
+					"component": "CodeTabs",
+					"types": [
+						"CodeTab"
+					]
 				},
 				{
 					"component": "ConfigBlock"
@@ -1536,7 +1597,8 @@
 				{
 					"component": "Pips",
 					"types": [
-						"PipShape"
+						"PipShape",
+						"Pip"
 					]
 				}
 			]
@@ -1705,6 +1767,16 @@
 					"component": "ChatThread",
 					"types": [
 						"ChatEntry"
+					]
+				},
+				{
+					"component": "ChatParts",
+					"types": [
+						"ChatMove",
+						"ChatPart",
+						"ChatVote",
+						"ProposalState",
+						"SaveTourShare"
 					]
 				},
 				{
@@ -2236,6 +2308,7 @@
 				},
 				{
 					"symbols": [
+						"pageInstanceUid",
 						"declareCapability",
 						"subscribeCapability",
 						"unsubscribeCapability",
@@ -2249,6 +2322,29 @@
 						"No capability constant is exported: a capability name belongs with the client",
 						"that speaks it, and a shared registry that listed them would be enumerating",
 						"its own consumers."
+					]
+				},
+				{
+					"symbols": [
+						"registerHook",
+						"liveHooks",
+						"onHookChange",
+						"hookChanged",
+						"instanceKey",
+						"hookLabel",
+						"hookPolicy"
+					],
+					"types": [
+						"HookDecl",
+						"LiveHook",
+						"Move",
+						"MoveKind",
+						"MoveResult",
+						"ParamSpec"
+					],
+					"note": [
+						"Page hooks: components register what an agent may read or do;",
+						"app-ui reads liveHooks() and owns the transport."
 					]
 				},
 				{
@@ -2327,6 +2423,22 @@
 						"build meta and header, so it works for SvelteKit and plain Vite apps alike."
 					]
 				}
+			]
+		},
+		{
+			"title": "Tours",
+			"exports": [
+				{
+					"from": "./tour/tour.js",
+					"symbols": ["createTour", "parseTours", "dueTour", "textKey"],
+					"types": ["PageTour", "PageTourStep", "TourTrigger", "TourSwitch", "TourCompareMode", "TourController", "TourStepBase"]
+				},
+				{
+					"from": "./tour/playback.svelte.js",
+					"symbols": ["TourPlayback", "takeResume", "positionPath", "findStep"],
+					"types": ["TourPlaybackOptions", "TourRect"]
+				},
+				{ "component": "TourLayer", "from": "./tour/TourLayer.svelte" }
 			]
 		}
 	]

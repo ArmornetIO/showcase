@@ -8,7 +8,8 @@
 	// The label is a snippet rather than a string, because callers need to put
 	// things beside the text — a status dot, a count, a truncating name — and a
 	// string parameter can't carry any of that.
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
+	import { registerSwitchHook } from '../../agent/fieldHook.js';
 
 	let {
 		checked = false,
@@ -16,6 +17,8 @@
 		disabled = false,
 		onchange,
 		children,
+		name,
+		saves,
 	}: {
 		checked?: boolean;
 		/** Neither on nor off — for a box standing in for a partly-selected set. */
@@ -23,7 +26,32 @@
 		disabled?: boolean;
 		onchange?: () => void;
 		children?: Snippet;
+		/** Names it for the org's agent; else its label text is used. */
+		name?: string;
+		/** It saves when ticked: an agent's fill follows the Save rule. */
+		saves?: 'versioned' | 'sensitive';
 	} = $props();
+
+	let hookEl = $state<HTMLElement | null>(null);
+	let changed: (() => void) | undefined;
+	$effect(() => {
+		if (!hookEl) return;
+		const h = registerSwitchHook({
+			el: hookEl,
+			name,
+			label: undefined,
+			saves,
+			checked: () => checked,
+			disabled: () => disabled,
+			toggle: () => onchange?.()
+		});
+		changed = h.changed;
+		return h.release;
+	});
+	$effect(() => {
+		void checked;
+		untrack(() => changed?.());
+	});
 
 	// `indeterminate` has no HTML attribute — it exists only as a DOM property, so
 	// it has to be written to the node rather than rendered.
@@ -33,7 +61,7 @@
 	}
 </script>
 
-<label class="check {disabled ? 'is-disabled' : ''}">
+<label bind:this={hookEl} class="check {disabled ? 'is-disabled' : ''}">
 	<input
 		type="checkbox"
 		{checked}

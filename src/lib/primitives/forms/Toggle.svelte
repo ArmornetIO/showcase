@@ -4,6 +4,8 @@
 
 <script lang="ts">
 	import type { ToggleVariant } from './toggle.types.js';
+	import { untrack } from 'svelte';
+	import { registerSwitchHook } from '../../agent/fieldHook.js';
 
 	interface Props {
 		variant?: ToggleVariant;
@@ -11,14 +13,41 @@
 		disabled?: boolean;
 		label?: string;
 		onchange?: (checked: boolean) => void;
+		/** Names it for the org's agent; else its label is used. */
+		name?: string;
+		/** It saves when flipped: an agent's fill follows the Save rule. */
+		saves?: 'versioned' | 'sensitive';
 	}
 
-	let { variant = 'default', checked, disabled = false, label, onchange }: Props = $props();
+	let { variant = 'default', checked, disabled = false, label, onchange, name, saves }: Props = $props();
 
 	function toggle() {
 		if (!disabled) onchange?.(!checked);
 	}
+
+	let hookEl = $state<HTMLElement | null>(null);
+	let changed: (() => void) | undefined;
+	$effect(() => {
+		if (!hookEl) return;
+		const h = registerSwitchHook({
+			el: hookEl,
+			name,
+			label: label,
+			saves,
+			checked: () => checked,
+			disabled: () => disabled,
+			toggle: () => toggle()
+		});
+		changed = h.changed;
+		return h.release;
+	});
+	$effect(() => {
+		void checked;
+		untrack(() => changed?.());
+	});
 </script>
+
+<span bind:this={hookEl} class="toggle-hook">
 
 <!-- ─── Default ───────────────────────────────────────────────────────────────── -->
 {#if variant === 'default'}
@@ -203,8 +232,12 @@
 			: 'bg-[var(--fg-dim)]'}"></span>
 	</button>
 {/if}
+</span>
 
 <style>
+	.toggle-hook {
+		display: contents;
+	}
 	button {
 		position: relative;
 	}

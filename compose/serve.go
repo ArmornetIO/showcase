@@ -38,6 +38,13 @@ type HandlerOptions struct {
 	// bytes for every caller, and doing it per request would put a JSON marshal
 	// and a byte-slice search on the hot path of every page load.
 	Shell func(app App, index []byte) []byte
+	// PageHeader returns headers to send with one rendered page, computed from
+	// its final bytes, after Shell and every injection of this engine's own.
+	//
+	// It exists for a Content-Security-Policy that names a page's inline scripts
+	// by hash: the hashes differ per page and are only knowable once nothing
+	// else will be injected. Called once per page, at construction, like Shell.
+	PageHeader func(page []byte) http.Header
 	// Unbuilt answers a declared app that has no bundle, replacing the engine's
 	// own development diagnostic.
 	//
@@ -73,13 +80,9 @@ func Handler(set Set, h *Holder, opts HandlerOptions) http.Handler {
 	if dev != nil && hasDevScript(dev) {
 		shell = withDevTools(shell)
 	}
-	rendered := buildPages(rt, shell)
+	rendered := buildPages(rt, shell, opts.PageHeader)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// No URL of ours reaches another site, yet one app can still tell which
-		// of our pages sent a visitor: BREACH reads the stepper's to skip its
-		// start screen. `no-referrer` would break that.
-		w.Header().Set("Referrer-Policy", "same-origin")
 		var p Principal
 		if opts.Principal != nil {
 			p = opts.Principal(r)
@@ -134,7 +137,7 @@ func cleanPath(p string) string {
 // shell does — a prerendered page served raw is a page with no runtime config,
 // typically meaning no feature flags and no site-verification tag.
 type pages struct {
-	byName map[string][]byte
+	byName map[string]page
 	// shell is the key in byName to answer an unmatched path with: the file the
 	// client router boots from.
 	shell string
@@ -143,6 +146,12 @@ type pages struct {
 	// running the old bundle can tell that a deploy replaced it: its own meta
 	// stops matching the header the server now answers with.
 	build string
+}
+
+// page is one rendered HTML file and the headers the host sends with it.
+type page struct {
+	body   []byte
+	header http.Header
 }
 
 // BuildMeta and BuildHeader carry an app's build id; see pages.build.
@@ -171,7 +180,7 @@ func buildID(shell []byte) string {
 // other. An app that prerenders nothing keeps index.html and is unaffected.
 var shellCandidates = []string{"200.html", "index.html"}
 
-func buildPages(rt *router, fn func(App, []byte) []byte) map[string]pages {
+func buildPages(rt *router, fn func(App, []byte) []byte, header func([]byte) http.Header) map[string]pages {
 	out := map[string]pages{}
 	for name, a := range rt.byName {
 		raw := map[string][]byte{}
@@ -187,7 +196,7 @@ func buildPages(rt *router, fn func(App, []byte) []byte) map[string]pages {
 			}
 			raw[rel] = body
 		}
-		p := pages{byName: map[string][]byte{}}
+		p := pages{byName: map[string]page{}}
 		for _, c := range shellCandidates {
 			if _, ok := raw[c]; ok {
 				p.shell = c
@@ -213,7 +222,12 @@ func buildPages(rt *router, fn func(App, []byte) []byte) map[string]pages {
 			}
 			// A page with no head close already failed the host's own injection,
 			// which is where that gets reported.
-			p.byName[rel], _ = InjectBeforeHeadClose(body, meta)
+			var pg page
+			pg.body, _ = InjectBeforeHeadClose(body, meta)
+			if header != nil {
+				pg.header = header(pg.body)
+			}
+			p.byName[rel] = pg
 		}
 		out[name] = p
 	}
@@ -249,16 +263,16 @@ func serveApp(w http.ResponseWriter, r *http.Request, a App, urlPath string, p p
 	// injected into it, while a deep link like /overview gets the injected copy
 	// via the fallback below. The bug that produces is maddening: the app works
 	// on every route except the one everybody lands on.
-	if body, ok := p.byName[rel]; ok {
-		writeShell(w, body, p.build)
+	if pg, ok := p.byName[rel]; ok {
+		writeShell(w, pg, p.build)
 		return
 	}
 
 	// A PRERENDERED page: /privacy is `privacy.html` in the bundle. Ahead of the
 	// shell fallback, because both would answer and only this one carries the
 	// page's actual copy — which is the entire reason the page was prerendered.
-	if body, ok := p.byName[rel+".html"]; ok {
-		writeShell(w, body, p.build)
+	if pg, ok := p.byName[rel+".html"]; ok {
+		writeShell(w, pg, p.build)
 		return
 	}
 
@@ -278,8 +292,8 @@ func serveApp(w http.ResponseWriter, r *http.Request, a App, urlPath string, p p
 		return
 	}
 
-	if body, ok := p.byName[p.shell]; ok {
-		writeShell(w, body, p.build)
+	if pg, ok := p.byName[p.shell]; ok {
+		writeShell(w, pg, p.build)
 		return
 	}
 
@@ -297,12 +311,15 @@ func serveApp(w http.ResponseWriter, r *http.Request, a App, urlPath string, p p
 // Never cached: a cached shell serves a browser the previous index.html against
 // this deploy's fingerprinted assets, which looks like a random front-end bug
 // and is not one.
-func writeShell(w http.ResponseWriter, shell []byte, build string) {
+func writeShell(w http.ResponseWriter, pg page, build string) {
+	for name, values := range pg.header {
+		w.Header()[name] = values
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set(BuildHeader, build)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(shell)
+	_, _ = w.Write(pg.body)
 }
 
 // bundleRelative maps a URL to a path inside the app's bundle.

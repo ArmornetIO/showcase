@@ -60,7 +60,7 @@ ended up with four of them.
   "click something" state. Two pickers competing for the same click is a bug
   the user experiences as the wrong tool winning at random.
 - **The Escape ladder lives in `DevCog.svelte`** and nowhere else, and its
-  order is note → inspector → console. The inspector comes BEFORE the console
+  order is note → inspector → playing tour → console. The inspector comes BEFORE the console
   because it outlives the panel; any other order leaves the page armed with
   nothing on screen saying so. A panel that handles its own Escape will close
   two things at once.
@@ -125,9 +125,10 @@ cd showcase && npx svelte-check --tsconfig ./tsconfig.json --output human
 `svelte-check` is run directly rather than through `npm run check` so an
 unrelated mockup's Tailwind-source problem cannot mask this package's errors.
 
-Changing `<DevCog>`'s prop signature means changing **four** call sites in the
+Changing `<DevCog>`'s prop signature means changing **five** call sites in the
 same edit — `showcase/src/routes/+layout.svelte`,
 `showcase/src/routes/dev/+page.svelte`,
+`showcase/src/lib/game/GameDevTools.svelte`,
 `app-ui/src/lib/components/dev/DevTools.svelte`, and `standalone.ts` (the
 framework's own mount). Missing one degrades quietly: the console renders empty
 rather than failing.

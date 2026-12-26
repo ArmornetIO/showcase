@@ -41,6 +41,9 @@ const NO_DEMO_REASON = {
 	// time, so it renders on nearly every route while appearing in no source
 	// import. Reachability is read off source, which cannot see a transform.
 	DemoVariant: 'injected into every showcase page by demoVariantPlugin, not imported in source',
+	// Generated into a drafted component's wrapper by the drafts plugin, in a dev
+	// server only; no source imports it and a build never contains it.
+	DraftSwap: 'imported only by the drafts plugin\'s generated wrapper, in dev, never from source',
 	// TEMPORARY, and the only kind of entry that should be. A HUD that reports
 	// frame time, allocation and per-layer draw rates needs a page that is
 	// actually drawing something to report on, so the demo is the whole job

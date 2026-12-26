@@ -10,6 +10,7 @@
 	// is four independent timelines and the reader cannot tell what is a phase
 	// difference and what is a bug.
 	import ShowcaseBlock from '$lib/dev/ShowcaseBlock.svelte';
+	import ArmornetFace, { FACE_EXPRESSIONS, type FaceExpression } from '$lib/icons/ArmornetFace.svelte';
 	import LogoForgeStudio from '$lib/brand/LogoForgeStudio.svelte';
 	import ForgeFloor from '$lib/brand/ForgeFloor.svelte';
 	import ForgeMark from '$lib/brand/ForgeMark.svelte';
@@ -20,6 +21,7 @@
 
 	const { A, EDGES } = markGeometry();
 
+	let faceKey = $state<FaceExpression | undefined>();
 	let clock = $state(0);
 	$effect(() => {
 		let raf = 0;
@@ -97,6 +99,23 @@
 		</p>
 		<div class="stage stage--tall">
 			<LogoForgeStudio />
+		</div>
+	</ShowcaseBlock>
+
+	<ShowcaseBlock component="ArmornetFace">
+		<h3 class="component-name">ArmornetFace</h3>
+		<p class="component-desc">
+			The logo with an expression. The spokes and the satellites' positions carry it; the nodes stay
+			the mark's circles, so at rest this is the logo. The chat drawer picks a face from state it
+			already has: a waiting turn thinks, a long one thinks deeply, a reply arrives with a flourish.
+		</p>
+		<div class="row">
+			{#each Object.keys(FACE_EXPRESSIONS) as key (key)}
+				<button type="button" class="cell" onclick={() => (faceKey = faceKey === key ? undefined : (key as FaceExpression))}>
+					<ArmornetFace size={96} expression={faceKey === key ? (key as FaceExpression) : undefined} />
+					<span class="cell-label">{key}{faceKey === key ? ' · playing' : ''}</span>
+				</button>
+			{/each}
 		</div>
 	</ShowcaseBlock>
 

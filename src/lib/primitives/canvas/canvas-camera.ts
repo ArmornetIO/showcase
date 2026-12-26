@@ -1,24 +1,5 @@
 export const CANVAS_CTX = Symbol('canvas');
 
-export interface TourStep {
-	target: string | { x: number; y: number } | 'fit-all';
-	duration?: number;
-	easing?: string;
-	holdMs?: number;
-	label?: string;
-}
-
-export interface TourController {
-	play(): void;
-	pause(): void;
-	stop(): void;
-	next(): void;
-	prev(): void;
-	readonly currentStep: number;
-	readonly isPlaying: boolean;
-	onUpdate?: (currentStep: number, isPlaying: boolean) => void;
-}
-
 export interface CanvasCamera {
 	flyTo(
 		target: string | { x: number; y: number },
@@ -44,7 +25,6 @@ export interface CanvasCamera {
 		},
 	): void;
 	cut(target: string | { x: number; y: number }): void;
-	playTour(steps: TourStep[]): TourController;
 	readonly transform: { tx: number; ty: number; scale: number };
 	zoomIn(): void;
 	zoomOut(): void;
@@ -99,137 +79,6 @@ function animate(
 
 	rafId = requestAnimationFrame(step);
 	return () => cancelAnimationFrame(rafId);
-}
-
-class TourControllerImpl implements TourController {
-	currentStep = 0;
-	isPlaying = false;
-	onUpdate?: (currentStep: number, isPlaying: boolean) => void;
-
-	private readonly _steps: TourStep[];
-	private readonly _camera: CanvasCameraImpl;
-	private _session = 0;
-	private _pendingResolve?: () => void;
-	private _pendingTimer?: ReturnType<typeof setTimeout>;
-
-	constructor(steps: TourStep[], camera: CanvasCameraImpl) {
-		this._steps = steps;
-		this._camera = camera;
-	}
-
-	private _notify(): void {
-		this.onUpdate?.(this.currentStep, this.isPlaying);
-	}
-
-	play(): void {
-		if (this.isPlaying || this._steps.length === 0) return;
-		this.isPlaying = true;
-		this._notify();
-		const session = ++this._session;
-		void this._runFrom(this.currentStep, session);
-	}
-
-	pause(): void {
-		this.isPlaying = false;
-		this._notify();
-		// Let pending timers fire naturally; session / isPlaying checks prevent auto-advance
-	}
-
-	stop(): void {
-		this._session++;
-		this.isPlaying = false;
-		this._resolvePending();
-		this.currentStep = 0;
-		this._notify();
-	}
-
-	next(): void {
-		const session = ++this._session;
-		this._resolvePending();
-		if (this.currentStep < this._steps.length - 1) {
-			this.currentStep++;
-			this._notify();
-			if (this.isPlaying) {
-				void this._runFrom(this.currentStep, session);
-			} else {
-				void this._navigateTo(this.currentStep);
-			}
-		} else {
-			this.isPlaying = false;
-			this._notify();
-		}
-	}
-
-	prev(): void {
-		const session = ++this._session;
-		this._resolvePending();
-		if (this.currentStep > 0) {
-			this.currentStep--;
-			this._notify();
-			if (this.isPlaying) {
-				void this._runFrom(this.currentStep, session);
-			} else {
-				void this._navigateTo(this.currentStep);
-			}
-		}
-	}
-
-	private _navigateTo(idx: number): Promise<void> {
-		const step = this._steps[idx];
-		if (!step) return Promise.resolve();
-		const duration = step.duration ?? 600;
-		const target = step.target;
-		if (target === 'fit-all') {
-			this._camera.fitAll({ duration });
-		} else {
-			void this._camera.flyTo(target, { duration });
-		}
-		return new Promise<void>((resolve) => {
-			this._pendingResolve = resolve;
-			this._pendingTimer = setTimeout(() => {
-				this._pendingTimer = undefined;
-				this._pendingResolve = undefined;
-				resolve();
-			}, duration);
-		});
-	}
-
-	private _holdFor(ms: number): Promise<void> {
-		return new Promise<void>((resolve) => {
-			this._pendingResolve = resolve;
-			this._pendingTimer = setTimeout(() => {
-				this._pendingTimer = undefined;
-				this._pendingResolve = undefined;
-				resolve();
-			}, ms);
-		});
-	}
-
-	private _resolvePending(): void {
-		clearTimeout(this._pendingTimer);
-		this._pendingTimer = undefined;
-		const r = this._pendingResolve;
-		this._pendingResolve = undefined;
-		r?.();
-	}
-
-	private async _runFrom(startIdx: number, session: number): Promise<void> {
-		let idx = startIdx;
-		while (idx < this._steps.length) {
-			if (session !== this._session || !this.isPlaying) return;
-			this.currentStep = idx;
-			this._notify();
-			await this._navigateTo(idx);
-			if (session !== this._session || !this.isPlaying) return;
-			const holdMs = this._steps[idx]?.holdMs ?? 0;
-			if (holdMs <= 0) return; // manual step — stay here until next() is called
-			await this._holdFor(holdMs);
-			if (session !== this._session || !this.isPlaying) return;
-			idx++;
-		}
-		this.isPlaying = false;
-		this._notify();
-	}
 }
 
 export class CanvasCameraImpl implements CanvasCamera {
@@ -434,7 +283,4 @@ export class CanvasCameraImpl implements CanvasCamera {
 		this._t.tk = newTk;
 	}
 
-	playTour(steps: TourStep[]): TourController {
-		return new TourControllerImpl(steps, this);
-	}
 }

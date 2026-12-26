@@ -28,6 +28,9 @@
 		selected?: boolean;
 		/** Optional accent color (any CSS color) applied to the item's icon and label. */
 		color?: string;
+		/** It only opens a drawer or dialog, or changes the view, and saves nothing,
+		 *  so the org's agent may press it. Any other row is only pointed at. */
+		opens?: boolean;
 		onclick: () => void;
 	}
 
@@ -49,6 +52,7 @@
 	import Select, { type SelectDismiss, type SelectPlacement } from '../forms/Select.svelte';
 	import type { FlourishKind } from '../../motion/effects.js';
 	import { advancedSettings } from '../../settings/store.svelte.js';
+	import { registerButtonHook } from '../../agent/fieldHook.js';
 
 	interface ActionsMenuProps {
 		items: ActionMenuItem[];
@@ -91,10 +95,26 @@
 	// without one resetting the other.
 	let burst = $state(0);
 	let closeBurst = $state(0);
+
+	// The kebab is a button that opens a menu, so the org's agent may press it.
+	// A custom trigger is its owner's to register.
+	let kebabEl = $state<HTMLButtonElement | null>(null);
+	$effect(() => {
+		if (!kebabEl) return;
+		const node = kebabEl;
+		return registerButtonHook({
+			el: node,
+			label,
+			opens: true,
+			disabled: () => disabled,
+			press: () => node.click()
+		}).release;
+	});
 </script>
 
 {#snippet kebab({ open, toggle }: { open: boolean; toggle: () => void })}
 	<button
+		bind:this={kebabEl}
 		type="button"
 		class="kebab-btn"
 		class:open
@@ -120,6 +140,7 @@
 	{ondismiss}
 	{label}
 	trigger={trigger ?? kebab}
+	hook={false}
 	onopenchange={(o) => (o ? burst++ : closeBurst++)}
 />
 

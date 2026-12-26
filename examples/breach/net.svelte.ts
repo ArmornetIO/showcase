@@ -20,6 +20,7 @@
 // transport in it, which is the property that lets the rules run in Node under a
 // test with no server anywhere.
 
+import type { ProdIntent, ProdView } from './path-to-prod/engine.js';
 import { INVITE_PARAM, describeTable, type TableVariant } from './api.js';
 import type { Appearance } from './internal/appearance.js';
 import type { RemoteMatchView, RemoteResolution } from './internal/match.svelte.js';
@@ -56,6 +57,7 @@ export interface Intent {
 		| 'sync'
 		| 'dress'
 		| 'set_variant'
+		| 'set_manual_seats'
 		| 'pose'
 		| 'channel'
 		| 'cancel'
@@ -63,7 +65,8 @@ export interface Intent {
 		| 'signature'
 		| 'call_meeting'
 		| 'vote'
-		| 'cue';
+		| 'cue'
+		| 'prod';
 	seat_id?: string;
 	klass_key?: string;
 	card_key?: string;
@@ -77,6 +80,11 @@ export interface Intent {
 	pose?: Pose;
 	/** `channel` only: a task, or the insider's next milestone. */
 	act_key?: string;
+	/** `set_manual_seats` only. */
+	manual_seats?: boolean;
+	/** `prod` only: a choice by index, and the card it answers. */
+	pick?: number;
+	card_seq?: number;
 }
 
 /** Where a player stands in the Insider Threat street: feet in metres, facing
@@ -92,7 +100,7 @@ export interface Pose {
  *  `type` is the whole protocol.
  *
  *  These strings are the WIRE, and their spelling is `breachproto` in Go
- *  (`internal/proto/breachproto`), not a name chosen here. `seat_view` was
+ *  (`proto/breachproto`), not a name chosen here. `seat_view` was
  *  `snapshot` in this file for exactly as long as it took somebody to play a
  *  game: the server has only ever sent `seat_view`, so every table update fell
  *  through `#frame`'s default and was dropped in silence — a live socket, a
@@ -124,8 +132,9 @@ export interface TableView {
 	 *  lobby with every control mysteriously dead. */
 	spectating?: boolean;
 	members: Array<{ user_id: string; name: string; present: boolean }>;
-	/** What the table was opened as. Fixed at open; `variant` is the game. */
-	config: { variant: TableVariant };
+	/** What the table was opened as. `variant` is the game; `manual_seats`
+	 *  leaves arrivals standing until they take a chair. */
+	config: { variant: TableVariant; manual_seats?: boolean };
 	lobby: {
 		phase: string;
 		mode: 'lot' | 'draft' | 'pick';
@@ -152,6 +161,10 @@ export interface TableView {
 	match?: SpectatableMatchView;
 	/** The office match, fogged for this recipient. Its shape is the wire's. */
 	office?: OfficeView;
+	/** A Path to Prod table's game, fogged for this recipient by the engine. */
+	prod?: ProdView;
+	/** What a server restart did to this table's office, until its next shift. */
+	resume?: { kind: 'resumed' | 'lost'; down_ms: number };
 }
 
 /** Something in the office this player perceived, stamped with when it
@@ -978,6 +991,10 @@ export class TableSocket {
 	setVariant(variant: TableVariant) {
 		this.send({ op: 'set_variant', variant });
 	}
+	/** Host only, until the match starts. Off seats whoever is standing. */
+	setManualSeats(on: boolean) {
+		this.send({ op: 'set_manual_seats', manual_seats: on });
+	}
 	// ── The office ─────────────────────────────────────────────────────────
 	// Names only, like every other intent: which station, which piece of work,
 	// which player. Whether any of it works is the server's answer.
@@ -1010,6 +1027,12 @@ export class TableSocket {
 	vote(seat: string) {
 		this.send({ op: 'vote', seat_id: seat });
 	}
+
+	// ── Path to Prod ───────────────────────────────────────────────────────
+	/** One Path to Prod verb (contracts/verbs.md); the seat is the connection's. */
+	prod = (intent: ProdIntent) => {
+		this.send({ op: 'prod', ...intent });
+	};
 
 	// ── God mode: watching an office through one player ──────────────────────
 	/** The seat a spectator is watching the office through. */

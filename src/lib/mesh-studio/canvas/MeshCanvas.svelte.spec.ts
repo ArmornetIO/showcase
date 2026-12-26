@@ -16,10 +16,10 @@ const AREAS: Record<string, string> = {
 };
 
 const NODES: StudioNode[] = [
-	{ id: 'hub', type: 'control-plane', state: 'healthy', label: 'Core', x: 0, y: 0, r: 42 },
+	{ id: 'hub', type: 'server', state: 'healthy', label: 'Core', x: 0, y: 0, r: 42 },
 	...Object.keys(AREAS).map((id) => ({
 		id,
-		type: 'proxy' as const,
+		type: 'relay' as const,
 		state: 'healthy' as const,
 		label: id,
 		x: 0,

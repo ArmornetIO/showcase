@@ -9,7 +9,7 @@
 	// one-field step and a stacked-provider step have very different form
 	// heights, and the brand pane must not move between them. The third step is
 	// the workspace picker, which lists rather than asks, so it runs `wide`.
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 	import AuthSplit from '$lib/layout/AuthSplit.svelte';
 	import WorkspacePicker, { type WorkspaceChoice } from '$lib/layout/WorkspacePicker.svelte';
 	import Button from '$lib/primitives/actions/Button.svelte';
@@ -106,6 +106,6 @@
 	{/snippet}
 
 	{#snippet aside()}
-		Demo only — nothing is submitted. <a href="{base}/overview">Back to the showcase</a>.
+		Demo only — nothing is submitted. <a href="{base()}/overview">Back to the showcase</a>.
 	{/snippet}
 </AuthSplit>

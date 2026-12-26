@@ -84,7 +84,9 @@
     "MeshMembrane",
     "Sparkline",
     "PeerCard",
+    "LiveRoster",
     "CodeBlock",
+    "CodeTabs",
     "ConfigBlock",
     "ConsensusBar",
     "Timeline",
@@ -96,6 +98,8 @@
     "TableFoot",
     "TablePager",
     "FilterToolbar",
+    "StatStrip",
+    "Panel",
     "BulkActionBar",
     "Select",
     "Icon"
@@ -184,6 +188,7 @@
   ],
   "/primitives": [
     "Button",
+    "SegmentGroup",
     "ChipStudio",
     "StatusDot",
     "StatusBadge",

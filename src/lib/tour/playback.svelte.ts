@@ -412,7 +412,7 @@ export class TourPlayback {
 			}
 			if (r && !scrolled) {
 				scrolled = true;
-				this.#el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				if (this.#el) centerInView(this.#el);
 			}
 			if (r) last = { rect: r, at: now };
 			const held = holdRect(r, last, settledAt, now);
@@ -423,6 +423,26 @@ export class TourPlayback {
 		};
 		frame();
 	}
+}
+
+/** Centres `el` in its own page. scrollIntoView also scrolls every ancestor
+ *  across a frame, so a tour playing in a doc's hero iframe dragged the reader
+ *  back up to the hero at every step; framed, only the frame's page moves. */
+function centerInView(el: Element) {
+	if (window.self === window.top) {
+		el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		return;
+	}
+	const r = el.getBoundingClientRect();
+	for (let p = el.parentElement; p; p = p.parentElement) {
+		const oy = getComputedStyle(p).overflowY;
+		if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) {
+			const pr = p.getBoundingClientRect();
+			p.scrollBy({ top: r.top - pr.top - (p.clientHeight - r.height) / 2, behavior: 'smooth' });
+			return;
+		}
+	}
+	window.scrollBy({ top: r.top - (window.innerHeight - r.height) / 2, behavior: 'smooth' });
 }
 
 /** A tour this tab is playing, left by `TourPlayback` under `key`. Read, not
@@ -503,6 +523,25 @@ export function findStep(step: PageTourStep, skipAttr?: string): Element | null 
 		if (skipAttr && el.closest(`[${skipAttr}]`)) continue;
 		if (textKey(el.textContent) !== step.text) continue;
 		if (positionPath(el).endsWith(tail)) best = el; // later is deeper: keep the innermost
+	}
+	return best ?? loose(step, skipAttr);
+}
+
+/** A hand-written step (a doc tour) names a kind of element and words it shows,
+ *  not a recorded place: the innermost such element containing those words. */
+function loose(step: PageTourStep, skipAttr?: string): Element | null {
+	const want = textKey(step.text);
+	let els: NodeListOf<Element>;
+	try {
+		els = document.body.querySelectorAll(step.target || '*');
+	} catch {
+		return null;
+	}
+	let best: Element | null = null;
+	for (const el of els) {
+		if (skipAttr && el.closest(`[${skipAttr}]`)) continue;
+		if (!textKey(el.textContent).includes(want)) continue;
+		if (!best || best.contains(el)) best = el;
 	}
 	return best;
 }

@@ -3,7 +3,7 @@
 	// come from finding every bonus clue in a case.
 	import { Icon } from 'showcase';
 	import { GUIDE } from './data/guide.js';
-	import { MISSIONS } from './data/missions/index.js';
+	import { MISSIONS } from './data/missions.gen.js';
 	import type { Game } from './game.svelte.js';
 
 	let { game, onclose }: { game: Game; onclose: () => void } = $props();

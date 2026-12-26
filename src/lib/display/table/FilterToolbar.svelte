@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import SearchInput from '../../primitives/forms/SearchInput.svelte';
 	import { untrack } from 'svelte';
-	import { hookChanged, instanceKey, registerHook } from '../../agent/hooks.svelte.js';
+	import { registerSearchHook } from '../../agent/fieldHook.js';
 
 	interface FilterToolbarProps {
 		/** Bindable search text. */
@@ -39,36 +39,23 @@
 
 	// The search box is readable and settable by the org's agent (a filter move).
 	let rootEl = $state<HTMLElement | null>(null);
-	let hookId = '';
+	let changed = () => {};
 	$effect(() => {
 		if (!rootEl || !searchable) return;
-		const key = instanceKey('search', {}, rootEl, placeholder);
-		hookId = `search:${key}`;
-		return registerHook({
-			id: hookId,
-			decl: {
-				name: 'search',
-				kind: 'move',
-				description: 'A search box over a list.',
-				moves: ['read', 'filter', 'point'],
-				params: { text: { type: 'string', max: 200 } }
-			},
-			summary: () => `search: ${value ? `"${value}"` : 'empty'}${resultCount !== undefined ? `, ${resultCount} shown` : ''}`,
-			read: () => ({ text: value, resultCount, activeFilters }),
-			element: () => rootEl,
-			apply: async (m) => {
-				if (m.move === 'read' || m.move === 'point') return { ok: true };
-				const t = m.params?.text;
-				if (m.move !== 'filter' || typeof t !== 'string' || t.length > 200) return { error: 'filter takes text' };
-				value = t;
-				return { ok: true };
-			}
+		const h = registerSearchHook({
+			el: rootEl,
+			placeholder,
+			value: () => value,
+			set: (v) => (value = v),
+			extra: () => ({ resultCount, activeFilters })
 		});
+		changed = h.changed;
+		return h.release;
 	});
 	$effect(() => {
 		void value;
 		void resultCount;
-		untrack(() => hookId && hookChanged(hookId));
+		untrack(() => changed());
 	});
 
 	const plural = $derived(nounPlural ?? `${noun}s`);

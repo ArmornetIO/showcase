@@ -10,10 +10,14 @@
 	export interface DocNavGroup {
 		heading: string;
 		cards: DocNavCard[];
+		/** The order is the point (a reading series): draw 01, 02… before each title. */
+		numbered?: boolean;
 	}
 </script>
 
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	const DRAWER_W = 240;
 
 	interface DocsNavProps {
@@ -35,6 +39,10 @@
 		drawer?: 'right' | 'left';
 		/** Initial open state when drawer mode is active. Default: false. */
 		defaultOpen?: boolean;
+		/** Show each card's tag code before its title. Default: true. */
+		tags?: boolean;
+		/** Drawn under the active document's link — its own outline, say. */
+		current?: Snippet;
 	}
 
 	let {
@@ -44,7 +52,9 @@
 		homeLabel = 'All docs',
 		onNavigate,
 		drawer,
-		defaultOpen = false
+		defaultOpen = false,
+		tags = true,
+		current
 	}: DocsNavProps = $props();
 
 	let collapsed = $state<Record<string, boolean>>({});
@@ -176,7 +186,7 @@
 
 			{#if !collapsed[group.heading]}
 				<ul class="docs-nav-list" role="list">
-					{#each group.cards as card (card.href)}
+					{#each group.cards as card, i (card.href)}
 						{@const active = currentPath === card.href}
 						<li>
 							<a
@@ -186,9 +196,12 @@
 								aria-current={active ? 'page' : undefined}
 								onclick={handleNavigate}
 							>
-								<span class="docs-nav-tag">{card.tag}</span>
+								{#if group.numbered}<span class="docs-nav-num"
+										>{String(i + 1).padStart(2, '0')}</span
+									>{:else if tags}<span class="docs-nav-tag">{card.tag}</span>{/if}
 								<span class="docs-nav-title">{card.title}</span>
 							</a>
+							{#if active && current}{@render current()}{/if}
 						</li>
 					{/each}
 				</ul>
@@ -269,27 +282,29 @@
 	}
 
 	/* ── Nav tree (shared between inline and drawer) ─────── */
+	/* The same hand as DocsTOC's steps rail: a quiet mono label per topic, small
+	   rows with no rule of their own, and the 2px accent bar only on the page
+	   being read. Keep the two in step; a reader sees them side by side. */
 	.docs-nav-tree {
 		display: flex;
 		flex-direction: column;
-		gap: 0;
+		gap: 1.75rem;
 	}
 	.docs-nav-home {
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		padding: 11px 12px;
-		color: var(--fg);
-		font-size: 15px;
-		border-radius: var(--radius-control);
+		gap: 0.5rem;
+		padding-left: calc(0.6rem + 2px);
+		color: var(--fg-muted);
+		font-size: 0.83rem;
 		text-decoration: none;
-		transition:
-			color 0.15s,
-			background 0.15s;
+		transition: color 0.12s;
 	}
-	.docs-nav-home:hover,
+	.docs-nav-home:hover {
+		color: var(--fg);
+	}
 	.docs-nav-home.active {
-		background: var(--accent-faint);
+		color: var(--accent);
 	}
 	.docs-nav-group {
 		display: flex;
@@ -300,10 +315,11 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-		padding: 12px 12px 6px;
+		margin: 0 0 0.75rem;
+		padding: 0 0 0 calc(0.6rem + 2px);
 		font-family: var(--mono);
-		font-size: 10px;
-		letter-spacing: 0.25em;
+		font-size: 0.68rem;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--fg-dim);
 		background: none;
@@ -318,7 +334,15 @@
 	}
 	.docs-nav-chevron {
 		flex-shrink: 0;
-		transition: transform 0.15s;
+		opacity: 0;
+		transition:
+			transform 0.15s,
+			opacity 0.15s;
+	}
+	.docs-nav-heading:hover .docs-nav-chevron,
+	.docs-nav-heading:focus-visible .docs-nav-chevron,
+	.docs-nav-chevron.rotated {
+		opacity: 1;
 	}
 	.docs-nav-chevron.rotated {
 		transform: rotate(-90deg);
@@ -326,40 +350,49 @@
 	.docs-nav-list {
 		list-style: none;
 		padding: 0;
-		margin: 0 0 0.25rem;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
 	}
 	.docs-nav-link {
 		display: flex;
 		align-items: baseline;
-		gap: 12px;
-		padding: 9px 12px;
+		gap: 0.6rem;
+		padding: 0.25rem 0 0.25rem 0.6rem;
+		border-left: 2px solid transparent;
+		font-size: 0.83rem;
+		line-height: 1.35;
 		color: var(--fg-muted);
 		text-decoration: none;
-		border-left: 2px solid transparent;
-		border-radius: var(--radius-control);
-		line-height: 1.3;
-		transition: background 0.15s ease;
+		transition:
+			color 0.12s,
+			border-color 0.12s;
 	}
 	.docs-nav-link:hover {
-		background: var(--accent-faint);
+		color: var(--fg);
 	}
 	.docs-nav-link.active {
-		color: var(--fg);
+		color: var(--accent);
 		border-left-color: var(--accent);
-		background: var(--accent-faint);
+	}
+	.docs-nav-num {
+		flex-shrink: 0;
+		font-family: var(--mono);
+		font-size: 0.68rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--fg-dim);
+	}
+	.docs-nav-link.active .docs-nav-num {
+		color: var(--accent);
 	}
 	.docs-nav-tag {
 		font-family: var(--mono);
-		font-size: 11px;
+		font-size: 0.66rem;
 		color: var(--accent);
 		flex-shrink: 0;
 	}
 	.docs-nav-title {
-		font-size: 15px;
-		color: var(--fg-muted);
-		line-height: 1.3;
-	}
-	.docs-nav-link.active .docs-nav-title {
-		color: var(--accent);
+		color: inherit;
 	}
 </style>

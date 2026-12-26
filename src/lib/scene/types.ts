@@ -160,8 +160,10 @@ export interface Scene {
 	 *  fixed rather than spinning, so it is planar as far as placement cares. */
 	layout: MeshLayoutId;
 	/** `label` defaults to "armornet". `hidden` is for a mesh with no server in it,
-	 *  where a hub would be a node connected to nothing. */
-	hub: { x: number; y: number; r: number; label?: string; hidden?: boolean };
+	 *  where a hub would be a node connected to nothing. `margin` is the clear
+	 *  run from the hub to the nearest node: the solver's default packs a few
+	 *  nodes tight, which hides the links a diagram exists to show. */
+	hub: { x: number; y: number; r: number; label?: string; hidden?: boolean; margin?: number };
 	beats: Beat[];
 	objects: SceneObject[];
 	cues: Cue[];

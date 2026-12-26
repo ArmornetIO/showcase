@@ -27,6 +27,20 @@ describe('DataTable — table variant', () => {
 		expect(getComputedStyle(first.closest('td')!).paddingLeft).toBe('24px');
 	});
 
+	it('edge colours only the rows it returns a colour for', async () => {
+		render(DataTable, {
+			variant: 'table',
+			columns: COLUMNS,
+			rows: ROWS,
+			edge: (r: Record<string, unknown>) => (r.status === 'online' ? 'red' : undefined)
+		});
+		const alpha = (page.getByText('Alpha').element() as HTMLElement).closest('tr')!;
+		const beta = (page.getByText('Beta').element() as HTMLElement).closest('tr')!;
+		expect(alpha.classList.contains('dt-edged')).toBe(true);
+		expect(alpha.style.getPropertyValue('--dt-edge')).toBe('red');
+		expect(beta.classList.contains('dt-edged')).toBe(false);
+	});
+
 	it('row click fires onRowClick', async () => {
 		let received: Record<string, unknown> | null = null;
 		render(DataTable, { variant: 'table', columns: COLUMNS, rows: ROWS, onRowClick: (r) => (received = r) });

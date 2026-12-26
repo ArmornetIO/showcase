@@ -24,6 +24,8 @@
 		captions = true,
 		/** 1-based: play only this beat, to the next one's start. 0 plays the run. */
 		beat = 0,
+		/** Draw link labels and node kinds — for a still diagram, not a walkthrough. */
+		labels = false,
 	}: {
 		scene: Scene;
 		autoplay?: boolean;
@@ -31,6 +33,7 @@
 		seek?: number;
 		captions?: boolean;
 		beat?: number;
+		labels?: boolean;
 	} = $props();
 
 	// A split walkthrough pins one beat per step, so the stage shows the step
@@ -127,6 +130,7 @@
 		globeRadius={plan.globe?.radius ?? 0}
 		bind:camera
 		interactive={false}
+		{labels}
 	>
 		{#if captions}
 			<SceneCaptions

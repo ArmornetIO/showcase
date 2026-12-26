@@ -2,7 +2,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 	import { theme } from '$lib/theme/store.svelte.js';
 	import { appearance } from '$lib/theme/appearance.svelte.js';
 	import { advancedSettings } from '$lib/settings/store.svelte.js';
@@ -105,7 +105,7 @@
 	// the engine is still exported for hosts that do.
 
 	function isActive(path: string): boolean {
-		const full = `${base}${path}`;
+		const full = `${base()}${path}`;
 		return page.url.pathname === full || page.url.pathname.startsWith(full + '/');
 	}
 
@@ -147,7 +147,7 @@
 		} else if (compareFirst === slug) {
 			compareFirst = null;
 		} else {
-			goto(`${base}/compare?a=${compareFirst}&b=${slug}`);
+			goto(`${base()}/compare?a=${compareFirst}&b=${slug}`);
 			compareFirst = null;
 		}
 	}
@@ -156,8 +156,8 @@
 		{
 			title: 'Foundations',
 			items: [
-				{ label: 'Design Patterns', href: `${base}/design-patterns`, icon: 'shapes' },
-				{ label: 'Component index', href: `${base}/overview`, icon: 'layout-grid' }
+				{ label: 'Design Patterns', href: `${base()}/design-patterns`, icon: 'shapes' },
+				{ label: 'Component index', href: `${base()}/overview`, icon: 'layout-grid' }
 			]
 		},
 		// The two builders used to be an `Apps` section here. They live in the
@@ -170,25 +170,25 @@
 			// by name, so they are the first thing to break if the barrel is wrong.
 			title: 'Examples',
 			items: [
-				{ label: 'BREACH', href: `${base}/examples/breach`, icon: 'flag' },
-				{ label: 'BREACH rules', href: `${base}/examples/breach/rules`, icon: 'file-text' }
+				{ label: 'BREACH', href: `${base()}/examples/breach`, icon: 'flag' },
+				{ label: 'BREACH rules', href: `${base()}/examples/breach/rules`, icon: 'file-text' }
 			]
 		},
 		{
 			title: 'Atoms',
 			items: [
-				{ label: 'Primitives', href: `${base}/primitives`, icon: 'layout-grid' },
-				{ label: 'Layout', href: `${base}/layout`, icon: 'layout-dashboard' },
-				{ label: 'Navigation', href: `${base}/navigation`, icon: 'menu' }
+				{ label: 'Primitives', href: `${base()}/primitives`, icon: 'layout-grid' },
+				{ label: 'Layout', href: `${base()}/layout`, icon: 'layout-dashboard' },
+				{ label: 'Navigation', href: `${base()}/navigation`, icon: 'menu' }
 			]
 		},
 		{
 			title: 'Data & Display',
 			items: [
-				{ label: 'Display', href: `${base}/display`, icon: 'monitor' },
-				{ label: 'Entity detail', href: `${base}/entity`, icon: 'user' },
-				{ label: 'Progress', href: `${base}/progress`, icon: 'bar-chart-2' },
-				{ label: 'ItemFrames', href: `${base}/frames`, icon: 'layout-grid' }
+				{ label: 'Display', href: `${base()}/display`, icon: 'monitor' },
+				{ label: 'Entity detail', href: `${base()}/entity`, icon: 'user' },
+				{ label: 'Progress', href: `${base()}/progress`, icon: 'bar-chart-2' },
+				{ label: 'ItemFrames', href: `${base()}/frames`, icon: 'layout-grid' }
 			]
 		},
 		{
@@ -198,30 +198,30 @@
 		{
 			title: 'Patterns',
 			items: [
-				{ label: 'NodeDrawer', href: `${base}/node-drawer`, icon: 'panel-right' },
-				{ label: 'Modal', href: `${base}/modal`, icon: 'maximize' },
-				{ label: 'AlertBlade', href: `${base}/alert-blade`, icon: 'bell' },
-				{ label: 'Cards', href: `${base}/cards`, icon: 'credit-card' },
-				{ label: 'Flourish', href: `${base}/flourish`, icon: 'zap' },
-				{ label: 'Storyboard', href: `${base}/storyboard`, icon: 'layout-template' }
+				{ label: 'NodeDrawer', href: `${base()}/node-drawer`, icon: 'panel-right' },
+				{ label: 'Modal', href: `${base()}/modal`, icon: 'maximize' },
+				{ label: 'AlertBlade', href: `${base()}/alert-blade`, icon: 'bell' },
+				{ label: 'Cards', href: `${base()}/cards`, icon: 'credit-card' },
+				{ label: 'Flourish', href: `${base()}/flourish`, icon: 'zap' },
+				{ label: 'Storyboard', href: `${base()}/storyboard`, icon: 'layout-template' }
 			]
 		},
 		{
 			title: 'Utilities',
 			items: [
-				{ label: 'Docs', href: `${base}/docs`, icon: 'file-text' },
-				{ label: 'Icons', href: `${base}/icons`, icon: 'star' },
-				{ label: 'Theme', href: `${base}/theme`, icon: 'sun' },
-				{ label: 'buildWatch', href: `${base}/build-watch`, icon: 'refresh-cw' },
-				{ label: 'Dev', href: `${base}/dev`, icon: 'code' }
+				{ label: 'Docs', href: `${base()}/docs`, icon: 'file-text' },
+				{ label: 'Icons', href: `${base()}/icons`, icon: 'star' },
+				{ label: 'Theme', href: `${base()}/theme`, icon: 'sun' },
+				{ label: 'buildWatch', href: `${base()}/build-watch`, icon: 'refresh-cw' },
+				{ label: 'Dev', href: `${base()}/dev`, icon: 'code' }
 			]
 		},
 		{
 			title: 'Architecture',
 			items: [
-				{ label: 'Charts', href: `${base}/charts`, icon: 'bar-chart-2' },
-				{ label: 'Canvas', href: `${base}/canvas`, icon: 'layers' },
-				{ label: 'Model Explorer', href: `${base}/model-explorer`, icon: 'table-2' }
+				{ label: 'Charts', href: `${base()}/charts`, icon: 'bar-chart-2' },
+				{ label: 'Canvas', href: `${base()}/canvas`, icon: 'layers' },
+				{ label: 'Model Explorer', href: `${base()}/model-explorer`, icon: 'table-2' }
 			]
 		}
 	];
@@ -230,7 +230,7 @@
 	// day to day, and the library sections below them are the reference you drop
 	// into. `projectSections` reads what is actually on disk, because mockups are
 	// gitignored and a hardcoded list would be dead links on a fresh clone.
-	const navSections = $derived([...projectSections(base), ...NAV_SECTIONS]);
+	const navSections = $derived([...projectSections(base()), ...NAV_SECTIONS]);
 
 	// ── search ───────────────────────────────────────────────────────────────
 	let paletteOpen = $state(false);
@@ -275,10 +275,10 @@
 	<div style="display:contents" role="presentation" onclick={handleSidebarClick}>
 		<SidebarNav
 			sections={navSections}
-			isActive={(path) => isActive(path.replace(base, ''))}
+			isActive={(path) => isActive(path.replace(base(), ''))}
 		>
 			{#snippet brand()}
-				<a class="flex items-center gap-[0.55rem] no-underline" href="{base}/">
+				<a class="flex items-center gap-[0.55rem] no-underline" href="{base()}/">
 					<span class="text-base text-[var(--accent,#5eead4)] leading-none">▣</span>
 					<span class="[font-family:var(--sans,'Inter',sans-serif)] text-xs font-bold tracking-[0.2em] text-[var(--fg-muted)]">UI LIB</span>
 				</a>
@@ -314,7 +314,7 @@
 						<ThemePicker />
 						<div class="flex items-center gap-1">
 							<a
-								href="{base}/builder"
+								href="{base()}/builder"
 								class="flex items-center justify-center w-7 h-7 rounded text-[var(--fg-dim)] hover:text-[var(--accent)] hover:bg-[var(--surface-raised)] transition-[color,background] duration-150"
 								title="Layout Builder"
 							>
@@ -330,7 +330,7 @@
 							     next to a bespoke one reads as one of them being wrong.
 							     Same frame, a play mark instead of panes. -->
 							<a
-								href="{base}/scene"
+								href="{base()}/scene"
 								class="flex items-center justify-center w-7 h-7 rounded text-[var(--fg-dim)] hover:text-[var(--accent)] hover:bg-[var(--surface-raised)] transition-[color,background] duration-150"
 								title="Scene Builder"
 							>
@@ -348,7 +348,7 @@
 {/snippet}
 
 {#snippet mobileBrand()}
-	<a class="flex items-center gap-[0.55rem] no-underline px-[0.4rem]" href="{base}/">
+	<a class="flex items-center gap-[0.55rem] no-underline px-[0.4rem]" href="{base()}/">
 		<span class="text-base text-[var(--accent,#5eead4)] leading-none">▣</span>
 		<span class="[font-family:var(--sans,'Inter',sans-serif)] text-xs font-bold tracking-[0.2em] text-[var(--fg-muted)]">UI LIB</span>
 	</a>

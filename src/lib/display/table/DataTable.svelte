@@ -48,6 +48,11 @@
 		/** The row a click opened, kept highlighted while its detail is showing. */
 		selected?: Row | null;
 		/**
+		 * A colour for a row's left edge (a level, a state), drawn as one glimmering
+		 * rule that also marks the selected row. Undefined leaves the row plain.
+		 */
+		edge?: (row: Row) => string | undefined;
+		/**
 		 * Component-level cell renderer — receives (colKey, row).
 		 * Takes priority over per-column `col.cell` when provided.
 		 */
@@ -81,6 +86,7 @@
 		rows = [],
 		onRowClick,
 		selected = null,
+		edge,
 		cell,
 		header,
 		footer,
@@ -228,6 +234,8 @@
 						<tr
 							class:dt-clickable={!!onRowClick}
 							class:dt-selected={selected != null && selected === row}
+							class:dt-edged={!!edge?.(row)}
+							style:--dt-edge={edge?.(row)}
 							aria-selected={selected != null ? selected === row : undefined}
 							onclick={onRowClick ? () => onRowClick(row) : undefined}
 						>
@@ -423,5 +431,46 @@
 	}
 	.dt-selected td:first-child {
 		box-shadow: inset 2px 0 0 var(--accent);
+	}
+	/* One edge, not two: the row's own colour replaces the selected rule, and a
+	   highlight sweeps up and down it. Selected rows widen it instead. */
+	.dt-edged td:first-child {
+		position: relative;
+	}
+	.dt-edged.dt-selected td:first-child {
+		box-shadow: none;
+	}
+	.dt-edged td:first-child::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 2px;
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--dt-edge) 40%, transparent) 0%,
+			var(--dt-edge) 45%,
+			color-mix(in srgb, var(--dt-edge) 40%, white) 50%,
+			var(--dt-edge) 55%,
+			color-mix(in srgb, var(--dt-edge) 40%, transparent) 100%
+		);
+		background-size: 100% 300%;
+		box-shadow: 0 0 6px color-mix(in srgb, var(--dt-edge) 50%, transparent);
+		animation: dt-edge-glimmer 3.2s ease-in-out infinite alternate;
+	}
+	.dt-edged.dt-selected td:first-child::before {
+		width: 3px;
+	}
+	@keyframes dt-edge-glimmer {
+		from {
+			background-position: 0 0%;
+		}
+		to {
+			background-position: 0 100%;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dt-edged td:first-child::before {
+			animation: none;
+		}
 	}
 </style>

@@ -13,11 +13,14 @@
 	import GlobeShell from '../mesh-studio/globe/GlobeShell.svelte';
 	import MeshStudio from '../mesh-studio/MeshStudio.svelte';
 	import type { StudioNode, StudioEdge } from '../mesh-studio/studio.types.js';
+	import { DEFAULT_TUNING } from '../mesh-studio/layout/mesh-tuning.js';
 	import HorizonBackdrop from '../backdrop/HorizonBackdrop.svelte';
 	import SceneStage from './SceneStage.svelte';
 	import type { CanvasCamera } from '../primitives/canvas/canvas-camera.js';
 	import type { Scene, SceneObject, ActiveBurst } from './types.js';
 	import type { Placed } from './place.js';
+
+	const LABELLED = { ...DEFAULT_TUNING, edgeLabels: true };
 
 	let {
 		scene,
@@ -36,6 +39,7 @@
 		/** Off for the player: no grid, no dragging, no selection, no drop target —
 		 *  an audience is not authoring. */
 		interactive = true,
+		labels = false,
 		children,
 	}: {
 		scene: Scene;
@@ -56,6 +60,9 @@
 		onUserCamera?: () => void;
 		onDropComponent?: (componentId: string, x: number, y: number) => void;
 		interactive?: boolean;
+		/** Each link's label and each node's kind, drawn. A diagram is read, not
+		 *  watched: its author wrote "Line" on a link so that a reader sees it. */
+		labels?: boolean;
 		/** Overlaid ON the stage, above the canvas — captions and the like. */
 		children?: Snippet;
 	} = $props();
@@ -254,6 +261,8 @@
 				allowLinkDraw={false}
 				edgeCurve="bow"
 				depthSortedParticles={isGlobe}
+				tuning={labels ? LABELLED : DEFAULT_TUNING}
+				typeLabels={labels}
 			/>
 			<SceneStage
 				components={componentObjects}

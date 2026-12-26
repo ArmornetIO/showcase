@@ -70,16 +70,24 @@ export const MODE_PIECES: Record<ModeKey, string> = {
 	github_work: 'mark',
 	// Provisional too: armornet's own PR preview agent.
 	preview: 'mark',
+	// Provisional too: armornet's own tenant operator.
+	tenant: 'mark',
 	// Provisional too: the ingest mode, which decodes scanner files.
 	ingest: 'mark',
 	// Provisional too: secret rotation, until it has a building of its own.
 	secrets: 'mark',
 	// Provisional too: discovery, until it has a building of its own.
 	discovery: 'mark',
+	// Provisional too: the messages collector behind a twin's proposed items.
+	messages: 'mark',
+	// Provisional too: the agent guard, until it has a building of its own.
+	guard: 'mark',
 	// Provisional too: protect, until it has a building of its own.
 	protect: 'mark',
 	// Provisional too: classifier training, until it has a building of its own.
 	classify: 'mark',
+	// Provisional too: pipelines, until they have a building of their own.
+	pipeline: 'mark',
 	// armornet's own coordinator; never drawn on a customer's map.
 	armory: 'mark',
 	storage: 'panel',
@@ -87,8 +95,6 @@ export const MODE_PIECES: Record<ModeKey, string> = {
 	printer: 'factory',
 	// Provisional: the mode that presses physical buttons borrows it too.
 	scada: 'factory',
-	// armornet's own outbound mail; never drawn on a customer's map.
-	mailer: 'mark',
 	// A preview's live view, beside the preview mode it serves.
 	drafts: 'mark'
 };

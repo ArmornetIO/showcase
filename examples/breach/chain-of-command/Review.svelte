@@ -5,7 +5,7 @@
 	import Portrait from './Portrait.svelte';
 	import UnlockChip from './UnlockChip.svelte';
 	import { CARD } from './data/guide.js';
-	import { MISSIONS } from './data/missions/index.js';
+	import { MISSIONS } from './data/missions.gen.js';
 	import { clock, type Game } from './game.svelte.js';
 
 	let { game, onguide }: { game: Game; onguide: () => void } = $props();

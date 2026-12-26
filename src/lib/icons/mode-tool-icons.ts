@@ -108,6 +108,11 @@ const MODE_GLYPHS: Record<string, IconOpt[]> = {
 	protect: [
 		{ name: 'Aim', svg: `<path d="M12 2.8 19.5 5.6v5.6c0 4.6-3.1 8.3-7.5 9.9-4.4-1.6-7.5-5.3-7.5-9.9V5.6z"/><circle cx="12" cy="11.6" r="3.2"/><path d="M12 6.4v2M12 14.8v2M6.8 11.6h2M15.2 11.6h2"/><circle cx="12" cy="11.6" r=".9" fill="currentColor" stroke="none"/>` },
 	],
+	// Two speech bubbles, one answering the other: a person's own threads, read
+	// for what they say about how that person decides.
+	messages: [
+		{ name: 'Thread', svg: `<path d="M4 4.5h10a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H8.5L5 15.5V13H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5z"/><path d="M6 8h7M6 10.5h4.5"/><path d="M17.5 9H20a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-1V20l-3.5-2.5H11a1.5 1.5 0 0 1-1.5-1.5v-1"/>` },
+	],
 	// A hub laying out three pieces: the store, as its coordinator sees it.
 	storage: [
 		{ name: 'Layout', svg: `<circle cx="12" cy="12" r="2.6"/><rect x="2.5" y="2.5" width="5" height="5" rx="1"/><rect x="16.5" y="2.5" width="5" height="5" rx="1"/><rect x="9.5" y="17" width="5" height="5" rx="1"/><path d="M7.5 7.5 10.2 10.2M16.5 7.5 13.8 10.2M12 14.6V17"/>` },
@@ -181,8 +186,6 @@ const MODE_KEYED_GLYPHS = {
 	'mode-armory': glyphForMode('armory'),
 	'mode-storage': glyphForMode('storage'),
 	'mode-printer': glyphForMode('printer'),
-	// No glyph drawn yet: Terminal fallback, as above.
-	'mode-mailer': glyphForMode('mailer'),
 	// No glyph drawn yet for the actuator mode: Terminal fallback, as above.
 	'mode-scada': glyphForMode('scada'),
 	// No glyph drawn yet for secret rotation: Terminal fallback, as above.
@@ -193,7 +196,14 @@ const MODE_KEYED_GLYPHS = {
 	// No glyph drawn yet for a preview's live view: Terminal fallback, as above.
 	'mode-drafts': glyphForMode('drafts'),
 	// No glyph drawn yet for classifier training: Terminal fallback, as above.
-	'mode-classify': glyphForMode('classify')
+	'mode-classify': glyphForMode('classify'),
+	// No glyph drawn yet for armornet's tenant operator: Terminal fallback, as above.
+	'mode-tenant': glyphForMode('tenant'),
+	// No glyph drawn yet for the agent guard: Terminal fallback, as above.
+	'mode-guard': glyphForMode('guard'),
+	// No glyph drawn yet for pipelines: Terminal fallback, as above.
+	'mode-pipeline': glyphForMode('pipeline'),
+	'mode-messages': glyphForMode('messages')
 	// `satisfies`, applied to the template-keyed record, is what makes a missing
 	// mode a BUILD error instead of a silent terminal in the drawer. It checks
 	// every mode has a `mode-<key>` entry while leaving the literal type intact,

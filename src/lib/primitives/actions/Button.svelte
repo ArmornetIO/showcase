@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { instanceKey, registerHook } from '../../agent/hooks.svelte.js';
+	import { registerButtonHook } from '../../agent/fieldHook.js';
 
-	export type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'ghost-danger' | 'solid' | 'solid-ghost' | 'app-solid';
+	export type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'ghost-danger' | 'solid' | 'solid-ghost' | 'app-solid' | 'link';
 	export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 	/**
 	 * `chip` is the console's cut-corner button. `pill` is a compact rounded
@@ -71,22 +71,14 @@
 	let el = $state<HTMLElement | null>(null);
 	$effect(() => {
 		if (!el || !hook) return;
-		const key = instanceKey('button', { name }, el, el.textContent ?? undefined);
-		return registerHook({
-			id: `button:${key}`,
-			decl: { name: 'button', kind: 'move', description: 'A button.', moves: ['click', 'point'], anchor: true },
+		const node = el;
+		return registerButtonHook({
+			el: node,
+			name,
 			opens,
-			summary: () => el?.textContent?.trim() || key,
-			read: () => ({ disabled, opens }),
-			element: () => el,
-			apply: async (m) => {
-				if (m.move === 'point') return { ok: true };
-				if (!opens) return { error: 'only a person can press this' };
-				if (disabled || loading) return { error: 'this button is not available right now' };
-				el?.click();
-				return { ok: true };
-			}
-		});
+			disabled: () => disabled || loading,
+			press: () => node.click()
+		}).release;
 	});
 
 	// A pill draws from `tone`, so its `variant` class is dropped rather than
@@ -155,6 +147,21 @@
 	.btn-sm { font-size: 0.62rem; padding: 0.55rem 1rem; }
 	.btn-md { font-size: 0.72rem; padding: 0.85rem 1.5rem; }
 	.btn-lg { font-size: 0.8rem;  padding: 1.05rem 2rem; }
+
+	/* ── Link — inline text inside a sentence; takes the surrounding type, so
+	   it sits after the sizes to drop their padding and font-size. ────────── */
+	.btn-link {
+		display: inline;
+		padding: 0;
+		background: none;
+		font: inherit;
+		text-transform: none;
+		letter-spacing: inherit;
+		color: var(--fg-muted);
+		text-decoration: underline dotted;
+		text-underline-offset: 2px;
+	}
+	.btn-link:hover { color: var(--fg); }
 
 	/* ── Primary — mint gradient, cut-corner chip ─────────────────────────── */
 	.btn-primary {

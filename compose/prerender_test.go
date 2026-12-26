@@ -73,6 +73,33 @@ func TestShellHookReachesPrerenderedPages(t *testing.T) {
 	}
 }
 
+// A policy that names inline scripts by hash is only right if it is computed
+// from the bytes the browser gets, and is only useful if each page has its own.
+func TestPageHeaderSeesTheBytesThatAreServed(t *testing.T) {
+	set := prerenderedApp()
+	h := compose.Handler(set, holder(t, set, oneHostRules), compose.HandlerOptions{
+		Shell: func(_ compose.App, index []byte) []byte {
+			return []byte(strings.Replace(string(index), "</head>", "<!--injected--></head>", 1))
+		},
+		PageHeader: func(page []byte) http.Header {
+			return http.Header{"X-Page": {string(page)}}
+		},
+	})
+	for _, path := range []string{"/", "/privacy", "/overview"} {
+		rec := record()
+		h.ServeHTTP(rec, newRequest("example.test", path))
+		if got, body := rec.Header().Get("X-Page"), rec.Body.String(); got != body || body == "" {
+			t.Errorf("%s: header was computed from %q, served %q", path, got, body)
+		}
+	}
+
+	rec := record()
+	h.ServeHTTP(rec, newRequest("example.test", "/app.js"))
+	if got := rec.Header().Get("X-Page"); got != "" {
+		t.Errorf("an asset got a page header: %q", got)
+	}
+}
+
 // A tab detects a deploy by comparing the build its page carries with the
 // header the server now answers with, so the two must agree on every page of
 // one bundle and differ across bundles.

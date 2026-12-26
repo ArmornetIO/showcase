@@ -6,7 +6,7 @@
 	import UnlockChip from './UnlockChip.svelte';
 	import { BADGES, badgeRank, FLOOR, floorName, TOOLS } from './data/building.js';
 	import { GUIDE } from './data/guide.js';
-	import { MISSIONS } from './data/missions/index.js';
+	import { MISSIONS } from './data/missions.gen.js';
 	import type { ToolId } from './data/types.js';
 	import type { Game } from './game.svelte.js';
 

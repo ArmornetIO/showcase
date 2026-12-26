@@ -42,7 +42,7 @@
 		</ul>
 	{:else if doc.type === 'diff'}
 		<div class="src">{doc.file}</div>
-		<pre>{#each doc.lines as l, i (i)}<span class="ln {l.op === '+' ? 'add' : l.op === '-' ? 'del' : ''}">{l.op ?? ' '} {l.t}
+		<pre>{#each doc.changes as l, i (i)}<span class="ln {l.op === '+' ? 'add' : l.op === '-' ? 'del' : ''}">{l.op ?? ' '} {l.t}
 </span>{/each}</pre>
 	{:else if doc.type === 'ticket'}
 		<div class="tid"><span>{doc.id}</span><b>{doc.title}</b></div>

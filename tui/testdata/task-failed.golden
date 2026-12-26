@@ -1,0 +1,16 @@
+ armornet ▸ setup
+╭─ setup ──────────────────────────────────────────────────────────────╮
+│ ✓ Request an enrollment                                              │
+│ ✗ Approve in the console                                             │
+│ ○ Write agent.yaml                                                   │
+│ ○ Start the agent                                                    │
+│                                                                      │
+│                                                                      │
+│                                                                      │
+│                                                                      │
+│                                                                      │
+│ error: the code expired                                              │
+│                                                                      │
+│                                                                      │
+╰──────────────────────────────────────────────────────────────────────╯
+ <enter> resources  <:> command  <?> keys  <q> quit

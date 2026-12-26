@@ -2,7 +2,7 @@
 	import { Icon } from 'showcase';
 	import { BADGES, badgeRank, TOOLS } from './data/building.js';
 	import { CARD } from './data/guide.js';
-	import { MISSIONS } from './data/missions/index.js';
+	import { MISSIONS } from './data/missions.gen.js';
 	import type { Unlock } from './data/types.js';
 
 	let { u, big = false }: { u: Unlock; big?: boolean } = $props();

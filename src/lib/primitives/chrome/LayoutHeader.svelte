@@ -94,6 +94,11 @@
 	// from its sidebar). When it does, that path stands in for both the page's
 	// own crumbs and its eyebrow label; with none, nothing changes.
 	const hostTrail = getContext<(() => BreadcrumbItem[]) | undefined>('layout-header-trail');
+	// And the guide to the page: the host knows which doc explains which page
+	// (the console declares it per route), so every header links its own help
+	// without a page writing one.
+	const hostDocs = getContext<(() => string | null) | undefined>('layout-header-docs');
+	const docsHref = $derived(hostDocs?.() ?? null);
 	// The host's trail ends at the section; the page knows what is open in it (a
 	// vendor, a risk). Its crumbs continue the trail past what the trail already
 	// names, and lend their links to names it shares, so "Vendors" leads back.
@@ -246,8 +251,15 @@
 				</span>
 			{/if}
 		{/if}
-		{#if eyebrowActions}
-			<div class="eyebrow-right">{@render eyebrowActions()}</div>
+		{#if eyebrowActions || docsHref}
+			<div class="eyebrow-right">
+				{#if docsHref}
+					<a class="header-docs" href={docsHref} target="_blank" rel="noopener" title="Open the guide to this page in a new tab"
+						>Docs<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg></a
+					>
+				{/if}
+				{#if eyebrowActions}{@render eyebrowActions()}{/if}
+			</div>
 		{/if}
 	</div>
 
@@ -418,6 +430,23 @@
 		.crumb-far + .crumb-sep {
 			display: none;
 		}
+	}
+
+	.header-docs {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-family: var(--mono);
+		font-size: 0.66rem;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--fg-dim);
+		text-decoration: none;
+		white-space: nowrap;
+		transition: color 0.15s;
+	}
+	.header-docs:hover {
+		color: var(--accent);
 	}
 
 	.eyebrow-right {

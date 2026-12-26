@@ -1,0 +1,10 @@
+ armornet ▸ resources ▸ proxy ▸ rule
+╭─ rule [3] ───────────────────────────────────────────────────────────╮
+│ 3 rules                                                              │
+│ ID  ACTION  VALUE                                                    │
+│ r1  block   pkg-r1                                                   │
+│ r2  block   pkg-r2                                                   │
+│ r3  block   pkg-r3                                                   │
+│                                                                      │
+╰──────────────────────────────────────────────────────────────────────╯
+ <enter> show  <c> create  <D> delete  </> filter  <:> command

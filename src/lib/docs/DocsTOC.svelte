@@ -55,6 +55,11 @@
 		 * asks "which step am I on", not "where does this nest".
 		 */
 		variant?: 'outline' | 'numbered';
+		/**
+		 * Nested under a link in another list (the docs tree's active entry): no
+		 * label and no frame of its own, indented to sit under that link's text.
+		 */
+		compact?: boolean;
 	}
 
 	let {
@@ -65,7 +70,8 @@
 		rootMargin = '-15% 0px -65% 0px',
 		label = 'On this page',
 		headings: given,
-		variant = 'outline'
+		variant = 'outline',
+		compact = false
 	}: DocsTOCProps = $props();
 
 	let scanned = $state<TocHeading[]>([]);
@@ -184,8 +190,8 @@
 <svelte:window onwheel={unpin} ontouchmove={unpin} onkeydown={unpin} />
 
 {#if headings.length}
-	<nav class="doc-toc" aria-label={label} data-variant={variant}>
-		<p class="doc-toc-label">{label}</p>
+	<nav class="doc-toc" aria-label={label} data-variant={variant} data-compact={compact || undefined}>
+		{#if !compact}<p class="doc-toc-label">{label}</p>{/if}
 		<ul class="doc-toc-list" role="list">
 			{#each headings as h, i (h.id)}
 				<li class="doc-toc-item" class:active={activeId === h.id} data-level={h.level}>
@@ -204,6 +210,9 @@
 <style>
 	.doc-toc {
 		padding: 1.25rem;
+	}
+	.doc-toc[data-compact] {
+		padding: 0.2rem 0 0.4rem 0.9rem;
 	}
 	.doc-toc-label {
 		font-family: var(--mono);

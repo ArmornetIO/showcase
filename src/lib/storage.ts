@@ -3,9 +3,9 @@
  *
  * Before this existed, five stores hand-rolled the same read/write with four
  * different guards — `typeof localStorage`, `typeof window`, a
- * `storageAvailable()` helper, and `browser` from `$app/environment`. The last
+ * `storageAvailable()` helper, and `browser` from `$app/env`. The last
  * one is the reason this module takes no framework import: a store that pulls
- * in `$app/environment` cannot be lifted out of SvelteKit, which is a real cost
+ * in `$app/env` cannot be lifted out of SvelteKit, which is a real cost
  * for a library meant to be used elsewhere.
  *
  * The `typeof` check is NOT SSR insurance — showcase ships as a static SPA and

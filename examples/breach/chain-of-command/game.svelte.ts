@@ -4,7 +4,7 @@
 // mid-case starts it again from the brief.
 import { BADGES, badgeRank, FLOOR, floorName } from './data/building.js';
 import { CARD } from './data/guide.js';
-import { MISSIONS } from './data/missions/index.js';
+import { MISSIONS } from './data/missions.gen.js';
 import type { Badge, CastId, Clue, FloorId, Hotspot, Link, Mission, ToolId, Unlock } from './data/types.js';
 
 export type Phase = 'title' | 'hub' | 'dossier' | 'explore' | 'board' | 'contain' | 'debrief' | 'decision' | 'review' | 'guide' | 'end';

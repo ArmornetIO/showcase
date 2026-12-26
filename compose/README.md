@@ -73,3 +73,7 @@ bundle is built from `showcase/src/lib/devcog` by `devcog/vite.config.ts`, and
 ```sh
 compose serve --root . --rules visibility.yaml --devtools
 ```
+
+## License
+
+Apache-2.0, the same text as `showcase/LICENSE`; `LICENSE` here sits at the module root so the Go module proxy and license scanners find it.

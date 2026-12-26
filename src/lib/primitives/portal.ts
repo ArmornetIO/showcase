@@ -9,6 +9,11 @@
  * panel on <body> opens behind it and cannot be clicked. That is why every
  * Select in a Modal was dead. The dialog must stay untransformed at rest
  * (Modal's entry animation fills `backwards`) for the coordinates to hold.
+ *
+ * Never on a component's first or last top-level node: Svelte unmounts a
+ * component by removing siblings from its first node to its last, so with the
+ * last one moved away it runs on and removes the anchor the next page mounts
+ * at, and that page renders into nothing. Wrap it in `<div hidden>`.
  */
 export function portal(node: HTMLElement) {
   (node.parentElement?.closest('dialog[open]') ?? document.body).appendChild(node);

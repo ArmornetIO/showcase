@@ -16,6 +16,19 @@
 <style>
 	.cc {
 		--mono: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+		/* The semantic tokens the shared minigame rounds style themselves from,
+		   mapped once to this game's colours. */
+		--fg: color-mix(in srgb, var(--palette-cyan) 4%, white);
+		--fg-muted: color-mix(in srgb, var(--palette-slate) 45%, white);
+		--fg-dim: color-mix(in srgb, var(--palette-slate) 85%, var(--palette-cyan));
+		--accent: var(--palette-cyan);
+		--good: var(--palette-green);
+		--bad: var(--palette-rose);
+		--border: rgba(255, 255, 255, 0.1);
+		--border-strong: rgba(255, 255, 255, 0.16);
+		--surface-raised: rgba(255, 255, 255, 0.03);
+		--surface-strong: rgba(0, 0, 0, 0.3);
+		--radius-control: 10px;
 		position: absolute;
 		inset: 0;
 		overflow: hidden;

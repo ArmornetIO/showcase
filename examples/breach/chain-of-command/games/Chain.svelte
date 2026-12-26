@@ -7,9 +7,9 @@
 	import Portrait from '../Portrait.svelte';
 	import { CAST } from '../data/cast.js';
 	import { floorName } from '../data/building.js';
-	import type { MiniGame } from '../data/types.js';
+	import type { ChainStop } from '../data/types.js';
 
-	type G = Extract<MiniGame, { kind: 'chain' }>;
+	type G = { seconds: number; stops: ChainStop[] };
 	/** frozen: the clock holds still, for the Game studio. */
 	let { g, onfinish, frozen = false }: { g: G; onfinish: (right: number, total: number) => void; frozen?: boolean } = $props();
 

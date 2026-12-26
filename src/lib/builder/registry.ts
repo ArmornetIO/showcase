@@ -1365,6 +1365,12 @@ export const REGISTRY: ComponentMeta[] = [
 				label: 'Items (JSON)',
 				default:
 					'[{"value":"12","label":"Agents"},{"value":"3","label":"Blocked","color":"danger"},{"value":"1","label":"Observing","color":"warn"}]'
+			},
+			density: {
+				kind: 'enum',
+				label: 'Density',
+				default: 'default',
+				options: ['default', 'compact', 'inline', 'band']
 			}
 		}
 	},
@@ -1910,7 +1916,8 @@ export const REGISTRY: ComponentMeta[] = [
 				label: 'Options (JSON)',
 				default: '[{"value":"yes","label":"Yes"},{"value":"partial","label":"Partial"},{"value":"no","label":"No"}]'
 			},
-			value: { kind: 'text', label: 'Selected value', default: '' }
+			value: { kind: 'text', label: 'Selected value', default: '' },
+			size: { kind: 'enum', label: 'Size', default: 'md', options: ['md', 'sm'] }
 		}
 	},
 	{
@@ -2006,6 +2013,26 @@ export const REGISTRY: ComponentMeta[] = [
 			color: { kind: 'text', label: 'Colour', default: 'var(--accent)' },
 			variant: { kind: 'enum', label: 'Variant', default: 'outline', options: ['outline', 'filled'] },
 			innerWall: { kind: 'boolean', label: 'Inner wall', default: true },
+			glow: { kind: 'boolean', label: 'Glow', default: true }
+		}
+	},
+	{
+		id: 'ArmornetFace',
+		label: 'Armornet Face',
+		category: 'Display',
+		defaultW: 120,
+		defaultH: 120,
+		resizable: false,
+		placeable: true,
+		props: {
+			size: { kind: 'number', label: 'Size', default: 64, min: 16, max: 320, step: 4 },
+			expression: {
+				kind: 'enum',
+				label: 'Expression',
+				default: 'thinking',
+				options: ['happy', 'sad', 'talking', 'thinking', 'breathe', 'shimmer', 'relay', 'deep']
+			},
+			once: { kind: 'boolean', label: 'Once', default: false },
 			glow: { kind: 'boolean', label: 'Glow', default: true }
 		}
 	},

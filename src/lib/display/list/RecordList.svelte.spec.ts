@@ -61,4 +61,33 @@ describe('RecordList', () => {
 		});
 		await expect.element(screen.getByText('No events')).toBeVisible();
 	});
+
+	it('pads rows by its gutter', () => {
+		const screen = render(RecordList<Ev>, {
+			items: ITEMS,
+			key: (e) => e.id,
+			record: (e) => ({ what: e.what }),
+			item,
+			gutter: '0px'
+		});
+		const list = screen.container.querySelector('ul') as HTMLElement;
+		expect(list.style.getPropertyValue('--rl-gutter')).toBe('0px');
+	});
+
+	it('picks a row, and a heading picks its whole group', async () => {
+		const picks: string[][] = [];
+		const screen = render(RecordList<Ev>, {
+			items: ITEMS,
+			key: (e) => e.id,
+			record: (e) => ({ what: e.what }),
+			item,
+			group: () => 'All of them',
+			picked: [],
+			onpick: (k: string[]) => picks.push(k)
+		});
+		await screen.getByText('Opened').click();
+		expect(picks.at(-1)).toEqual(['a']);
+		await screen.getByText('All of them').click();
+		expect(picks.at(-1)).toEqual(ITEMS.map((e) => e.id));
+	});
 });

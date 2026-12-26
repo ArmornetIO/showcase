@@ -85,11 +85,26 @@
 					"component": "ArmornetCrestChrome"
 				},
 				{
+					"component": "ArmornetFace",
+					"symbols": [
+						"FACE_EXPRESSIONS"
+					],
+					"types": [
+						"FaceExpression"
+					],
+					"note": [
+						"The logo with an expression. The caller picks the face from state it",
+						"already has; agents never choose one."
+					]
+				},
+				{
 					"component": "ArmornetLogo",
 					"symbols": [
 						"LOGO_SHAPE",
 						"LOGO_GEOMETRY",
-						"LOGO_MARKUP"
+						"LOGO_MARKUP",
+						"LOGO_SHIELD_MARKUP",
+						"LOGO_FIGURE_MARKUP"
 					],
 					"note": [
 						"THE logo. Anything that means \"this product\" \u2014 header, footer, hero,",
@@ -1483,6 +1498,16 @@
 					"component": "PeerCard"
 				},
 				{
+					"component": "LiveRoster",
+					"types": [
+						"RosterPerson"
+					],
+					"symbols": [
+						"rosterInitials",
+						"rosterAlias"
+					]
+				},
+				{
 					"component": "AgentMark",
 					"types": [
 						"LineState"
@@ -1490,6 +1515,12 @@
 				},
 				{
 					"component": "CodeBlock"
+				},
+				{
+					"component": "CodeTabs",
+					"types": [
+						"CodeTab"
+					]
 				},
 				{
 					"component": "ConfigBlock"
@@ -1566,7 +1597,8 @@
 				{
 					"component": "Pips",
 					"types": [
-						"PipShape"
+						"PipShape",
+						"Pip"
 					]
 				}
 			]
@@ -2276,6 +2308,7 @@
 				},
 				{
 					"symbols": [
+						"pageInstanceUid",
 						"declareCapability",
 						"subscribeCapability",
 						"unsubscribeCapability",

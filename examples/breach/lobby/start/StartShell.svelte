@@ -257,10 +257,12 @@
 		<!-- ── The stage ─────────────────────────────────────────────────────── -->
 		<main class="stage" class:head-top={headline === 'top'} style:--bar-h="{barH}px">
 			<nav class="bar" class:long={longName} bind:clientHeight={barH}>
-				<span class="mark"
+				<!-- The way back to armornet.io: BREACH is mounted at /breach on the same
+				     origin (apps.yaml), and on a phone nothing else leaves the game. -->
+				<a class="mark" href="/" aria-label="{name}, back to the Armornet home page"
 					><Icon name="armornet" size={18} /> <b>{name}</b>{#if fresh}<span class="new"
 							><Icon name="star" size={10} />New</span
-						>{/if}</span
+						>{/if}</a
 				>
 				<div class="pills">
 					<button type="button" aria-label="How it plays" onclick={() => (learnOpen = true)}>
@@ -592,6 +594,11 @@
 		gap: 8px;
 		padding: 0 16px 0 12px;
 		color: var(--accent, #5eead4);
+		text-decoration: none;
+	}
+	.mark:hover,
+	.mark:focus-visible {
+		border-color: var(--accent, #5eead4);
 	}
 	.mark b {
 		color: var(--fg, #e2e8f0);

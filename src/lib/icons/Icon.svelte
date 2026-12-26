@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { MODE_ICON_GLYPHS, TOOL_ICON_GLYPHS } from './mode-tool-icons.js';
-	import { LOGO_MARKUP } from './ArmornetLogo.svelte';
+	import { LOGO_FIGURE_MARKUP, LOGO_MARKUP, LOGO_SHIELD_MARKUP } from './ArmornetLogo.svelte';
 
 	const BASE_ICONS = {
 		// ── Navigation & actions ───────────────────────────────────────────────
@@ -50,6 +50,9 @@
 			'<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
 		// The logo itself, from its one definition — not a hand-copied look-alike.
 		armornet: LOGO_MARKUP,
+		// Its halves: the Armory is the shield, the Mesh is the figure inside it.
+		'armornet-shield': LOGO_SHIELD_MARKUP,
+		'armornet-mesh': LOGO_FIGURE_MARKUP,
 		radio:
 			'<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/>',
 		radar:
@@ -188,6 +191,51 @@
 		'layout-template':
 			'<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
 
+		// ── Devices & storage (the school games' tablets and backups) ──────────
+		tablet: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 11.5h6M9 15h4"/>',
+		cloud: '<path d="M7.5 18.5h9.5a4 4 0 0 0 .6-8A5.5 5.5 0 0 0 7 9.3a4.6 4.6 0 0 0 .5 9.2Z"/>',
+		'usb-stick':
+			'<rect x="8" y="9" width="8" height="12.5" rx="1.6"/><path d="M9.5 9V3.5h5V9M11 5.5v1.5M13 5.5v1.5"/>',
+		ban: '<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
+		image:
+			'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/>',
+		castle: '<path d="M4 20V9h3V6h2v3h2V6h2v3h2V6h2v3h3v11Z"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/>',
+		wifi: '<path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.6a10 10 0 0 1 14 0"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01"/>',
+		signal: '<path d="M3 20v-2"/><path d="M8 20v-5"/><path d="M13 20v-8"/><path d="M18 20V7"/>',
+		coffee:
+			'<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/>',
+		battery:
+			'<rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 11v2"/><path d="M5 10h8v4H5z"/>',
+
+		// ── Media & messages (the school games' phones and posts) ─────────────
+		pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+		volume: '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+		'volume-x': '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>',
+		phone:
+			'<path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+		heart:
+			'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+		'message-circle': '<path d="M21 12a9 9 0 1 1-4-7.5L21 3l-1 4.5A9 9 0 0 1 21 12Z"/>',
+		reply: '<path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 0-7 3-12 11-13Z"/>',
+		mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/>',
+		'shopping-bag': '<path d="M4 9h16l-1 11H5Z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/>',
+		puzzle:
+			'<path d="M10 3a2 2 0 0 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 0 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 0 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4Z"/>',
+		owl: '<path d="M4 6l3 2a7 7 0 0 1 10 0l3-2v9a8 8 0 0 1-16 0Z"/><circle cx="9" cy="12" r="2.2"/><circle cx="15" cy="12" r="2.2"/><path d="M11.2 15.5h1.6L12 17Z"/>',
+
+		// ── What Not to Tell a Chatbot: Quill, the district's study helper ──────
+		quill: '<path d="M20 3c-6 1-11 5-13 12l-2 6 2-1c1-3 2-5 4-6 4-1 7-4 9-11Z"/><path d="M7 15c2 0 4-1 5-2"/>',
+
+		// ── Red-flag DMs: the DM screen's call, camera and sticker buttons ─────
+		video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4Z"/>',
+		camera:
+			'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"/><circle cx="12" cy="13" r="3.5"/>',
+		sticker:
+			'<path d="M15.5 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h7l8-8V6a3 3 0 0 0-3-3h-2.5Z"/><path d="M13 21v-5a3 3 0 0 1 3-3h5"/><path d="M8.5 14.5a4 4 0 0 0 5 0"/>',
+
+		// ── Mod or Malware?: the made-up game's launcher mark (drawn filled) ───
+		hexagon: '<path d="M12 2.4 21.6 8.4v7.2L12 21.6 2.4 15.6V8.4Z"/>',
+
 		// ── Custom: mesh topology (5-node diamond) ─────────────────────────────
 		mesh: '<circle cx="12" cy="4" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="12" cy="12" r="2.5"/><path d="M12 9.5V6M12 14.5V18M9.5 12H6M14.5 12H18"/>'
 	} as const;
@@ -208,11 +256,14 @@
 		name: IconName;
 		size?: number;
 		strokeWidth?: number;
+		/** Filled with the text colour instead of outlined: a lit rating star,
+		 *  a media control. */
+		filled?: boolean;
 		class?: string;
 		style?: string;
 	}
 
-	let { name, size = 20, strokeWidth = 1.5, class: cls = '', style = '' }: IconProps = $props();
+	let { name, size = 20, strokeWidth = 1.5, filled = false, class: cls = '', style = '' }: IconProps = $props();
 </script>
 
 <svg
@@ -221,7 +272,7 @@
 	width={size}
 	height={size}
 	viewBox="0 0 24 24"
-	fill="none"
+	fill={filled ? 'currentColor' : 'none'}
 	stroke="currentColor"
 	stroke-width={strokeWidth}
 	stroke-linecap="round"

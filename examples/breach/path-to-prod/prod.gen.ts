@@ -1546,7 +1546,7 @@ export const PROD_DATA = {
 		{
 			"built": true,
 			"grounded": "OWASP Secrets Management Cheat Sheet",
-			"how": "A commit is about to be pushed. Click every line that would leak a secret: a live key, a password, a private key, a token in a URL. A line that’s fine is a false alarm and costs time.",
+			"how": "A commit is about to be pushed. Flag every line that would leak a secret (a live key, a password, a private key, a token in a URL), then push. Flag a line that’s fine and the catch doesn’t count.",
 			"id": "commit-check",
 			"lose": "+1 Tech Debt: rotate what leaked",
 			"lossDebt": true,

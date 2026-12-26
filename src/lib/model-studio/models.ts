@@ -19,6 +19,6 @@ const BLANK: Model = {
 // Models of one person's own things live in private/, which never leaves this
 // repo's private side; each file there exports its `models`. A glob, not an
 // import, so the published tree builds without the folder.
-const PRIVATE = Object.values(import.meta.glob<{ models: Model[] }>('./private/*.ts', { eager: true })).flatMap((m) => m.models ?? []);
+const PRIVATE = Object.values(import.meta.glob<{ models: Model[] }>(['./private/*.ts', '!./private/*.spec.ts'], { eager: true })).flatMap((m) => m.models ?? []);
 
 export const MODELS: Model[] = [BLANK, PRINT_DROP, FOUNDERS, FOUNDER_MAINTAINER, CARTRIDGE_FIT, HEAD_COUPLER, ...PRIVATE];

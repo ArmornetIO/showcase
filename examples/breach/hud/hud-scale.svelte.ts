@@ -16,7 +16,7 @@
 // "bigger HUD" actually means — and `cssZoom` already exists in this library
 // because the board's anchor sampling has to account for it.
 
-/** Not `$app/environment`: this app is plain Vite + Svelte with no SvelteKit
+/** Not `$app/env`: this app is plain Vite + Svelte with no SvelteKit
  *  (see `vite.config.ts`), so `$app/*` does not resolve in a standalone build —
  *  it only works when the file happens to be pulled into the showcase route. */
 const browser = typeof localStorage !== 'undefined';

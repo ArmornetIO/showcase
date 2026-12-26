@@ -22,7 +22,7 @@ import { REGISTRY_MAP, type ComponentMeta, type PropDef } from '../builder/regis
 import { diagramScene } from './diagram.js';
 
 /** A diagram's box. The mesh fits itself to whatever it is given. */
-const DIAGRAM_HEIGHT = 380;
+const DIAGRAM_HEIGHT = 420;
 
 /**
  * Fence body → raw string per key: one `key: value` line per prop.
@@ -168,7 +168,7 @@ export function hydrateEmbeds(root: HTMLElement): () => void {
 		mounted.push(
 			mount(ScenePlayer, {
 				target: box,
-				props: { scene, autoplay: false, loop: false, captions: false }
+				props: { scene, autoplay: false, loop: false, captions: false, labels: true }
 			})
 		);
 	}

@@ -184,7 +184,7 @@
 
 <div class="console">
 	<header>
-		<h1>dbmgr</h1>
+		<h1>DBMGR</h1>
 		<div class="meta">
 			{#if caps?.schema}
 				<Chip color="default" look="ghost">{caps.schema}</Chip>

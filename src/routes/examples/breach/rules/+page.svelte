@@ -5,7 +5,7 @@
 	//
 	// Deliberately NOT in the shell's full-screen list: the board is a HUD that
 	// owns the viewport, and this is a document you scroll and navigate away from.
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 	import { Rulebook } from '$examples/breach/index.js';
 </script>
 
@@ -19,4 +19,4 @@
 
 <!-- 49px is the showcase's own floating toolbar; the docs rail is viewport-fixed
      and would otherwise start underneath it. -->
-<Rulebook playHref="{base}/examples/breach" topOffset="49px" />
+<Rulebook playHref="{base()}/examples/breach" topOffset="49px" />

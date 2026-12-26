@@ -1,0 +1,10 @@
+ armornet ▸ resources
+╭─ resources [4] ──────────────────────────────────────────────────────╮
+│ NAME     VERBS             SUMMARY                                   │
+│ agent ▸  serve run         Agents on this machine.                   │
+│ no resource "prxy" — did you mean proxy?                             │
+│ proxy            Supply-chain proxies.                               │
+│ proxy rule       Supply-chain proxy rules, via the REST API.         │
+│ proxy rule list  Supply-chain proxy rules, via the REST API.         │
+╰──────────────────────────────────────────────────────────────────────╯
+ :prxy

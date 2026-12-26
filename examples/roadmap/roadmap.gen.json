@@ -1,7 +1,7 @@
 {
   "$generated": "cmd/roadmapgen from docs/roadmap. DO NOT EDIT.",
-  "as_of": "2026-10-01",
-  "current_version": "0.0.14",
+  "as_of": "2026-12-07",
+  "current_version": "0.0.135",
   "phase": "alpha",
   "launch": {
     "date": "2026-09-09",
@@ -9,88 +9,116 @@
   },
   "releases": [
     {
-      "version": "0.0.14",
+      "version": "0.0.135",
       "bump": "maintenance",
       "title": "Current release",
       "proposed": false
     },
     {
-      "version": "0.0.15",
-      "date": "2026-10-12",
-      "bump": "maintenance",
-      "title": "Maintenance drop",
-      "proposed": true
-    },
-    {
-      "version": "0.0.16",
-      "date": "2026-10-26",
-      "bump": "maintenance",
-      "title": "Maintenance drop",
-      "proposed": true
-    },
-    {
       "version": "0.1.0",
-      "date": "2026-11-16",
+      "date": "2027-01-11",
       "bump": "minor",
-      "title": "Vendors can answer",
+      "title": "Vendor Intelligence, Relays, Editor policy, OTA updater",
       "proposed": true,
-      "target": 5
+      "target": 5,
+      "gates": [
+        {
+          "name": "Sign-in completion",
+          "tasks": [
+            "Logged-out state handled correctly",
+            "Show a refused access request to the person who filed it, and let an operator refuse one",
+            "Sign-in sessions declared in the retention policy"
+          ]
+        }
+      ]
     },
     {
       "version": "0.2.0",
-      "date": "2026-12-14",
+      "date": "2027-02-01",
       "bump": "minor",
-      "title": "Package Monitoring, Line, Identity, Showcase",
+      "title": "Line, Package Monitoring, Box documents",
       "proposed": true,
       "target": 4
     },
     {
       "version": "0.3.0",
-      "date": "2027-01-25",
+      "date": "2027-02-22",
       "bump": "minor",
-      "title": "Risk and controls, Deployments, Agent bridge",
+      "title": "Deployments, Risk and controls",
       "proposed": true,
       "target": 3
     },
     {
       "version": "0.4.0",
-      "date": "2027-02-22",
+      "date": "2027-03-22",
       "bump": "minor",
-      "title": "Sandbox review, CI runner, upstream fixes",
+      "title": "Hardened CI runner, Armornet Operator",
       "proposed": true,
       "target": 4
     },
     {
       "version": "0.5.0",
-      "date": "2027-03-22",
+      "date": "2027-04-12",
       "bump": "minor",
-      "title": "Database Manager, Data Steward",
+      "title": "Database Manager, Data Steward, Showcase",
       "proposed": true,
       "target": 3
     },
     {
       "version": "1.0.0",
-      "date": "2027-04",
+      "date": "2027-04-30",
       "bump": "major",
       "title": "Every item at GA: code- and feature-complete on every existing area, plus the open-source release",
       "proposed": false,
       "gates": [
         {
+          "name": "Open-source release of Line",
+          "tasks": [
+            "Apache LICENSE and README checked in line/",
+            "Publish line/ to ArmornetIO/line by the OSS bible sync"
+          ]
+        },
+        {
+          "name": "Line sealing reviewed outside the team",
+          "tasks": [
+            "Confirm end-to-end sealing is on by default",
+            "An outside review of the key hierarchy"
+          ]
+        },
+        {
+          "name": "High availability and disaster recovery, to 99.99%",
+          "tasks": [
+            "A regional GKE cluster, with the server and the Line hub running replicas in more than one zone",
+            "Cloud SQL with a standby in a second zone",
+            "Agents reconnect and held Tasks are delivered when a server replica is lost",
+            "A backup copy held outside Cloud SQL, and a restore drill from it",
+            "A failover drill that takes a zone away, with the recovery time and the data lost measured against stated targets",
+            "An availability figure worked out from the GKE metrics and the outside checks already running, tracked against the 99.99% target with an alert when it is at risk",
+            "A disaster recovery runbook, run once end to end"
+          ]
+        },
+        {
           "name": "Server key rotation",
           "tasks": [
-            "Replace the placeholder postgres certificate Secrets",
-            "Read every secret through the resolver, starting with the KEK, so cloud secret references work",
-            "KMS key provider for the KEK and the Line and access signing keys",
-            "Pin a root key in Agents so server key certificates take effect",
             "Run a live rotation end to end"
           ]
         },
         {
-          "name": "Production hosting on GCP",
+          "name": "Assessment viewer roster",
           "tasks": [
-            "Move production off the VPS to GCP (waiting on cloud credits)",
-            "GCP environments, hosts and terraform",
-            "A god release per environment, so stage and prod have an admin surface"
+            "Name each person in the vendor assessment's live roster, which shows a stand-in today"
+          ]
+        },
+        {
+          "name": "Decision record completion",
+          "tasks": [
+            "Record unauthenticated refusals, coalesced and capped so anonymous traffic cannot fill the record"
+          ]
+        },
+        {
+          "name": "Send our Dex fork changes upstream",
+          "tasks": [
+            "A named error for \"every connector failed to open\", which the startup wait for a sign-in provider checks for"
           ]
         }
       ]
@@ -101,6 +129,33 @@
       "bump": "minor",
       "title": "First net-new features",
       "proposed": true
+    },
+    {
+      "version": "1.2.0",
+      "date": "2027-06-30",
+      "bump": "minor",
+      "title": "SOC 2 Type II, ISO 27001 and every Agent mode in production",
+      "proposed": true,
+      "gates": [
+        {
+          "name": "SOC 2 Type II",
+          "tasks": [
+            "The observation period run on the production service, and the auditor's report issued"
+          ]
+        },
+        {
+          "name": "ISO 27001",
+          "tasks": [
+            "The management system certified by an accredited body"
+          ]
+        },
+        {
+          "name": "Every Agent mode in production",
+          "tasks": [
+            "Each experimental mode promoted to a supported mode on its GA platforms"
+          ]
+        }
+      ]
     }
   ],
   "pillars": [
@@ -127,6 +182,24 @@
           "item": "editor-policy"
         },
         {
+          "mode": "access",
+          "used_for": "Publishes an internal app to chosen people through a connector, with no inbound port",
+          "item": "access"
+        },
+        {
+          "mode": "protect",
+          "used_for": "Runs security sweeps against the org's own API and reports the findings",
+          "item": "protect"
+        },
+        {
+          "mode": "secrets",
+          "used_for": "Hands Agents the secrets they are granted, from the org's own stores"
+        },
+        {
+          "mode": "discovery",
+          "used_for": "Finds the vendors an org uses from Google Workspace and GitHub"
+        },
+        {
           "mode": "language",
           "used_for": "Runs model reasoning on the customer's own models, or through a person over the Agent bridge",
           "item": "agent-bridge"
@@ -137,8 +210,7 @@
         },
         {
           "mode": "browser",
-          "used_for": "A WebAssembly Agent hosted by a page",
-          "item": "browser-protection"
+          "used_for": "A WebAssembly Agent hosted by a page"
         },
         {
           "mode": "model_steward",
@@ -155,8 +227,7 @@
         },
         {
           "mode": "momus",
-          "used_for": "Watches the security program and says when something needs a person",
-          "item": "momus-alerting"
+          "used_for": "Watches the security program and says when something needs a person"
         },
         {
           "mode": "posture",
@@ -165,8 +236,7 @@
         },
         {
           "mode": "dmarc_reports",
-          "used_for": "Collects DMARC aggregate reports for the org's email domains",
-          "item": "dmarc"
+          "used_for": "Collects DMARC aggregate reports for the org's email domains"
         }
       ]
     },
@@ -182,13 +252,6 @@
       "ga_exception": true,
       "summary": "The packages Armornet publishes under Apache 2.0, one item each.",
       "description": "Showcase (with Breach), the Identity Library, the Database Manager and the OTA updater, each usable without the rest of Armornet."
-    },
-    {
-      "id": "open-source/initiatives",
-      "name": "Open source: initiatives",
-      "ga_exception": true,
-      "summary": "Fixes for the open-source projects Armornet and its customers depend on.",
-      "description": "The Armory spots the problem, an Agent drafts the fix, and a person reviews and opens every upstream PR."
     },
     {
       "id": "engine",
@@ -236,16 +299,7 @@
         {
           "name": "Blast radius",
           "tasks": [
-            "Join interceptions to codebase usage and the vendor, so a bad package shows where it came from and who pulled it in"
-          ]
-        },
-        {
-          "name": "Package threat-indicator feed"
-        },
-        {
-          "name": "Kubernetes declarative API",
-          "tasks": [
-            "Review its CRDs in the Armornet Operator, aligned with the shard store and Relays"
+            "Join a blocked package to the repos that depend on it, so the blast-radius view shows who pulled it in (the vendor link is the Vendor Intelligence item's Blocks on the vendor record project)"
           ]
         }
       ]
@@ -292,8 +346,8 @@
       "pillar": "armory",
       "name": "Sandbox review of suspicious dependencies",
       "surface": "package_scan mode",
-      "release": "0.4.0",
-      "status": "partial",
+      "release": "shipped",
+      "status": "built",
       "stage": "alpha",
       "platforms": [
         "kubernetes"
@@ -306,18 +360,9 @@
         },
         {
           "text": "Each flagged package installed and scanned in a fresh sandbox"
-        }
-      ],
-      "checklist": [
-        {
-          "name": "Four passes end to end",
-          "tasks": [
-            "Confirm each pass runs end to end and finish any that do not",
-            "Fail or flag a run whose trace pass was skipped"
-          ]
         },
         {
-          "name": "Sandbox operations as tools any Agent can call"
+          "text": "An upgrade reviewed against the version it replaces: its published artifacts, what each does when installed, and a model review of the source diff"
         }
       ]
     },
@@ -348,70 +393,166 @@
         },
         {
           "text": "Weighted assessments, sent to a vendor who signs in by magic link"
+        },
+        {
+          "text": "A vendor answers an assessment in the browser after magic-link sign-in, with no account"
+        },
+        {
+          "text": "Control coverage for an assessment, from the controls its questions are mapped to"
+        },
+        {
+          "text": "Dependency scans of a vendor's packages listed per repo on the vendor record"
+        },
+        {
+          "text": "Evidence on an assessment answer cited from the org's evidence library, a policy or a link, with recommendations per question"
+        },
+        {
+          "text": "Comments on assessment questions, and reviewers assigned to an assessment"
+        },
+        {
+          "text": "Vendors found from Google Workspace and GitHub by the org's discovery Agent"
+        },
+        {
+          "text": "Different spellings of one vendor merged, with each merge confirmed"
+        },
+        {
+          "text": "News and threat-feed stories matched to the vendors in the register and raised in the inbox"
         }
       ],
       "checklist": [
         {
-          "name": "Vendors answer",
-          "tasks": [
-            "The respondent fill flow, so a vendor answers after magic-link sign-in",
-            "Live co-editing completion, with the roster and comments",
-            "Assessment writes scoped to the org"
-          ]
-        },
-        {
           "name": "Evidence collection",
           "tasks": [
-            "File upload for evidence",
-            "Evidence produced by Agents, such as scan reports and interceptions, in the evidence list"
+            "In the assessment's evidence panel, an Attach document button that picks a file from the org's connected Drive or GitHub storage, beside cite existing, policy and link"
           ]
         },
         {
-          "name": "Control alignment",
+          "name": "Blocks on the vendor record",
           "tasks": [
-            "Per-question control claims in the assessment workspace",
-            "Control coverage for a vendor assessment"
+            "When a relay blocks a package from a vendor in the register, link the block to that vendor and show it on the vendor record",
+            "Count a linked block in the vendor's risk and raise it as a high-severity alert, since a block on a known vendor is rare"
           ]
         },
         {
           "name": "Risk from real usage",
           "tasks": [
-            "Keep vendor-to-repo usage from scan reports and show it on the vendor record",
-            "Feed that usage into the vendor's risk"
-          ]
-        },
-        {
-          "name": "Vendor watch",
-          "tasks": [
-            "Turn threat-feed events into alerts on the vendors a customer uses"
-          ]
-        },
-        {
-          "name": "Kubernetes declarative API",
-          "tasks": [
-            "Review its CRDs in the Armornet Operator, aligned with the shard store and Relays"
+            "The vendor scorer reads the per-repo dependency scans and the matched feed stories already on the vendor record, so both move the vendor's score"
           ]
         }
       ]
     },
     {
-      "id": "engine/compliance-integrations",
+      "id": "engine/armornet-operator",
       "pillar": "engine",
-      "name": "Compliance Integrations",
-      "surface": "Integrations page",
-      "release": "later",
-      "status": "missing",
-      "summary": "Agent tools that push Armornet evidence and control status into Drata or Vanta, and sync a OneTrust vendor inventory.",
-      "description": "The org's Agent makes every call, and a repeat sync updates its records instead of duplicating them.",
+      "name": "Armornet Operator",
+      "surface": "Armornet Operator Helm chart",
+      "release": "0.4.0",
+      "status": "partial",
+      "stage": "alpha",
+      "platforms": [
+        "kubernetes"
+      ],
+      "depends_on": [
+        "mesh/relays",
+        "engine/deployments"
+      ],
+      "summary": "A Kubernetes operator, installed with a Helm chart, that runs Agents, relays and the server from resources declared in the customer's cluster.",
+      "description": "A customer declares a relay or an Agent as a Kubernetes resource and the operator creates it and enrolls it with Armornet. The goal: one operator for every Armornet resource, with relay hostnames set through standard Gateway API.",
+      "shipped": [
+        {
+          "text": "A package relay declared as a RelayHTTPProxy resource and reconciled in the cluster"
+        }
+      ],
       "checklist": [
         {
-          "name": "Drata evidence and controls"
+          "name": "One operator",
+          "tasks": [
+            "One operator, shipped with a Helm chart, that manages Agents, the server and the engine through CRDs",
+            "Move the RelayHTTPProxy reconciler into it as the first CRD",
+            "Align its CRDs with the shard store operator"
+          ]
         },
         {
-          "name": "Vanta evidence, controls and vendors"
+          "name": "Relays declared in the cluster",
+          "tasks": [
+            "Relays enroll with a bootstrap token, so the operator gets relay credentials from Armornet",
+            "The customer sets a relay's hostname and Gateway, using standard Gateway API only",
+            "DNS and NTP relay kinds in the CRD"
+          ]
         },
         {
-          "name": "OneTrust vendor inventory and assessments"
+          "name": "CRD review",
+          "tasks": [
+            "Review the Vendor Intelligence and Package Monitoring CRDs, aligned with the shard store and Relays"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "engine/box-documents",
+      "pillar": "engine",
+      "name": "Box documents",
+      "surface": "Operations page",
+      "release": "0.2.0",
+      "status": "missing",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
+      ],
+      "depends_on": [
+        "engine/operations"
+      ],
+      "summary": "Box as a document source: the org's own Agent reads policies and evidence documents from the org's Box account.",
+      "description": "Box joins Google Drive and GitHub as a provider behind the same documents contract, so a runbook step or a policy can name a Box file. The Agent reads with credentials the org gives it; the server never holds them.",
+      "checklist": [
+        {
+          "name": "Box as a document source",
+          "tasks": [
+            "A Box provider behind the documents contract, beside Drive and GitHub",
+            "Box documents read as runbook evidence and as policies by the org's Agent",
+            "Box added to the integrations register, with its credential checked for health"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "engine/console",
+      "pillar": "engine",
+      "name": "Console and command line",
+      "surface": "console and armornet CLI",
+      "release": "shipped",
+      "status": "built",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows"
+      ],
+      "summary": "The signed-in console's overview, inbox and integrations pages, and a command line over the same API.",
+      "description": "The overview leads with what needs a person, the inbox holds every notification, and integrations are one register of the credentials the org's Agents use. The armornet command line reads and writes the same resources as the console.",
+      "shipped": [
+        {
+          "text": "An overview with the top threats and a live feed"
+        },
+        {
+          "text": "Every Armory catch triaged in one queue, paged and searchable"
+        },
+        {
+          "text": "A three-pane inbox for findings, assignments, feed stories and vendor progress"
+        },
+        {
+          "text": "One filterable register of integrations, with API credentials an Agent reads vendor APIs with"
+        },
+        {
+          "text": "Integration credentials checked for health by the org's own Agent"
+        },
+        {
+          "text": "A command line for vendors, assessments, risks, policies, controls, evidence, Agents, relays and the org"
+        },
+        {
+          "text": "Org settings for what the org's Agent may see and do"
         }
       ]
     },
@@ -456,6 +597,9 @@
         },
         {
           "text": "On macOS, npm, pnpm, pip and Go pointed at the org's relays by the installer, with the previous settings saved"
+        },
+        {
+          "text": "Agent downloads, latest or pinned, served from artifacts the server has already verified"
         }
       ],
       "checklist": [
@@ -464,23 +608,6 @@
           "tasks": [
             ".pkg and .msi packages",
             "A rollout guide per MDM, or cut the MDM names from the copy"
-          ]
-        },
-        {
-          "name": "Latest and pinned versions served from the verified store, with no GitHub redirect"
-        },
-        {
-          "name": "Armornet Operator",
-          "tasks": [
-            "One operator, shipped with a Helm chart, that manages Agents, the server and the engine through CRDs",
-            "Move the RelayHTTPProxy reconciler into it as the first CRD",
-            "Align its CRDs with the shard store operator"
-          ]
-        },
-        {
-          "name": "One published list of Agent modes",
-          "tasks": [
-            "Reconcile the public \"17 agent types\" with the declared modes and publish one list"
           ]
         }
       ]
@@ -543,74 +670,57 @@
       ]
     },
     {
-      "id": "engine/fedramp-ksi",
+      "id": "engine/operations",
       "pillar": "engine",
-      "name": "FedRAMP KSI alignment",
-      "surface": "Risk & Controls pages",
-      "release": "parked",
-      "status": "missing",
-      "depends_on": [
-        "engine/risk-and-controls"
+      "name": "Operations and runbooks",
+      "surface": "Operations page",
+      "release": "shipped",
+      "status": "built",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
       ],
-      "summary": "FedRAMP's Key Security Indicators as a framework on the control catalog, starting with Class A.",
-      "description": "Maps the evidence the console holds to each indicator."
-    },
-    {
-      "id": "engine/messaging-integrations",
-      "pillar": "engine",
-      "name": "Messaging Integrations",
-      "surface": "Integrations page",
-      "release": "later",
-      "status": "missing",
-      "summary": "Agent tools that send alerts to Teams, and digests and vendor questionnaires from the org's own Outlook or Gmail mailbox.",
-      "description": "The org's Agent sends each message with a short-lived token from a sign-in on the Integrations page.",
-      "checklist": [
+      "summary": "One register of the org's policies, procedures and runbooks, where a runbook's steps are run by the org's own Agents.",
+      "description": "The server issues a runbook one step at a time, each step to the Agent mode that can do it, and stores what each check saw as evidence. A control page shows the requirements, policies and evidence linked to one control.",
+      "shipped": [
         {
-          "name": "Microsoft Teams alerts"
+          "text": "One Operations register of policies, procedures and runbooks"
         },
         {
-          "name": "Outlook digests and questionnaires"
+          "text": "Policies created and edited on Operations, and an operations document opened in the docs editor"
         },
         {
-          "name": "Google Workspace outreach and Drive evidence"
-        }
-      ]
-    },
-    {
-      "id": "engine/mssp-console",
-      "pillar": "engine",
-      "name": "Multi-tenant MSSP console",
-      "surface": "MSSP console",
-      "release": "parked",
-      "status": "missing",
-      "summary": "One console for a managed security provider to run relays and monitoring across many customer orgs.",
-      "description": "Each client stays its own org; the provider works across them from one place."
-    },
-    {
-      "id": "engine/policy-training",
-      "pillar": "engine",
-      "name": "Training from the org's policies",
-      "surface": "Training pages",
-      "release": "parked",
-      "status": "missing",
-      "summary": "Training and a read-check generated from an org's own policies and procedures.",
-      "description": "Built from the policies the console has ingested."
-    },
-    {
-      "id": "engine/procurement-integrations",
-      "pillar": "engine",
-      "name": "Procurement Integrations",
-      "surface": "Integrations page",
-      "release": "later",
-      "status": "missing",
-      "summary": "A vendor review that opens on its own when a purchase request opens in Zip or Coupa.",
-      "description": "The org's Agent polls Zip or Coupa and links each review to its request, so a repeat poll never opens it twice.",
-      "checklist": [
-        {
-          "name": "Zip purchase requests start a vendor review"
+          "text": "A control page with every linked requirement, policy and piece of evidence on one screen"
         },
         {
-          "name": "Coupa purchase requests start a vendor review"
+          "text": "Requirements mapped to a control from one drawer, each with its coverage explained"
+        },
+        {
+          "text": "Runbooks run one step at a time, each step by the org's own Agent"
+        },
+        {
+          "text": "Runbooks started by hand, on a schedule they declare, or when their repository gets a new commit"
+        },
+        {
+          "text": "A failing gate stops a run, and a step can wait for a person to sign it off"
+        },
+        {
+          "text": "A failed step retried"
+        },
+        {
+          "text": "Each check reports what it saw as evidence"
+        },
+        {
+          "text": "A runbook drafted by the org's language Agent"
+        },
+        {
+          "text": "Secrets rotated from a runbook on the org's Agent"
+        },
+        {
+          "text": "A pull request reviewed from a comment, with the findings posted on their lines"
         }
       ]
     },
@@ -661,58 +771,20 @@
         },
         {
           "text": "An org control library: each control named once, with an owner and a review cadence"
+        },
+        {
+          "text": "SOC 2, ISO 27001 and FedRAMP 20x requirements crosswalked, and suggested when mapping a requirement to a control"
+        },
+        {
+          "text": "Policies and evidence documents read from the org's Google Drive or GitHub by its own Agent"
         }
       ],
       "checklist": [
-        {
-          "name": "Framework crosswalk",
-          "tasks": [
-            "Seed the official crosswalks",
-            "A view that shows one control across frameworks"
-          ]
-        },
         {
           "name": "Policy ingestion",
           "tasks": [
-            "Google Drive ingestion as an Agent tool",
-            "OneDrive and SharePoint ingestion as an Agent tool"
+            "OneDrive and SharePoint as document sources, read by the org's Agent"
           ]
-        },
-        {
-          "name": "Agent fallback for register fields the mapping cannot fill"
-        }
-      ]
-    },
-    {
-      "id": "engine/tracker-sync",
-      "pillar": "engine",
-      "name": "Issue tracker sync",
-      "surface": "Integrations page",
-      "release": "parked",
-      "status": "partial",
-      "stage": "alpha",
-      "summary": "Findings filed as issues in Linear or GitHub Issues, with Jira and Trello to follow.",
-      "description": "The goal: every tracker call made by the org's own Agent, which holds the tracker credentials.",
-      "shipped": [
-        {
-          "text": "Linear and GitHub Issues connections on the Integrations page, including GitHub Enterprise and self-hosted Linear"
-        },
-        {
-          "text": "Named filing destinations: a Linear team or a GitHub repository"
-        },
-        {
-          "text": "A supply-chain incident sent to a tracker from the Exposure page, with a link to the ticket"
-        },
-        {
-          "text": "A vendor assessment assignment delivered as a tracker ticket"
-        }
-      ],
-      "checklist": [
-        {
-          "name": "Jira and Trello as Agent tools"
-        },
-        {
-          "name": "Move the existing clients onto the org's Agent"
         }
       ]
     },
@@ -775,26 +847,43 @@
             "Replace the remaining hand-rolled acks with Line's own delivery",
             "Tests for exactly-once, in-order replay and per-capability flow control"
           ]
+        }
+      ]
+    },
+    {
+      "id": "mesh/access",
+      "pillar": "mesh",
+      "name": "Access",
+      "surface": "access mode",
+      "release": "shipped",
+      "status": "built",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "windows",
+        "kubernetes"
+      ],
+      "summary": "A connector Agent that publishes an internal app to chosen people, with no inbound port opened.",
+      "description": "A connector beside the app dials out to Armornet's edge, which signs a person in and asks the server who may reach the app before any request is forwarded. A client Agent can forward several apps to a machine over several connectors.",
+      "shipped": [
+        {
+          "text": "An internal app published through a connector Agent, with no inbound port opened"
         },
         {
-          "name": "Browser runtime in CI",
-          "tasks": [
-            "Run the TinyGo size test in CI"
-          ]
+          "text": "Who may reach each published app decided per app"
         },
         {
-          "name": "Line package, published",
-          "tasks": [
-            "Own go.mod, Apache LICENSE and README",
-            "Publish by subtree, like ota and dbmgr"
-          ]
+          "text": "A custom hostname per app, on the org's own domain"
         },
         {
-          "name": "Sealing reviewed outside the team",
-          "tasks": [
-            "Confirm end-to-end sealing is on by default",
-            "An outside review of the key hierarchy"
-          ]
+          "text": "A client that forwards several apps over several connectors"
+        },
+        {
+          "text": "Access sessions listed per connector in its drawer on the Mesh page"
+        },
+        {
+          "text": "Access settings encrypted per org, with signing keys per org"
         }
       ]
     },
@@ -803,8 +892,8 @@
       "pillar": "mesh",
       "name": "Agent bridge",
       "surface": "language mode",
-      "release": "0.3.0",
-      "status": "partial",
+      "release": "shipped",
+      "status": "built",
       "stage": "alpha",
       "platforms": [
         "linux",
@@ -831,53 +920,18 @@
         },
         {
           "text": "Yes/no questions asked from the Mesh page, answered with each voter's vote and the consensus"
-        }
-      ],
-      "checklist": [
-        {
-          "name": "Bridge ready for beta",
-          "tasks": [
-            "Show in the console who answered for the Agent",
-            "Screen what the bridge sends out"
-          ]
         },
         {
-          "name": "Bridge ready for customers",
-          "tasks": [
-            "Fail fast when a claimed question is abandoned",
-            "Install the bridge skill with the Agent"
-          ]
+          "text": "A chat drawer in the console, where the org's language Agent answers with the data on the page"
         },
         {
-          "name": "Supported model providers",
-          "tasks": [
-            "Publish which customer model providers are supported today"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "mesh/browser-protection",
-      "pillar": "mesh",
-      "name": "Browser protection",
-      "surface": "browser mode",
-      "release": "parked",
-      "status": "partial",
-      "stage": "alpha",
-      "platforms": [
-        "browser"
-      ],
-      "depends_on": [
-        "line/line"
-      ],
-      "summary": "A browser Agent that warns before someone acts on a malicious page and tells the org's other Agents what it saw.",
-      "description": "A full Agent compiled to WebAssembly; Breach's game client runs on it. Whether it ships as an extension, in the page, or both is open.",
-      "checklist": [
-        {
-          "name": "Detect a bad page in the browser Agent"
+          "text": "Changes to a page proposed by the Agent as cards a person applies or dismisses"
         },
         {
-          "name": "Share the detection with other Agents over Line"
+          "text": "A guide that carries on from page to page"
+        },
+        {
+          "text": "The chat Agent reads the inbox's notifications"
         }
       ]
     },
@@ -909,48 +963,6 @@
         },
         {
           "name": "Migration preparation with the Database Manager"
-        }
-      ]
-    },
-    {
-      "id": "mesh/dmarc",
-      "pillar": "mesh",
-      "name": "DMARC reports",
-      "surface": "dmarc_reports mode",
-      "release": "parked",
-      "status": "partial",
-      "stage": "alpha",
-      "summary": "DMARC results for the org's sending domains, read from aggregate reports.",
-      "description": "Reads a folder of aggregate reports and sends the results to the server.",
-      "shipped": [
-        {
-          "text": "An Agent watches a folder for DMARC aggregate reports (XML, gzip or zip) and submits each one over Line"
-        },
-        {
-          "text": "Daily pass and fail totals per sending source, with DKIM and SPF alignment"
-        },
-        {
-          "text": "Sending services recognised from the DKIM signing domain, such as Amazon SES, SendGrid, Mailchimp and Google"
-        },
-        {
-          "text": "A report submitted twice is stored once"
-        },
-        {
-          "text": "Malformed or oversized files are set aside and never resent"
-        },
-        {
-          "text": "Every domain and IP address encrypted per org before it is stored"
-        }
-      ],
-      "checklist": [
-        {
-          "name": "A console page for DMARC results"
-        },
-        {
-          "name": "A mailbox tool, so reports need no cron fetchmail"
-        },
-        {
-          "name": "Public-suffix lookup for the organisational domain"
         }
       ]
     },
@@ -997,12 +1009,10 @@
       ],
       "checklist": [
         {
-          "name": "Baseline policy generated from what developers already run"
-        },
-        {
-          "name": "One supported-editor list",
+          "name": "Baseline policy generated from what developers already run",
           "tasks": [
-            "Settle which editors are supported today; three docs give three lists"
+            "On the existing Editor Policies page, propose an allow rule for each extension and AI tool that is on and a deny rule for each that is off",
+            "Show a recommendation beside each proposed rule, and let the admin accept them one by one or all at once"
           ]
         }
       ]
@@ -1016,68 +1026,30 @@
       "status": "missing",
       "ga_exception": true,
       "summary": "A CI runner where an install script or a poisoned dependency cannot reach secrets or persist, driven by the Armornet CLI and API.",
-      "description": "Each run gets a throwaway sandbox, the same isolation the Armory uses to review packages."
-    },
-    {
-      "id": "mesh/momus-alerting",
-      "pillar": "mesh",
-      "name": "Alerting (Momus)",
-      "surface": "momus mode",
-      "release": "parked",
-      "status": "partial",
-      "stage": "alpha",
-      "summary": "Alerts to a person in Slack or through a signed webhook.",
-      "description": "The org's Momus Agent sends every alert, and each integration subscribes to the events it wants.",
-      "shipped": [
-        {
-          "text": "Alerts delivered to Slack as formatted messages"
-        },
-        {
-          "text": "Alerts delivered to any webhook, signed with HMAC-SHA256"
-        },
-        {
-          "text": "Alert integrations subscribe to events: vendor added, review overdue or named in a feed, supply-chain vulnerability, daily digest, assessment assigned, finding or completed, proxy auth failure, sign-in method added or removed"
-        },
-        {
-          "text": "Alerts queued while no Momus Agent is connected go out when one connects"
-        },
-        {
-          "text": "Each delivery reported as delivered or failed, with recent deliveries in the Agent's drawer"
-        },
-        {
-          "text": "An Agent limited to chosen alert integrations"
-        },
-        {
-          "text": "Saved connections (Docker, GHCR, npm, Go, PyPI, webhook, Slack) checked and marked healthy or degraded"
-        }
-      ],
+      "description": "Each run gets a throwaway sandbox, the same isolation the Armory uses to review packages.",
       "checklist": [
         {
-          "name": "Email delivery, or drop email from the copy"
-        }
-      ]
-    },
-    {
-      "id": "mesh/oauth-protection",
-      "pillar": "mesh",
-      "name": "OAuth protection",
-      "surface": "browser mode",
-      "release": "parked",
-      "status": "missing",
-      "summary": "Detection of risky OAuth grants where they are issued and used, without Armornet holding anyone's keys.",
-      "description": "The browser Agent watches consent screens, Agents on developer machines find exposed client secrets and loose app registrations, and the org's Agent keeps an encrypted inventory of which app holds which scopes for whom.",
-      "checklist": [
-        {
-          "name": "Consent-screen warnings for over-broad scopes, unverified apps and odd redirect URIs"
+          "name": "A throwaway sandbox per run",
+          "tasks": [
+            "Each CI job runs in a fresh hardened sandbox that is destroyed when the job ends",
+            "No workspace, cache or credential carries over to the next run"
+          ]
         },
         {
-          "name": "Client secrets and tokens found in repos and environments"
+          "name": "Secrets out of reach of install scripts",
+          "tasks": [
+            "Install scripts and dependencies run without the job's secrets in their environment",
+            "The sandbox reaches the network only through the org's relays",
+            "A red-team test in which an install script tries to read a secret and fails"
+          ]
         },
         {
-          "name": "Grant inventory pulled from Google and Microsoft admin APIs, stored encrypted"
-        },
-        {
-          "name": "Short-lived tokens minted just in time through the identity-aware proxy"
+          "name": "GitHub Actions first",
+          "tasks": [
+            "Registers as a GitHub Actions self-hosted runner, so a workflow moves over by changing runs-on",
+            "Set up and removed through the armornet command line and API",
+            "Measure the wall-clock time added per run against a standard runner"
+          ]
         }
       ]
     },
@@ -1086,11 +1058,11 @@
       "pillar": "mesh",
       "name": "Posture checks",
       "surface": "posture mode",
-      "release": "parked",
-      "status": "partial",
+      "release": "shipped",
+      "status": "built",
       "stage": "alpha",
-      "summary": "Posture checks from the customer's own Agents, starting with the CIS Kubernetes benchmark.",
-      "description": "Runs inside the customer's cluster; the console shows results per node.",
+      "summary": "Posture checks from the customer's own Agents: Kubernetes, GKE and GCP, and Google Workspace.",
+      "description": "Scans run on the customer's own Agents; the console shows each run, its failed controls and their remediation.",
       "shipped": [
         {
           "text": "CIS Kubernetes Benchmark from inside the cluster, per node"
@@ -1112,11 +1084,51 @@
         },
         {
           "text": "Scan results encrypted per org"
-        }
-      ],
-      "checklist": [
+        },
         {
-          "name": "Posture for Agent hosts beyond Kubernetes, or a decision that posture is Kubernetes only"
+          "text": "A GKE cluster and its GCP project, or a whole GCP org, scanned"
+        },
+        {
+          "text": "A Google Workspace posture assessment"
+        },
+        {
+          "text": "Policy selection, parameters and exceptions, and rules the org writes itself"
+        },
+        {
+          "text": "Scan now from the console"
+        },
+        {
+          "text": "Findings kept as control evidence, with Workspace findings mapped to SOC 2 criteria"
+        }
+      ]
+    },
+    {
+      "id": "mesh/protect",
+      "pillar": "mesh",
+      "name": "Protect",
+      "surface": "protect mode",
+      "release": "shipped",
+      "status": "built",
+      "stage": "alpha",
+      "platforms": [
+        "linux",
+        "darwin",
+        "kubernetes"
+      ],
+      "summary": "A security test runner for the org's own API, run in CI or by an Agent, that reports findings to the Armory.",
+      "description": "Each sweep is a technique with an OWASP severity, such as swapping one tenant's ids into another's requests. Results leave as SARIF for the CI system and as findings in the Armory.",
+      "shipped": [
+        {
+          "text": "Security sweeps of an API run from CI with armornet protect run"
+        },
+        {
+          "text": "Results written as SARIF and uploaded from CI"
+        },
+        {
+          "text": "API findings from a run listed in the Armory, each with an OWASP severity"
+        },
+        {
+          "text": "The same sweeps run by an Agent in protect mode"
         }
       ]
     },
@@ -1171,7 +1183,10 @@
           "text": "Request and block traffic per registry, charted on the Relays page"
         },
         {
-          "text": "Blocks triaged as open, acknowledged, resolved or dismissed on the Exposure page"
+          "text": "Blocks triaged as open, acknowledged, resolved or dismissed on the Overview page"
+        },
+        {
+          "text": "Secrets read by Agents from the org's own relay over Line, from file or Kubernetes stores, with each read recorded"
         },
         {
           "text": "A periodic summary of what a package relay blocked, raised as an alert"
@@ -1181,79 +1196,10 @@
         {
           "name": "Live reconfiguration",
           "tasks": [
-            "DNS rule reconcile and engine-level knobs"
-          ]
-        },
-        {
-          "name": "Blocks as evidence",
-          "tasks": [
-            "Decide whether allow decisions are kept, and store them if they are",
-            "Link interceptions into the evidence list so they can prove a control"
-          ]
-        },
-        {
-          "name": "Relay CRDs in the Armornet Operator",
-          "tasks": [
-            "Enroll with a bootstrap token, so the operator gets relay credentials from Armornet",
-            "Let the customer set the hostname and Gateway, using standard Gateway API only",
-            "DNS and NTP kinds in the CRD"
+            "The DNS relay applies rule and setting changes while running, as the NTP, package and MCP relays do, so a change drops no lookups"
           ]
         }
       ]
-    },
-    {
-      "id": "open-source/initiatives/upstream-fix-drafts",
-      "pillar": "open-source/initiatives",
-      "name": "Upstream fix drafts",
-      "surface": "codebase_analysis mode and the githubpropose tool",
-      "release": "0.4.0",
-      "status": "missing",
-      "depends_on": [
-        "armory/package-monitoring"
-      ],
-      "summary": "A drafted fix for a vulnerable upstream dependency, waiting for a person to review it and open the PR.",
-      "description": "The codebase Agent watches upstream projects and an Agent drafts the fix in a fork. Nothing goes upstream until a person opens the PR.",
-      "checklist": [
-        {
-          "name": "Pick a candidate from the codebase Agent's upstream watch"
-        },
-        {
-          "name": "An Agent drafts the fix in a fork"
-        },
-        {
-          "name": "Human review queue",
-          "tasks": [
-            "A queue a person works through, who opens the upstream PR",
-            "Send each draft to an Agent as a Line Task, and show the PR it opens"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "open-source/products/breach-insider-threat",
-      "pillar": "open-source/products",
-      "name": "Breach insider-threat game",
-      "surface": "Breach",
-      "release": "parked",
-      "status": "missing",
-      "depends_on": [
-        "open-source/products/showcase"
-      ],
-      "summary": "A shorter Breach game where players hunt an insider using clues.",
-      "description": "Uses Breach's game engine."
-    },
-    {
-      "id": "open-source/products/breach-phishing",
-      "pillar": "open-source/products",
-      "name": "Breach: Phishing",
-      "surface": "Breach",
-      "release": "parked",
-      "status": "missing",
-      "depends_on": [
-        "open-source/products/showcase"
-      ],
-      "summary": "A second Breach title where teams phish each other or find evidence of phishing.",
-      "description": "Uses Breach's game engine, for phishing awareness."
     },
     {
       "id": "open-source/products/database-manager",
@@ -1322,8 +1268,8 @@
       "pillar": "open-source/products",
       "name": "Identity",
       "surface": "axa/ module",
-      "release": "0.2.0",
-      "status": "partial",
+      "release": "shipped",
+      "status": "built",
       "stage": "alpha",
       "platforms": [
         "linux",
@@ -1364,39 +1310,19 @@
         },
         {
           "text": "An operator queue to approve access requests"
-        }
-      ],
-      "checklist": [
-        {
-          "name": "Identity-aware proxy",
-          "tasks": [
-            "Wire the proxy in front of a destination",
-            "Per-destination policy"
-          ]
         },
         {
-          "name": "Sign-in completion",
-          "tasks": [
-            "Logged-out state handled correctly",
-            "Show a refused access request to the person who filed it, and let an operator refuse one",
-            "Sign-in sessions declared in the retention policy"
-          ]
+          "text": "Sign-in in front of an app published through Access, with who may reach it decided per app"
         },
         {
-          "name": "Decision record completion",
-          "tasks": [
-            "Record unauthenticated refusals",
-            "Read the decision record by subject and by resource in the console (the store already can)"
-          ]
+          "text": "A person's sessions, tokens and grants revoked when they are removed from the org"
         },
         {
-          "name": "Revoke tokens when their owner leaves the org"
+          "text": "People and groups provisioned from the org's identity provider over SCIM 2.0, with a directory panel in org settings"
         },
         {
-          "name": "Authn and authz services a second host can use without copying armornet's assembly"
-        },
-        {
-          "name": "Publish axa/ to ArmornetIO/axa by the OSS bible sync"
+          "text": "Published as the standalone module github.com/ArmornetIO/axa, with example hosts for Gin, custom sign-in, Agents and secrets",
+          "doc": "https://github.com/ArmornetIO/axa"
         }
       ]
     },
@@ -1419,7 +1345,7 @@
         "mesh/relays"
       ],
       "summary": "A self-updater for Agents: it verifies a signed update offer, swaps the binary and restarts the service, with no armornet imports.",
-      "description": "Works with systemd, launchd and Task Scheduler, and every Armornet release signs an offer. The goal in clusters: swap nothing, and check that every running image is signed under its policy.",
+      "description": "Works with systemd, launchd and Task Scheduler, and every Armornet release signs an offer. The goal in Kubernetes and Docker: the same signed offer moves a workload to a new image, with the same health gate and rollback as a standalone install.",
       "shipped": [
         {
           "text": "Offers signed with Sigstore keyless or pinned ed25519 keys and verified before they are read; a replayed, expired, wrong-channel or downgrade offer is refused"
@@ -1453,64 +1379,30 @@
         },
         {
           "text": "Armornet Agents update themselves, trusting only offers signed by Armornet's release workflow"
+        },
+        {
+          "text": "Published as the standalone module github.com/ArmornetIO/ota, tested on Linux, macOS and Windows",
+          "doc": "https://github.com/ArmornetIO/ota"
         }
       ],
       "checklist": [
         {
-          "name": "OTA in the cluster",
+          "name": "OTA in Kubernetes and Docker",
           "tasks": [
-            "Check that every running image is signed under its signer policy (Armornet's own, and any the org adds), and refuse or flag one that is not",
-            "The docker relay verifies each image pull with OTA's verifier, so pulls from any registry are served and validated",
-            "Run that check on our own cluster"
+            "In Kubernetes, a verified offer rolls the workload to the offered image, and the health gate keeps the new version or rolls it back",
+            "In Docker, a verified offer replaces the container with the offered image, with the same health gate and rollback",
+            "The image is verified against the signed offer before it runs, under the same signer policy as a standalone binary",
+            "Channels, staged rollouts and pins apply to containers as they do to standalone installs"
           ]
-        },
-        {
-          "name": "One signed release installed and updated end to end on a machine"
-        },
-        {
-          "name": "Platforms",
-          "tasks": [
-            "A macOS run in CI",
-            "Run Windows in CI, or take it out of scope"
-          ]
-        },
-        {
-          "name": "Publish ota/ to ArmornetIO/ota by the OSS bible sync"
         }
       ]
-    },
-    {
-      "id": "open-source/products/owasp-decks",
-      "pillar": "open-source/products",
-      "name": "OWASP decks and assessments",
-      "surface": "Breach",
-      "release": "parked",
-      "status": "missing",
-      "depends_on": [
-        "open-source/products/showcase"
-      ],
-      "summary": "Breach decks for the OWASP Top 10, the OWASP AI Top 10 and anti-phishing, each paired with an assessment.",
-      "description": "A game session doubles as training."
-    },
-    {
-      "id": "open-source/products/showcase-brand-ingestion",
-      "pillar": "open-source/products",
-      "name": "Showcase brand ingestion",
-      "surface": "Showcase",
-      "release": "parked",
-      "status": "missing",
-      "depends_on": [
-        "open-source/products/showcase"
-      ],
-      "summary": "A Showcase importer that themes Showcase from a customer's website.",
-      "description": "Maps the site's colours, type and spacing onto Showcase's design tokens."
     },
     {
       "id": "open-source/products/showcase",
       "pillar": "open-source/products",
       "name": "Showcase",
       "surface": "ArmornetIO/showcase",
-      "release": "0.2.0",
+      "release": "0.5.0",
       "status": "partial",
       "stage": "beta",
       "promoted": {
@@ -1555,28 +1447,10 @@
       ],
       "checklist": [
         {
-          "name": "Composition engine, published",
+          "name": "Console pages on a phone",
           "tasks": [
-            "Apache LICENSE in compose, or say it inherits showcase's",
-            "Fix the build profile glob"
+            "The existing console pages are usable on a phone-sized screen"
           ]
-        },
-        {
-          "name": "Breach play-test fixes",
-          "tasks": [
-            "Attribution click, toolbar and buttons",
-            "Logged-out players handled correctly",
-            "Table and socket connection errors"
-          ]
-        },
-        {
-          "name": "Breach source decision",
-          "tasks": [
-            "Decide whether open-source Breach includes the rules and server; if so, split them into their own module"
-          ]
-        },
-        {
-          "name": "One dressing surface for Breach figures"
         }
       ]
     }

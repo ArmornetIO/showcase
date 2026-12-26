@@ -1,14 +1,7 @@
 <script lang="ts">
 	// The case's mini-game, in a frame that says what it is and what it fixed.
 	import { Icon } from 'showcase';
-	import Chain from './games/Chain.svelte';
-	import Diff from './games/Diff.svelte';
-	import Match from './games/Match.svelte';
-	import Order from './games/Order.svelte';
-	import Score from './games/Score.svelte';
-	import Sort from './games/Sort.svelte';
-	import Steps from './games/Steps.svelte';
-	import Trace from './games/Trace.svelte';
+	import Play from './Play.svelte';
 	import { COST, type Game } from './game.svelte.js';
 
 	/** frozen: a timed mini-game's clock holds still, for the Game studio. */
@@ -34,7 +27,7 @@
 			<div>
 				<span class="kicker">Contain · {m.title}</span>
 				<h2>{g.title}</h2>
-				<p>{g.prompt}</p>
+				<p>{g.kind === 'steps' ? g.step.ask : g.prompt}</p>
 			</div>
 			{#if !result}
 				<button class="btn ghost small" onclick={() => (game.phase = 'explore')}><Icon name="arrow-left" size={13} /> Back to the floor</button>
@@ -42,14 +35,7 @@
 		</header>
 		<div class="body">
 			{#key m.n}
-			{#if g.kind === 'steps'}<Steps {g} onfinish={finish} />
-			{:else if g.kind === 'sort'}<Sort {g} onfinish={finish} />
-			{:else if g.kind === 'order'}<Order {g} onfinish={finish} />
-			{:else if g.kind === 'match'}<Match {g} onfinish={finish} />
-			{:else if g.kind === 'trace'}<Trace {g} onfinish={finish} />
-			{:else if g.kind === 'score'}<Score {g} onfinish={finish} />
-			{:else if g.kind === 'diff'}<Diff {g} onfinish={finish} />
-			{:else if g.kind === 'chain'}<Chain {g} onfinish={finish} {frozen} />{/if}
+			<Play {g} onfinish={finish} {frozen} />
 			{/key}
 		</div>
 		{#if result}

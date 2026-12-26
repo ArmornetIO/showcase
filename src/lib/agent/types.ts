@@ -19,7 +19,7 @@ export interface ArmornetAgent {
 		url: string,
 		token: string,
 		opts: { capabilities: string[]; agent_type?: string }
-	): Promise<{ capabilities: string[] }>;
+	): Promise<{ capabilities: string[]; instance_uid?: string }>;
 	send(capability: string, type: string, payload: Uint8Array): Promise<void>;
 	/** `peer` and `subject` are set only for a frame sealed end to end: the
 	 *  sender's instance uid and the client id its certificate names. */
@@ -37,6 +37,9 @@ export interface ArmornetAgent {
 	chatSend?(peer: string, clientId: string, type: string, payload: Uint8Array): Promise<void>;
 	/** Asks the hub for a live instance of an agent (an encoded Pick). */
 	chatPick?(payload: Uint8Array): Promise<void>;
+	/** Lets the org's agents write sealed frames of `type` to this page first. */
+	chatExpect?(type: string): Promise<void>;
+	chatUnexpect?(type: string): Promise<void>;
 
 	/** Connection-level, so it is a property rather than a subscription: it is
 	 *  not about any one capability, and every session on the socket needs it. */

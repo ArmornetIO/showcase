@@ -31,13 +31,48 @@
 	 * markup, so an icon by name and the logo cannot drift apart. Stroke weight is
 	 * the caller's, as for every other icon.
 	 */
-	export const LOGO_MARKUP =
-		`<path d="${outlinePath(LOGO_GEOMETRY)}"/>` +
-		`<g transform="${fitTransform(LOGO_GEOMETRY)}">` +
+	const FIGURE =
 		`<circle cx="${CRESTLINK_HUB[0]}" cy="${CRESTLINK_HUB[1]}" r="${CRESTLINK_HUB_R}" fill="currentColor" stroke="none"/>` +
 		`<path d="${CRESTLINK_SPOKES}"/>` +
-		CRESTLINK_NODES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${CRESTLINK_NODE_R}"/>`).join('') +
-		`</g>`;
+		CRESTLINK_NODES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${CRESTLINK_NODE_R}"/>`).join('');
+
+	/** The Armory's icon: the mark's shield and nothing in it. */
+	export const LOGO_SHIELD_MARKUP = `<path d="${outlinePath(LOGO_GEOMETRY)}"/>`;
+
+	export const LOGO_MARKUP =
+		LOGO_SHIELD_MARKUP + `<g transform="${fitTransform(LOGO_GEOMETRY)}">${FIGURE}</g>`;
+
+	/**
+	 * The Mesh's icon: the figure from inside the shield, scaled to fill the box
+	 * on its own. Coordinates are scaled rather than wrapped in a transform so the
+	 * caller's stroke width stays the stroke width.
+	 */
+	export const LOGO_FIGURE_MARKUP = (() => {
+		const xs = CRESTLINK_NODES.map(([x]) => x);
+		const ys = [...CRESTLINK_NODES.map(([, y]) => y + CRESTLINK_NODE_R), CRESTLINK_HUB[1] - CRESTLINK_HUB_R];
+		const x0 = Math.min(...xs) - CRESTLINK_NODE_R;
+		const x1 = Math.max(...xs) + CRESTLINK_NODE_R;
+		const y0 = Math.min(...ys);
+		const y1 = Math.max(...ys);
+		const k = 19 / Math.max(x1 - x0, y1 - y0);
+		const p = ([x, y]: readonly [number, number]) =>
+			`${+(12 + (x - (x0 + x1) / 2) * k).toFixed(2)} ${+(12 + (y - (y0 + y1) / 2) * k).toFixed(2)}`;
+		const [hx, hy] = p(CRESTLINK_HUB).split(' ');
+		return (
+			`<circle cx="${hx}" cy="${hy}" r="${+(CRESTLINK_HUB_R * k).toFixed(2)}" fill="currentColor" stroke="none"/>` +
+			// Each spoke stops at its ring, so no stub shows through the hole.
+			`<path d="${CRESTLINK_NODES.map(([x, y]) => {
+				const [hx, hy] = CRESTLINK_HUB;
+				const d = Math.hypot(x - hx, y - hy);
+				const end = [x - ((x - hx) / d) * CRESTLINK_NODE_R, y - ((y - hy) / d) * CRESTLINK_NODE_R] as const;
+				return `M${p(CRESTLINK_HUB)} L${p(end)}`;
+			}).join('')}"/>` +
+			CRESTLINK_NODES.map((n) => {
+				const [x, y] = p(n).split(' ');
+				return `<circle cx="${x}" cy="${y}" r="${+(CRESTLINK_NODE_R * k).toFixed(2)}"/>`;
+			}).join('')
+		);
+	})();
 </script>
 
 <script lang="ts">

@@ -13,8 +13,11 @@
 	 * under a toolbar with panels below it, where the taller strip pushes the
 	 * content it introduces off the fold. `inline` is compact with no surface or
 	 * padding, for a strip sitting in a header row beside the page's controls.
+	 * `band` is the top band of a panel: a column per reading split by
+	 * hairlines, its tone along the top edge rather than in the number, the
+	 * applied filter washed in it. Drawn inside a `Panel padding="none"`.
 	 */
-	export type StatStripDensity = 'default' | 'compact' | 'inline';
+	export type StatStripDensity = 'default' | 'compact' | 'inline' | 'band';
 
 	export interface StatStripItem {
 		/** Pre-formatted by the caller — this component owns layout and tone, not arithmetic. */
@@ -61,7 +64,59 @@
 	}
 
 	let { items, density = 'default', trailing, class: cls = '' }: Props = $props();
+
+	// The band says a reading's tone along its top edge, so `color` maps to a hue.
+	const BAND_TONE: Record<StatStripColor, string> = {
+		default: 'var(--accent)',
+		danger: 'var(--palette-red)',
+		warn: 'var(--palette-amber)',
+		good: 'var(--palette-emerald, #34d399)',
+		mono: 'var(--fg-dim)'
+	};
 </script>
+
+{#if density === 'band'}
+	<!-- Every cell draws its own left and top hairline and the grid is pulled up
+	     and left under a clip, so however the readings wrap, no row starts with an
+	     orphan divider. Columns come from the readings' minimum width; a page sets
+	     `[--ss-band-min:…]` through `class` to fit more or fewer to a row. -->
+	<div class="overflow-hidden {cls}">
+		<div
+			class="-ml-px -mt-px grid [grid-template-columns:repeat(auto-fit,minmax(var(--ss-band-min,10rem),1fr))]"
+		>
+			{#each items as item, i (i)}
+				{@const quiet = item.value === '0' || item.value === '—'}
+				{#if item.onclick}
+					<button
+						type="button"
+						aria-pressed={item.active ?? false}
+						onclick={item.onclick}
+						style:--tone={item.hex ?? BAND_TONE[item.color ?? 'default']}
+						class={[
+							'group relative flex flex-col gap-2 px-6 pt-4 pb-3.5 text-left [font:inherit] [color:inherit] border-l border-t border-[var(--border)] bg-transparent transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--tone)] focus-visible:-outline-offset-2',
+							item.active
+								? 'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--tone)_14%,transparent),transparent_80%)]'
+								: 'hover:bg-[color-mix(in_srgb,var(--tone)_6%,transparent)]'
+						]}
+					>
+						{@render bandReading(item, quiet)}
+					</button>
+				{:else}
+					<div
+						style:--tone={item.hex ?? BAND_TONE[item.color ?? 'default']}
+						class={[
+							'relative flex flex-col gap-2 px-6 pt-4 pb-3.5 border-l border-t border-[var(--border)]',
+							item.active &&
+								'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--tone)_14%,transparent),transparent_80%)]'
+						]}
+					>
+						{@render bandReading(item, quiet)}
+					</div>
+				{/if}
+			{/each}
+		</div>
+	</div>
+{:else}
 
 <div
 	class="stat-strip {density === 'inline' ? 'compact inline' : 'glass'} {density === 'compact'
@@ -97,6 +152,37 @@
 		<div class="ss-trailing">{@render trailing()}</div>
 	{/if}
 </div>
+{/if}
+
+{#snippet bandReading(item: StatStripItem, quiet: boolean)}
+	<span
+		class="absolute inset-x-0 top-0 h-[2px] bg-[var(--tone)] {item.active ? '' : 'opacity-50'}"
+		aria-hidden="true"
+	></span>
+	<span class="flex items-center gap-1.5">
+		<span
+			class="font-mono text-[0.64rem] tracking-[0.08em] uppercase whitespace-nowrap {item.active
+				? 'text-[var(--fg)]'
+				: 'text-[var(--fg-muted)]'} {item.onclick ? 'group-hover:text-[var(--fg)]' : ''}"
+			>{item.label}</span
+		>
+		{#if item.info}
+			<Tooltip content={item.info} placement="bottom">
+				<span class="flex text-[var(--fg-dim)]" aria-label={item.info}
+					><Icon name="info" size={11} /></span
+				>
+			</Tooltip>
+		{/if}
+	</span>
+	<span
+		class="font-mono text-[1.75rem] font-bold leading-none {quiet
+			? 'text-[var(--fg-dim)]'
+			: 'text-[var(--fg)]'}"
+		><FrameNumber value={item.value} />{#if item.suffix}<span
+				class="text-[0.9rem] font-medium text-[var(--fg-dim)]">{item.suffix}</span
+			>{/if}</span
+	>
+{/snippet}
 
 {#snippet reading(item: StatStripItem)}
 	<!-- A numeric suffix (`/85`) rolls with its value, or it reads `/0` mid-load. -->

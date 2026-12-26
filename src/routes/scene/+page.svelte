@@ -10,7 +10,7 @@
 	import ScenePlayer from '$lib/scene/ScenePlayer.svelte';
 	import SceneCaptions from '$lib/scene/SceneCaptions.svelte';
 	import { SAMPLE_SCENE } from '$lib/scene/sample-scene.js';
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 </script>
 
 <svelte:head>
@@ -30,7 +30,7 @@
 			<code class="demo-code">SAMPLE_SCENE</code>: six agents, one goes dark, the mesh reroutes.
 		</p>
 		<div class="stage stage--tall">
-			<SceneBuilder backHref="{base}/scene" />
+			<SceneBuilder backHref="{base()}/scene" />
 		</div>
 	</ShowcaseBlock>
 

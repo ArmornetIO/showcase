@@ -40,10 +40,15 @@ export type { IconName } from './icons/Icon.svelte';
 export { default as PlatformMark, PLATFORM_LABEL, hasPlatformMark } from './icons/PlatformMark.svelte';
 export { default as ArmornetCrestChrome } from './icons/ArmornetCrestChrome.svelte';
 
+// The logo with an expression. The caller picks the face from state it
+// already has; agents never choose one.
+export { default as ArmornetFace, FACE_EXPRESSIONS } from './icons/ArmornetFace.svelte';
+export type { FaceExpression } from './icons/ArmornetFace.svelte';
+
 // THE logo. Anything that means "this product" — header, footer, hero,
 // favicon — renders this and nothing else. It is ArmornetCrestMesh pinned
 // to one shield; that choice lives here so it is made once, not per app.
-export { default as ArmornetLogo, LOGO_SHAPE, LOGO_GEOMETRY, LOGO_MARKUP } from './icons/ArmornetLogo.svelte';
+export { default as ArmornetLogo, LOGO_SHAPE, LOGO_GEOMETRY, LOGO_MARKUP, LOGO_SHIELD_MARKUP, LOGO_FIGURE_MARKUP } from './icons/ArmornetLogo.svelte';
 
 // Agent-mode node silhouettes — resolve a mode string to its glyph markup
 // (defaults to the Terminal glyph when the mode has no assigned outline).
@@ -687,9 +692,13 @@ export type {
 } from './display/metric/PostureVerdict.svelte';
 export { default as Sparkline } from './display/metric/Sparkline.svelte';
 export { default as PeerCard } from './display/entity/PeerCard.svelte';
+export { default as LiveRoster, rosterInitials, rosterAlias } from './display/entity/LiveRoster.svelte';
+export type { RosterPerson } from './display/entity/LiveRoster.svelte';
 export { default as AgentMark } from './display/entity/AgentMark.svelte';
 export type { LineState } from './display/entity/AgentMark.svelte';
 export { default as CodeBlock } from './display/code/CodeBlock.svelte';
+export { default as CodeTabs } from './display/code/CodeTabs.svelte';
+export type { CodeTab } from './display/code/CodeTabs.svelte';
 export { default as ConfigBlock } from './display/code/ConfigBlock.svelte';
 export { default as Timeline } from './display/content/Timeline.svelte';
 export type {
@@ -721,7 +730,7 @@ export { default as RadialProgress } from './display/progress/RadialProgress.sve
 export { default as StackedBar } from './display/progress/StackedBar.svelte';
 export type { StackedSegment } from './display/progress/StackedBar.svelte';
 export { default as Pips } from './display/progress/Pips.svelte';
-export type { PipShape } from './display/progress/Pips.svelte';
+export type { PipShape, Pip } from './display/progress/Pips.svelte';
 
 // ── Choice lists ─────────────────────────────────────────────────────────────
 
@@ -1037,6 +1046,7 @@ export type { ArmornetAgent } from './agent/types.js';
 // that speaks it, and a shared registry that listed them would be enumerating
 // its own consumers.
 export {
+	pageInstanceUid,
 	declareCapability,
 	subscribeCapability,
 	unsubscribeCapability,

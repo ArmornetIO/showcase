@@ -1,6 +1,82 @@
-// The page hook shared by text fields (Input, Textarea).
+// The page hooks the primitives share: text fields, switches, choices, buttons
+// and search boxes.
 
 import { hookChanged, instanceKey, registerHook } from './hooks.svelte.js';
+
+export interface ButtonHookOptions {
+	/** What a point lands on. A menu row that isn't mounted anchors on its trigger. */
+	el: HTMLElement;
+	name?: string;
+	label?: string;
+	/** It only opens a drawer, dialog or menu, follows a link, or changes the view,
+	 *  and saves nothing, so an agent may press it. Any other button is pointed at. */
+	opens: boolean;
+	disabled(): boolean;
+	/** Runs what a person's click runs. */
+	press(): void;
+}
+
+/** Registers a button (Button, a context strip action, a menu row) as `button`. */
+export function registerButtonHook(o: ButtonHookOptions): { release: () => void; changed: () => void } {
+	const text = () => o.label ?? o.el.textContent?.trim() ?? '';
+	const key = instanceKey('button', { name: o.name }, o.el, text() || undefined);
+	const id = `button:${key}`;
+	const release = registerHook({
+		id,
+		decl: { name: 'button', kind: 'move', description: 'A button.', moves: ['click', 'point'], anchor: true },
+		opens: o.opens,
+		summary: () => text() || key,
+		read: () => ({ disabled: o.disabled(), opens: o.opens }),
+		element: () => o.el,
+		apply: async (m) => {
+			if (m.move === 'point') return { ok: true };
+			if (!o.opens) return { error: 'only a person can press this' };
+			if (o.disabled()) return { error: 'this button is not available right now' };
+			o.press();
+			return { ok: true };
+		}
+	});
+	return { release, changed: () => hookChanged(id) };
+}
+
+export interface SearchHookOptions {
+	el: HTMLElement;
+	placeholder?: string;
+	value(): string;
+	set(v: string): void;
+	/** More the agent reads beside the text, e.g. `resultCount`. */
+	extra?(): { resultCount?: number } & Record<string, unknown>;
+}
+
+/** Registers a search box over a list as `search`; a filter move sets its text. */
+export function registerSearchHook(o: SearchHookOptions): { release: () => void; changed: () => void } {
+	const key = instanceKey('search', {}, o.el, o.placeholder);
+	const id = `search:${key}`;
+	const release = registerHook({
+		id,
+		decl: {
+			name: 'search',
+			kind: 'move',
+			description: 'A search box over a list.',
+			moves: ['read', 'filter', 'point'],
+			params: { text: { type: 'string', max: 200 } }
+		},
+		summary: () => {
+			const shown = o.extra?.().resultCount;
+			return `search: ${o.value() ? `"${o.value()}"` : 'empty'}${shown !== undefined ? `, ${shown} shown` : ''}`;
+		},
+		read: () => ({ text: o.value(), ...o.extra?.() }),
+		element: () => o.el,
+		apply: async (m) => {
+			if (m.move === 'read' || m.move === 'point') return { ok: true };
+			const t = m.params?.text;
+			if (m.move !== 'filter' || typeof t !== 'string' || t.length > 200) return { error: 'filter takes text' };
+			o.set(t);
+			return { ok: true };
+		}
+	});
+	return { release, changed: () => hookChanged(id) };
+}
 
 export interface FieldHookOptions {
 	el: HTMLInputElement | HTMLTextAreaElement;

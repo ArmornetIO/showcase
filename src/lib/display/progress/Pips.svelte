@@ -15,11 +15,22 @@
 	 *  count you have — the difference is worth having in one glance. */
 	export type PipShape = 'dot' | 'diamond' | 'bar';
 
+	/** One pip drawn on its own: a month's outcome in a record, say, where each
+	 *  pip has its own state rather than counting up from the left. */
+	export interface Pip {
+		/** `empty` draws it unlit. */
+		variant: NonNullable<ProgressVariant> | 'empty';
+		/** Its tooltip and its part of the accessible label. */
+		title?: string;
+	}
+
 	interface Props {
-		/** How many pips to draw. */
-		total: number;
-		/** How many are filled, from the left. */
-		filled: number;
+		/** How many pips to draw. Ignored when `pips` is set. */
+		total?: number;
+		/** How many are filled, from the left. Ignored when `pips` is set. */
+		filled?: number;
+		/** Each pip's own state, left to right; replaces `total` and `filled`. */
+		pips?: Pip[];
 		shape?: PipShape;
 		/** Pip edge length in px. */
 		size?: number;
@@ -39,8 +50,9 @@
 	}
 
 	let {
-		total,
-		filled,
+		total = 0,
+		filled = 0,
+		pips,
 		shape = 'dot',
 		size = 10,
 		gap = 4,
@@ -66,7 +78,22 @@
 	);
 	const on = $derived(muted ? 'color-mix(in srgb, var(--fg) 30%, transparent)' : hue);
 	const radius = $derived(shape === 'dot' ? '9999px' : shape === 'bar' ? '1px' : '2px');
-	const text = $derived(label ?? `${filled} of ${total}`);
+	const text = $derived(
+		label ??
+			(pips ? pips.map((p) => p.title ?? p.variant).join('; ') : `${filled} of ${total}`)
+	);
+	// Each pip's fill, or '' when unlit: from `pips` when given, else counted from the left.
+	const fills = $derived(
+		pips
+			? pips.map((p) =>
+					p.variant === 'empty'
+						? ''
+						: muted
+							? 'color-mix(in srgb, var(--fg) 30%, transparent)'
+							: (color ?? VARIANT_FILL[p.variant])
+				)
+			: Array.from({ length: total }, (_, i) => (i < filled ? on : ''))
+	);
 </script>
 
 <span
@@ -76,18 +103,19 @@
 	aria-label={text}
 	title={text}
 >
-	{#each { length: total } as _, i (i)}
-		{@const lit = i < filled}
+	{#each fills as fill, i (i)}
+		{@const lit = fill !== ''}
 		<span
+			title={pips?.[i]?.title}
 			class="shrink-0 border transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none!"
 			style:width="{shape === 'bar' ? Math.max(2, Math.round(size / 2)) : size}px"
 			style:height="{size}px"
 			style:border-radius={radius}
 			style:transform={shape === 'diamond' ? 'rotate(45deg)' : undefined}
-			style:background={lit ? on : hollow ? 'transparent' : empty}
-			style:border-color={lit ? on : empty}
+			style:background={lit ? fill : hollow ? 'transparent' : empty}
+			style:border-color={lit ? fill : empty}
 			style:box-shadow={lit && !muted
-				? `0 0 ${Math.round(size * 0.7)}px color-mix(in srgb, ${on} 50%, transparent)`
+				? `0 0 ${Math.round(size * 0.7)}px color-mix(in srgb, ${fill} 50%, transparent)`
 				: 'none'}
 		></span>
 	{/each}

@@ -2721,6 +2721,17 @@
     ],
     "interfaces": []
   },
+  "CodeTabs": {
+    "component": "CodeTabs",
+    "props": [
+      {
+        "name": "tabs",
+        "type": "CodeTab[]",
+        "optional": false
+      }
+    ],
+    "interfaces": []
+  },
   "ConfigBlock": {
     "component": "ConfigBlock",
     "props": [
@@ -3032,6 +3043,13 @@
         "type": "string",
         "optional": true,
         "description": "Names the timeline for the org's agent; else its first event's title."
+      },
+      {
+        "name": "edge",
+        "type": "boolean",
+        "optional": true,
+        "description": "`hud` and `feed`: one glowing rail down the list, each row's stretch in\n its tone, with a pulse flowing top to bottom.",
+        "default": "false"
       }
     ],
     "interfaces": []
@@ -3281,11 +3299,6 @@
         "optional": true
       },
       {
-        "name": "queries",
-        "type": "Snippet",
-        "optional": true
-      },
-      {
         "name": "tools",
         "type": "Snippet",
         "optional": true
@@ -3330,6 +3343,12 @@
         "type": "Snippet",
         "optional": true,
         "description": "What the agent sends to other agents. Optional: the tab shows only when\n a page passes it, so pages that predate links are unchanged."
+      },
+      {
+        "name": "access",
+        "type": "Snippet",
+        "optional": true,
+        "description": "An access connector's apps and who reached them. Shown only when\n passed, as links."
       }
     ],
     "interfaces": []
@@ -3521,6 +3540,38 @@
     ],
     "interfaces": []
   },
+  "LiveRoster": {
+    "component": "LiveRoster",
+    "props": [
+      {
+        "name": "people",
+        "type": "RosterPerson[]",
+        "optional": false,
+        "description": "Everyone the session lists; those not present are left out. A person\n with no name is drawn under a stand-in from their id."
+      },
+      {
+        "name": "youId",
+        "type": "string",
+        "optional": true,
+        "description": "This connection's own id, left out of the row.",
+        "default": "''"
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "optional": true,
+        "description": "Avatars drawn before the rest fold into a +N count.",
+        "default": "4"
+      },
+      {
+        "name": "size",
+        "type": "number",
+        "optional": true,
+        "default": "22"
+      }
+    ],
+    "interfaces": []
+  },
   "PeerCard": {
     "component": "PeerCard",
     "props": [
@@ -3708,7 +3759,7 @@
       },
       {
         "name": "item",
-        "type": "Snippet<[Item, { selected: boolean; open: boolean }]>",
+        "type": "Snippet<[Item, { selected: boolean; open: boolean; picked: boolean }]>",
         "optional": false,
         "description": "Draws one item. When items are clickable the whole item is the button, so it\n holds no controls of its own; put those in `detail`."
       },
@@ -3716,7 +3767,7 @@
         "name": "detail",
         "type": "Snippet<[Item]>",
         "optional": true,
-        "description": "Records under the item, shown when it is opened. Makes items expandable."
+        "description": "Records under the item, shown when it is opened (or, picking, while it is\n picked: the place for a picked row's own settings). Makes items expandable."
       },
       {
         "name": "layout",
@@ -3767,6 +3818,25 @@
         "type": "string",
         "optional": true,
         "description": "The schema type of an item (e.g. `Finding`), so the agent sees it redacted by type."
+      },
+      {
+        "name": "gutter",
+        "type": "string",
+        "optional": true,
+        "description": "Inline padding of a row, so a list under a label lines up with it (a\n Details card's facts): the rows' hover still runs to the list's edges.",
+        "default": "'14px'"
+      },
+      {
+        "name": "picked",
+        "type": "string[]",
+        "optional": true,
+        "description": "Keys of the picked items. With `onpick` the list is a picker: each row\n carries a tick, clicking a row picks it, and a group's heading picks or\n clears the whole group.",
+        "default": "[]"
+      },
+      {
+        "name": "onpick",
+        "type": "(keys: string[]) => void",
+        "optional": true
       }
     ],
     "interfaces": []
@@ -4193,14 +4263,22 @@
       {
         "name": "total",
         "type": "number",
-        "optional": false,
-        "description": "How many pips to draw."
+        "optional": true,
+        "description": "How many pips to draw. Ignored when `pips` is set.",
+        "default": "0"
       },
       {
         "name": "filled",
         "type": "number",
-        "optional": false,
-        "description": "How many are filled, from the left."
+        "optional": true,
+        "description": "How many are filled, from the left. Ignored when `pips` is set.",
+        "default": "0"
+      },
+      {
+        "name": "pips",
+        "type": "Pip[]",
+        "optional": true,
+        "description": "Each pip's own state, left to right; replaces `total` and `filled`."
       },
       {
         "name": "shape",
@@ -4687,6 +4765,12 @@
         "optional": true,
         "description": "The row a click opened, kept highlighted while its detail is showing.",
         "default": "null"
+      },
+      {
+        "name": "edge",
+        "type": "(row: Row) => string | undefined",
+        "optional": true,
+        "description": "A colour for a row's left edge (a level, a state), drawn as one glimmering\nrule that also marks the selected row. Undefined leaves the row plain."
       },
       {
         "name": "cell",
@@ -5193,6 +5277,19 @@
         "optional": true,
         "description": "Initial open state when drawer mode is active. Default: false.",
         "default": "false"
+      },
+      {
+        "name": "tags",
+        "type": "boolean",
+        "optional": true,
+        "description": "Show each card's tag code before its title. Default: true.",
+        "default": "true"
+      },
+      {
+        "name": "current",
+        "type": "Snippet",
+        "optional": true,
+        "description": "Drawn under the active document's link — its own outline, say."
       }
     ],
     "interfaces": []
@@ -5209,19 +5306,43 @@
         "name": "meta",
         "type": "DocsMeta",
         "optional": true,
-        "description": "Frontmatter metadata block — rendered above or below content depending\non the layout setting, hidden when layout.meta === 'hidden'."
+        "description": "Frontmatter metadata block — rendered above or below content depending\non the layout setting, hidden when layout.meta === 'hidden'. Ignored\nwhen `bar` is given: the bar is where a document's facts go."
       },
       {
         "name": "breadcrumbs",
         "type": "Snippet",
         "optional": true,
-        "description": "Optional breadcrumbs snippet. Rendered at the top of the content area\nwhen layout.breadcrumbs is true. Pass <DocsBreadcrumbs items={...} />."
+        "description": "Optional breadcrumbs snippet. Rendered at the top of the content area\nwhen layout.breadcrumbs is true and there is no `bar`."
+      },
+      {
+        "name": "bar",
+        "type": "Snippet",
+        "optional": true,
+        "description": "A full-width strip under the host's header — where am I, and what is\nthis document (breadcrumbs, id, status). Sticks with the header."
+      },
+      {
+        "name": "header",
+        "type": "Snippet",
+        "optional": true,
+        "description": "The title block, beside the rail, not over it, as wide as the article."
+      },
+      {
+        "name": "nav",
+        "type": "Snippet",
+        "optional": true,
+        "description": "The site-wide tree of documents. It shares the article's centred frame —\nthe split layout's grid, so a doc and a step-by-step guide put their rail\nin the same place — and stays put while the article scrolls. Below a\nnarrow container it folds into a disclosure above the article."
+      },
+      {
+        "name": "hero",
+        "type": "Snippet<[string]>",
+        "optional": true,
+        "description": "Full bleed, between the bar and the article grid: a picture the page\nopens on. Given the height of the chrome stuck above it (the host's\nheader and the bar), as CSS, so it can fill exactly what is left."
       },
       {
         "name": "topOffset",
         "type": "string",
         "optional": true,
-        "description": "CSS value for the top offset of the fixed TOC drawer — match your\napp's header height (e.g. '64px'). Default: '0px'.",
+        "description": "CSS height of the host's sticky header (e.g. '64px'). Default: '0px'.",
         "default": "'0px'"
       }
     ],
@@ -5283,6 +5404,13 @@
         "optional": true,
         "description": "`numbered` draws a zero-padded ordinal per entry instead of indenting by\nlevel — for a sequence, where the order IS the navigation and a reader\nasks \"which step am I on\", not \"where does this nest\".",
         "default": "'outline'"
+      },
+      {
+        "name": "compact",
+        "type": "boolean",
+        "optional": true,
+        "description": "Nested under a link in another list (the docs tree's active entry): no\nlabel and no frame of its own, indented to sit under that link's text.",
+        "default": "false"
       }
     ],
     "interfaces": []
@@ -6273,6 +6401,60 @@
     ],
     "interfaces": []
   },
+  "ArmornetFace": {
+    "component": "ArmornetFace",
+    "props": [
+      {
+        "name": "size",
+        "type": "number",
+        "optional": true,
+        "default": "64"
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "optional": true,
+        "default": "'var(--accent)'"
+      },
+      {
+        "name": "expression",
+        "type": "FaceExpression",
+        "optional": true,
+        "description": "What to show; none is the logo at rest. A loop runs until this changes."
+      },
+      {
+        "name": "once",
+        "type": "boolean",
+        "optional": true,
+        "description": "Play a looping expression for one cycle, then rest.",
+        "default": "false"
+      },
+      {
+        "name": "innerWall",
+        "type": "boolean",
+        "optional": true,
+        "default": "true"
+      },
+      {
+        "name": "glow",
+        "type": "boolean",
+        "optional": true,
+        "default": "true"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "optional": true,
+        "default": "'Armornet'"
+      },
+      {
+        "name": "class",
+        "type": "string",
+        "optional": true
+      }
+    ],
+    "interfaces": []
+  },
   "ArmornetLogo": {
     "component": "ArmornetLogo",
     "props": [
@@ -6355,6 +6537,13 @@
         "type": "number",
         "optional": true,
         "default": "1.5"
+      },
+      {
+        "name": "filled",
+        "type": "boolean",
+        "optional": true,
+        "description": "Filled with the text colour instead of outlined: a lit rating star,\n a media control.",
+        "default": "false"
       },
       {
         "name": "class",
@@ -8759,6 +8948,13 @@
         "type": "boolean",
         "optional": true,
         "default": "false"
+      },
+      {
+        "name": "size",
+        "type": "'sm' | 'md'",
+        "optional": true,
+        "description": "`sm` fits a table row; `md` is the form control.",
+        "default": "'md'"
       }
     ],
     "interfaces": []
@@ -10115,6 +10311,12 @@
         "name": "class",
         "type": "string",
         "optional": true
+      },
+      {
+        "name": "beforeCta",
+        "type": "Snippet",
+        "optional": true,
+        "description": "A control the choice depends on, drawn just above the call to action:\n how many seats a per-seat plan is bought for."
       }
     ],
     "interfaces": []
@@ -11260,6 +11462,28 @@
         "optional": true
       },
       {
+        "name": "label",
+        "type": "string",
+        "optional": true,
+        "description": "The accessible name, for a field with no visible <label>."
+      },
+      {
+        "name": "maxlength",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "autocomplete",
+        "type": "'off' | 'on'",
+        "optional": true
+      },
+      {
+        "name": "spellcheck",
+        "type": "boolean",
+        "optional": true,
+        "description": "Off for codes, keys and guesses a spellchecker would only underline."
+      },
+      {
         "name": "oninput",
         "type": "(e: Event & { currentTarget: HTMLInputElement }) => void",
         "optional": true
@@ -11589,6 +11813,13 @@
         "name": "onopenchange",
         "type": "(open: boolean) => void",
         "optional": true
+      },
+      {
+        "name": "hook",
+        "type": "boolean",
+        "optional": true,
+        "description": "Register the `select` hook. Off where the rows are actions, not values\n (ActionsMenu, a context strip's panels), which register their own.",
+        "default": "true"
       }
     ],
     "interfaces": []
@@ -12574,6 +12805,12 @@
         "type": "number",
         "optional": true,
         "default": "0"
+      },
+      {
+        "name": "labels",
+        "type": "boolean",
+        "optional": true,
+        "default": "false"
       }
     ],
     "interfaces": []
@@ -12704,6 +12941,13 @@
         "type": "boolean",
         "optional": true,
         "default": "true"
+      },
+      {
+        "name": "labels",
+        "type": "boolean",
+        "optional": true,
+        "description": "Each link's label and each node's kind, drawn. A diagram is read, not\n watched: its author wrote \"Line\" on a link so that a reader sees it.",
+        "default": "false"
       },
       {
         "name": "children",

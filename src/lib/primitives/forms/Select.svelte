@@ -166,6 +166,9 @@
 		/** Fired when the idle timer — not a click or Escape — closed the panel. */
 		ondismiss?: () => void;
 		onopenchange?: (open: boolean) => void;
+		/** Register the `select` hook. Off where the rows are actions, not values
+		 *  (ActionsMenu, a context strip's panels), which register their own. */
+		hook?: boolean;
 	}
 
 	let {
@@ -195,7 +198,8 @@
 		header,
 		autoDismiss,
 		ondismiss,
-		onopenchange
+		onopenchange,
+		hook = true
 	}: SelectProps = $props();
 
 	const rows = $derived<SelectItem[]>(
@@ -226,7 +230,7 @@
 	const choices = () => rows.filter(isEntry).flatMap((r) => (r.value === undefined ? [] : [r.value]));
 	let hookId = '';
 	$effect(() => {
-		if (!triggerEl || multiple) return;
+		if (!triggerEl || multiple || !hook) return;
 		const key = instanceKey('select', { name, id }, triggerEl, label);
 		hookId = `select:${key}`;
 		return registerHook({

@@ -1,7 +1,7 @@
 // Generic feature-flag + serve-mode engine for the DevCog.
 //
 // This is the portable business logic behind the DevCog panel. It is
-// intentionally framework-agnostic — no `$app/environment`, no SvelteKit
+// intentionally framework-agnostic — no `$app/env`, no SvelteKit
 // imports — so a freshly bootstrapped app can consume it directly. Host
 // specifics (localStorage key names, the window global the server injects,
 // the set of flag keys) are passed in as config, not hardcoded.

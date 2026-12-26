@@ -1,6 +1,8 @@
-// The shapes every mission is written in. A mission is data: the game never
-// knows which incident it is running, so a new mission is a new file in
-// missions/ and nothing else.
+import type { Match, Order, Step, Trace } from '../../minigames/rounds.gen.js';
+
+// The shapes every mission is written in. A mission is data (engine/breach/chainofcommand/missions,
+// printed to missions.gen.ts): the game never knows which incident it is
+// running, so a new mission is a new YAML file and nothing else.
 
 /** The tower's stops, bottom to top, plus the café across the street. */
 export type FloorId = 'B1' | 'G' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | 'out';
@@ -33,7 +35,7 @@ export type Doc =
 	| { type: 'email'; from: string; to: string; subject: string; date: string; body: string }
 	| { type: 'chat'; channel: string; msgs: { who: string; t: string; text: string }[] }
 	| { type: 'doc'; title: string; lines: string[]; mark?: number[] }
-	| { type: 'diff'; file: string; lines: { t: string; op?: '+' | '-' }[] }
+	| { type: 'diff'; file: string; changes: { t: string; op?: '+' | '-' }[] }
 	| { type: 'ticket'; id: string; title: string; fields: [string, string][]; body?: string }
 	| { type: 'calendar'; owner: string; entries: { when: string; what: string }[]; mark?: number[] };
 
@@ -76,74 +78,52 @@ export interface Link {
 	why: string;
 }
 
-/** The floor's mini-game. One of a few kinds, so each is a component and a
- *  mission only supplies its words. */
-export type MiniGame =
-	| {
-			kind: 'steps';
-			title: string;
-			prompt: string;
-			/** A replayed call or chat, shown above the choices. */
-			transcript?: { who: string; line: string }[];
-			items: { text: string; good: boolean; why: string }[];
-	  }
-	| {
-			kind: 'sort';
-			title: string;
-			prompt: string;
-			bins: [string, string];
-			items: { text: string; sub?: string; bin: 0 | 1; why: string }[];
-	  }
-	| {
-			kind: 'order';
-			title: string;
-			prompt: string;
-			/** In the right order; play shuffles them. */
-			steps: { text: string; why: string }[];
-	  }
-	| {
-			kind: 'match';
-			title: string;
-			prompt: string;
-			left: { id: string; text: string; sub?: string }[];
-			/** `unattributed` is always offered too. */
-			right: { id: string; text: string }[];
-			answer: Record<string, string>;
-			why: Record<string, string>;
-	  }
-	| {
-			kind: 'trace';
-			title: string;
-			prompt: string;
-			/** A tree: each node names its parent. The roots are the affected
-			 *  package versions; click every node that pulled one. */
-			nodes: { id: string; label: string; type: 'package' | 'repo' | 'build' | 'service' | 'cache'; parent?: string; hit: boolean; why: string }[];
-	  }
-	| {
-			kind: 'score';
-			title: string;
-			prompt: string;
-			/** The appetite line: a total above it is outside appetite. */
-			appetite: number;
-			factors: { label: string; was: string; options: { text: string; points: number }[]; answer: number; why: string }[];
-			decide: { text: string; good: boolean; why: string }[];
-	  }
-	| {
-			kind: 'diff';
-			title: string;
-			prompt: string;
-			left: string;
-			right: string;
-			/** Side by side; click the line that matters. */
-			lines: { a: string; b: string; key?: boolean; why?: string }[];
-	  }
-	| {
-			kind: 'chain';
-			title: string;
-			prompt: string;
-			seconds: number;
-			stops: { floor: FloorId; who: CastId; ask: string; options: { text: string; good: boolean }[]; gives: string }[];
-	  };
+/** A sort's card; answer is the bin it belongs in, by its label. */
+export interface SortCard {
+	text: string;
+	sub?: string;
+	answer: string;
+	why: string;
+}
+
+/** A score's factor: what it was last time, a pick-one step, and the points
+ *  each option adds, in option order. */
+export interface Factor {
+	was: string;
+	step: Step;
+	points: number[];
+}
+
+export interface DiffLine {
+	a: string;
+	b: string;
+	/** The line that matters. */
+	key?: boolean;
+	why?: string;
+}
+
+export interface ChainStop {
+	floor: FloorId;
+	who: CastId;
+	ask: string;
+	options: { text: string; good: boolean }[];
+	gives: string;
+}
+
+/** The floor's mini-game: its kind and the content under that kind's key
+ *  (engine/breach/chainofcommand). Steps, order, match and trace are the
+ *  shared mechanics; sort plays on the inspect round, score on steps; chain
+ *  is this game's own. A steps game's ask heads the frame. */
+export type MiniGame = { title: string; prompt?: string } & (
+	| { kind: 'steps'; step: Step }
+	| { kind: 'sort'; sort: { bins: [string, string]; cards: SortCard[] } }
+	| { kind: 'order'; order: Order }
+	| { kind: 'match'; match: Match }
+	| { kind: 'trace'; trace: Trace }
+	| { kind: 'score'; score: { appetite: number; factors: Factor[]; decide: Step } }
+	| { kind: 'diff'; diff: { left: string; right: string; lines: DiffLine[] } }
+	| { kind: 'chain'; chain: { seconds: number; stops: ChainStop[] } }
+);
 
 export interface Choice {
 	text: string;

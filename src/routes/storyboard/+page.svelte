@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 	import ShowcaseBlock from '$lib/dev/ShowcaseBlock.svelte';
 	import StoryboardCanvas from '$lib/storyboard/StoryboardCanvas.svelte';
 	import SwimLane from '$lib/storyboard/SwimLane.svelte';
@@ -257,7 +257,7 @@
 				<StoryboardFrame
 					step={3}
 					route="/ linked"
-					href="{base}/mockups/realtime-refinement"
+					href="{base()}/mockups/realtime-refinement"
 					width={SIZES[frameSize].w}
 					height={SIZES[frameSize].h}
 				>
@@ -394,7 +394,7 @@
 			<StoryboardCanvas>
 				<SwimLane pill="WITH FOOTER" sub="Lane with a contextual footer link">
 					{#snippet footer()}
-						<a href="{base}/mockups/realtime-refinement" class="footer-link"
+						<a href="{base()}/mockups/realtime-refinement" class="footer-link"
 							>→ view the full mockup</a
 						>
 					{/snippet}

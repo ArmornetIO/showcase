@@ -13,7 +13,9 @@
 	import MeshMembrane from '$lib/mesh-studio/membrane/MeshMembrane.svelte';
 	import Sparkline from '$lib/display/metric/Sparkline.svelte';
 	import PeerCard from '$lib/display/entity/PeerCard.svelte';
+	import LiveRoster from '$lib/display/entity/LiveRoster.svelte';
 	import CodeBlock from '$lib/display/code/CodeBlock.svelte';
+	import CodeTabs from '$lib/display/code/CodeTabs.svelte';
 	import ConfigBlock from '$lib/display/code/ConfigBlock.svelte';
 	import ConsensusBar from '$lib/display/progress/ConsensusBar.svelte';
 	import ChatParts, { type ChatPart } from '$lib/display/chat/ChatParts.svelte';
@@ -29,6 +31,8 @@
 	import TableFoot from '$lib/display/table/TableFoot.svelte';
 	import TablePager from '$lib/display/table/TablePager.svelte';
 	import FilterToolbar from '$lib/display/table/FilterToolbar.svelte';
+	import StatStrip from '$lib/primitives/chrome/StatStrip.svelte';
+	import Panel from '$lib/primitives/chrome/Panel.svelte';
 	import BulkActionBar from '$lib/display/table/BulkActionBar.svelte';
 	import Select from '$lib/primitives/forms/Select.svelte';
 	import Icon from '$lib/icons/Icon.svelte';
@@ -583,6 +587,63 @@ telemetry:
 		</div>
 	</ShowcaseBlock>
 
+	<!-- LiveRoster -->
+	<ShowcaseBlock component="LiveRoster">
+		<h3 class="component-name">LiveRoster</h3>
+		<p class="component-desc">Who else has the same live session open: a round <code class="demo-code">Avatar</code> for each person present, without the viewer, and a count past <code class="demo-code">max</code>. A seat with no name gets a stand-in drawn from its id. Draws nothing when nobody else is there. Pass the session's participant list as it arrives.</p>
+		<div class="demo-row">
+			<span class="demo-label">two others</span>
+			<div class="demo-items">
+				<LiveRoster
+					youId="me"
+					people={[
+						{ id: 'me', name: 'You', present: true },
+						{ id: 'a', name: 'Ada King', present: true },
+						{ id: 'b', name: 'Sam Patel', present: true },
+						{ id: 'c', name: 'Left Earlier', present: false }
+					]}
+				/>
+			</div>
+		</div>
+		<div class="demo-row">
+			<span class="demo-label">unnamed seats</span>
+			<div class="demo-items">
+				<LiveRoster people={['seat-a', 'seat-b', 'seat-c'].map((id) => ({ id, name: '', present: true }))} />
+			</div>
+		</div>
+		<div class="demo-row">
+			<span class="demo-label">past max</span>
+			<div class="demo-items">
+				<LiveRoster
+					max={3}
+					people={['Ada King', 'Sam Patel', 'Mei Lin', 'Jo Ruiz', 'Kit Obi', 'Lee Tran'].map((name) => ({ id: name, name, present: true }))}
+				/>
+			</div>
+		</div>
+	</ShowcaseBlock>
+
+	<!-- StatStrip · band -->
+	<ShowcaseBlock component="StatStrip">
+		<h3 class="component-name">StatStrip · band</h3>
+		<p class="component-desc">The top band of a panel, as the Risk register, Vendors and Editor policies draw their readings: a column per reading split by hairlines, the tone along the top edge, the applied filter washed in it. A reading with <code class="demo-code">onclick</code> is a filter; a zero reads dim. Put it in a <code class="demo-code">Panel padding="none"</code>.</p>
+		<div class="demo-row">
+			<span class="demo-label">band</span>
+			<div class="demo-items" style="flex:1;">
+				<Panel padding="none" class="w-full">
+					<StatStrip
+						density="band"
+						items={[
+							{ value: '4', label: 'Seen, no rule', color: 'danger', active: true, onclick: () => {} },
+							{ value: '0', label: 'Blocks held', color: 'warn' },
+							{ value: '2', label: 'Stopped now', color: 'warn', onclick: () => {}, info: 'Opens the list' },
+							{ value: '12', suffix: '/15', label: 'Enrolled agents' }
+						]}
+					/>
+				</Panel>
+			</div>
+		</div>
+	</ShowcaseBlock>
+
 	<!-- StatTile -->
 	<ShowcaseBlock component="StatTile">
 		<h3 class="component-name">StatTile</h3>
@@ -709,6 +770,25 @@ telemetry:
 			<span class="demo-label">svelte sample</span>
 			<div class="demo-items demo-items--wide">
 				<CodeBlock title="example" code={demoCodeSample} />
+			</div>
+		</div>
+	</ShowcaseBlock>
+
+	<!-- CodeTabs -->
+	<ShowcaseBlock component="CodeTabs">
+		<h3 class="component-name">CodeTabs</h3>
+		<p class="component-desc">One step written several ways — languages, SDKs — read one at a time. The docs site renders a run of adjacent fences that each carry <code class="demo-code">tab="label"</code> as one of these. Picking a tab switches every group on the page that offers the same label; a group without it shows its first tab.</p>
+		<div class="demo-row">
+			<span class="demo-label">two groups, one choice</span>
+			<div class="demo-items demo-items--wide" style="display:flex;flex-direction:column;width:100%;">
+				<CodeTabs tabs={[
+					{ label: 'Go', lang: 'go', file: 'main.go', code: 'fmt.Println("hello")' },
+					{ label: 'TypeScript', lang: 'ts', file: 'main.ts', code: "console.log('hello');" }
+				]} />
+				<CodeTabs tabs={[
+					{ label: 'Go', lang: 'bash', terminal: true, code: 'go run .' },
+					{ label: 'TypeScript', lang: 'bash', terminal: true, code: 'npx tsx main.ts' }
+				]} />
 			</div>
 		</div>
 	</ShowcaseBlock>

@@ -33,7 +33,7 @@ export type FaceClass = 'walkable' | 'climbable' | 'wall';
 
 /** Solids of a piece whose VERTICAL walls are climbable too, by index into the
  *  piece's solid list; `'all'` for every solid. Filled for the pieces that have
- *  no battered walls (specs/056 research R7). */
+ *  no battered walls. */
 export const CLIMB_OVERRIDES: Record<string, 'all' | number[]> = {};
 
 /** cos 45° — the same floor limit as `WALKER_DEFAULTS.walkableNy`. */

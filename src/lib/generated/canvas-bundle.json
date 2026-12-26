@@ -90,6 +90,35 @@
       }
     },
     {
+      "id": "ArmornetFace",
+      "props": {
+        "size": {
+          "kind": "number",
+          "min": 16,
+          "max": 320
+        },
+        "expression": {
+          "kind": "enum",
+          "options": [
+            "happy",
+            "sad",
+            "talking",
+            "thinking",
+            "breathe",
+            "shimmer",
+            "relay",
+            "deep"
+          ]
+        },
+        "once": {
+          "kind": "boolean"
+        },
+        "glow": {
+          "kind": "boolean"
+        }
+      }
+    },
+    {
       "id": "ArmornetLogo",
       "props": {
         "size": {
@@ -1308,6 +1337,13 @@
         },
         "value": {
           "kind": "text"
+        },
+        "size": {
+          "kind": "enum",
+          "options": [
+            "md",
+            "sm"
+          ]
         }
       }
     },
@@ -1406,6 +1442,15 @@
       "props": {
         "items": {
           "kind": "textarea"
+        },
+        "density": {
+          "kind": "enum",
+          "options": [
+            "default",
+            "compact",
+            "inline",
+            "band"
+          ]
         }
       }
     },

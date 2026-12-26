@@ -19,7 +19,7 @@
 	import Tower3D, { type Marker, type WalkTo } from './Tower3D.svelte';
 	import { BADGES, badgeRank } from './data/building.js';
 	import { playerLook } from './data/cast.js';
-	import { MISSIONS } from './data/missions/index.js';
+	import { MISSIONS } from './data/missions.gen.js';
 	import type { FloorId } from './data/types.js';
 	import { Game } from './game.svelte.js';
 	import { caseMarkers } from './markers.js';

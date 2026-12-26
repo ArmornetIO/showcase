@@ -15,7 +15,6 @@
 		| 'agents'
 		| 'pushQueue'
 		| 'authLog'
-		| 'queries'
 		| 'tools'
 		| 'feed'
 		| 'intercepts'
@@ -23,7 +22,8 @@
 		| 'config'
 		| 'taskLog'
 		| 'history'
-		| 'deploy';
+		| 'deploy'
+		| 'access';
 
 	const TYPE_TABS: Record<MeshNodeType, { id: TabId; label: string }[]> = {
 		'server': [
@@ -37,8 +37,8 @@
 			{ id: 'overview',   label: 'Overview'    },
 			{ id: 'links',      label: 'Links'       },
 			{ id: 'tools',      label: 'Tools'       },
-			{ id: 'queries',    label: 'Reasoning'   },
 			{ id: 'intercepts', label: 'Relays'      },
+			{ id: 'access',     label: 'Access'      },
 			{ id: 'history',    label: 'History'     },
 			{ id: 'deploy',     label: 'Deploy'      },
 		],
@@ -139,7 +139,6 @@
 		agents?:     Snippet;
 		pushQueue?:  Snippet;
 		authLog?:    Snippet;
-		queries?:    Snippet;
 		tools?:      Snippet;
 		feed?:       Snippet;
 		intercepts?: Snippet;
@@ -151,6 +150,9 @@
 		/** What the agent sends to other agents. Optional: the tab shows only when
 		 *  a page passes it, so pages that predate links are unchanged. */
 		links?:      Snippet;
+		/** An access connector's apps and who reached them. Shown only when
+		 *  passed, as links. */
+		access?:     Snippet;
 	}
 
 	let {
@@ -174,16 +176,16 @@
 		summary,
 		accent,
 		overview, agents, pushQueue, authLog,
-		queries, tools, feed,
+		tools, feed,
 		intercepts, blockLog, config,
-		taskLog, history, deploy, links,
+		taskLog, history, deploy, links, access,
 	}: NodeDrawerProps = $props();
 
 	const SNIPPET_MAP: Record<TabId, Snippet | undefined> = $derived({
 		overview, agents, pushQueue, authLog,
-		queries, tools, feed,
+		tools, feed,
 		intercepts, blockLog, config,
-		taskLog, history, deploy, links,
+		taskLog, history, deploy, links, access,
 	});
 
 	const mobile = useBreakpoint('sm');
@@ -243,7 +245,7 @@
 			: TYPE_STYLE[type],
 	);
 	const tabs = $derived(
-		TYPE_TABS[type].filter((t) => !hiddenTabs.includes(t.id) && (t.id !== 'links' || links)),
+		TYPE_TABS[type].filter((t) => !hiddenTabs.includes(t.id) && (t.id !== 'links' || links) && (t.id !== 'access' || access)),
 	);
 
 	// Reset the active tab when it is no longer valid — the node type changed, or
@@ -459,7 +461,19 @@
 			{#if activeTab === tab.id}
 				<div class="dc-pane" role="tabpanel">
 					{#if SNIPPET_MAP[tab.id]}
-						{@render SNIPPET_MAP[tab.id]?.()}
+						<!-- Fault island: a tab renders whatever an agent reported, and one
+						     bad record must cost that tab, never the drawer or the page. -->
+						<svelte:boundary onerror={(e) => console.error(`NodeDrawer: the ${tab.label} tab failed to render`, e)}>
+							{@render SNIPPET_MAP[tab.id]?.()}
+							{#snippet failed(_error, reset)}
+								<div class="dc-tab-failed" role="alert">
+									<p class="font-(family-name:--mono) text-[0.6875rem] text-[var(--fg-dim)]">
+										The <span class="text-[var(--type-accent)]">{tab.label}</span> tab couldn't show this agent's data.
+									</p>
+									<button type="button" class="dc-tab-retry" onclick={reset}>Try again</button>
+								</div>
+							{/snippet}
+						</svelte:boundary>
 					{:else}
 						<p class="font-(family-name:--mono) text-[0.6875rem] text-[var(--fg-dim)] italic">
 							No content provided for <span class="text-[var(--type-accent)]">{tab.label}</span>.
@@ -472,6 +486,11 @@
 </div>
 
 <style>
+	.dc-tab-failed { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+	.dc-tab-retry {
+		font-family: var(--mono); font-size: 0.6875rem; color: var(--type-accent);
+		background: none; border: 1px solid var(--border); padding: 0.125rem 0.5rem; cursor: pointer;
+	}
 	/* ── Icon inner inset ── */
 	/* The inset frame reads as a plate behind two letters. A mode glyph has its own
 	   silhouette, so the second border just crowds it — drop it in glyph mode. */

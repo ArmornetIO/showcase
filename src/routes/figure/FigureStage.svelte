@@ -18,6 +18,8 @@
 		label: string;
 		/** The rolling decision log along the bottom; a figure that draws its own bottom panel omits it. */
 		log?: {
+			/** Defaults to the decision log's title. */
+			title?: string;
 			src: string;
 			cols: string[];
 			/** `grid-template-columns` for the log's rows. */
@@ -51,7 +53,7 @@
 		{#if log}
 		<div class="ledger" style="top:{log.top}px; --cols:{log.template};">
 			<div class="ledger-head">
-				<span class="ledger-title">DECISION LOG · LAST 24H</span>
+				<span class="ledger-title">{log.title ?? 'DECISION LOG · LAST 24H'}</span>
 				<span class="ledger-src">{log.src}</span>
 			</div>
 			<div class="row cols">

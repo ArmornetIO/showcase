@@ -21,6 +21,7 @@ exported from `src/lib/index.ts` is API for another app.
 | The roadmap (`examples/roadmap/`, `docs/roadmap/`) | the `roadmap-refine` skill |
 | The dev cog | `src/lib/devcog/CLAUDE.md` |
 | `compose/` (Go, open source) | `docs/development/oss-bible/README.md`; it imports nothing from armornet |
+| `tui/` (Go, open source) | the terminal layer behind `armornet tui` and AxA's `identity`; standard library and `golang.org/x` only (`tui/deps_test.go`); golden frames in `tui/testdata/` |
 
 ## Generated: edit the input, then `make generate`
 
@@ -31,7 +32,7 @@ exported from `src/lib/index.ts` is API for another app.
 | `src/lib/generated/{api,route-map}.json` | component props and routes | `cmd/propsgen` |
 | `src/lib/mesh-studio/modes.gen.ts` | each mode's `Describe()` | `cmd/modegen` |
 | `src/lib/generated/hook-catalog.json` (and the agent's copy) | `hooks` on `src/lib/builder/registry.ts` entries | `cmd/canvasgen` |
-| `examples/breach/internal/rules.gen.ts`, `internal/office.gen.ts`, `path-to-prod/prod.gen.ts` | the BREACH rules in Go (`engine/breach`, `office/office.yaml`, `pathtoprod/pathtoprod.yaml`) | `cmd/breachgen` |
+| `examples/breach/internal/rules.gen.ts`, `internal/office.gen.ts`, `path-to-prod/prod.gen.ts`, `minigames/rounds.gen.ts`, `chain-of-command/data/missions.gen.ts` | the BREACH rules in Go (`engine/breach`, `office/office.yaml`, `pathtoprod/pathtoprod.yaml`, `engine/minigame`, `chainofcommand/missions/*.yaml`) | `cmd/breachgen` |
 
 `make generate-check` fails when any of these is stale.
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Icon } from 'showcase';
 	import { BADGES, badgeRank } from './data/building.js';
-	import { MISSIONS } from './data/missions/index.js';
+	import { MISSIONS } from './data/missions.gen.js';
 	import type { Game } from './game.svelte.js';
 
 	let { game, onplay, onguide }: { game: Game; onplay: () => void; onguide: () => void } = $props();

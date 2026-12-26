@@ -7,7 +7,7 @@
 	import SelectionBox from '$lib/primitives/canvas/SelectionBox.svelte';
 	import PieceCrest from '$lib/mesh-studio/pieces/PieceCrest.svelte';
 	import { ALL_PIECES } from '$lib/mesh-studio/pieces/piece-catalogue.js';
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 	import Edge from '$lib/primitives/canvas/Edge.svelte';
 	import type { DataType, EdgeStyle } from '$lib/primitives/canvas/canvas.types.js';
 	import type { EdgeCurve } from '$lib/primitives/canvas/edge-path.js';
@@ -218,7 +218,7 @@
 			{#each pieceKeys as key (key)}
 				<a
 					class="crest"
-					href="{base}/builder?mode=3d&studio=piece&piece={key}"
+					href="{base()}/builder?mode=3d&studio=piece&piece={key}"
 					title="Open {key} on the turntable"
 				>
 					<PieceCrest piece={key} color="var(--accent)" size={54} />

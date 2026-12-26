@@ -131,6 +131,8 @@ export interface Verdict {
 	correct?: number[];
 	/** What the item turned out to be, once found: a pipeline line's issue. */
 	key?: string;
+	/** The parts that gave an inspected item away, and why: an email's red flags. */
+	red?: Record<string, string>;
 }
 
 export interface Round {

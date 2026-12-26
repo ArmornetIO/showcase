@@ -13,8 +13,21 @@
 <style>
 	.cot {
 		--bg: #05080d;
-		--fg: #eef4f6;
 		--gold: #f5c451;
+		/* The semantic tokens the shared minigame rounds style themselves from,
+		   mapped once to this game's colours. */
+		--fg: color-mix(in srgb, var(--palette-cyan) 4%, white);
+		--fg-muted: color-mix(in srgb, var(--palette-slate) 45%, white);
+		--fg-dim: color-mix(in srgb, var(--palette-slate) 85%, var(--palette-cyan));
+		--accent: var(--palette-amber);
+		--good: var(--palette-emerald);
+		--bad: var(--palette-rose);
+		--border: color-mix(in srgb, white 10%, transparent);
+		--border-strong: color-mix(in srgb, white 16%, transparent);
+		--surface-raised: color-mix(in srgb, white 4%, transparent);
+		--surface-strong: color-mix(in srgb, black 30%, transparent);
+		--radius-control: 10px;
+		--radius-surface: 14px;
 		position: absolute;
 		inset: 0;
 		display: flex;

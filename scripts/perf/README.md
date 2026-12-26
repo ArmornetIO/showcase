@@ -118,7 +118,7 @@ cd /tmp/perf-a/app-ui   && npx svelte-kit sync && npx vite build
 ```
 
 `showcase` resolves through a path alias relative to `app-ui` (see
-`app-ui/svelte.config.js`), so a worktree builds against **its own** showcase —
+`app-ui/vite.config.ts`), so a worktree builds against **its own** showcase —
 sharing `node_modules` does not leak the current checkout's library in. Confirm
 `package.json` and the lockfiles match between the two commits before symlinking.
 

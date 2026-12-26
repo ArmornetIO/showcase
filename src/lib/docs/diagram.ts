@@ -34,14 +34,20 @@ export class DiagramError extends Error {
 
 const HUB_ID = '__hub__';
 
+// The README scenes' proportions (sample-scene.ts): a node wide enough that a
+// two-word name sits on one line, and a hub a size up. Smaller discs packed in
+// close, then zoomed to fill the box, read as a few big wrapped words on rings.
+const HUB_R = 52;
+// Long enough that a link and its label read between the hub and a node.
+const HUB_MARGIN = 96;
 const NODE_TYPES: Record<string, { type: MeshNodeType; state: NodeState; r: number }> = {
-	server: { type: 'server', state: 'healthy', r: 34 },
-	agent: { type: 'agent', state: 'healthy', r: 26 },
-	'cloud-agent': { type: 'agent', state: 'healthy', r: 26 },
-	relay: { type: 'relay', state: 'healthy', r: 22 },
-	library: { type: 'library', state: 'healthy', r: 24 },
+	server: { type: 'server', state: 'healthy', r: HUB_R },
+	agent: { type: 'agent', state: 'healthy', r: 34 },
+	'cloud-agent': { type: 'agent', state: 'healthy', r: 34 },
+	relay: { type: 'relay', state: 'healthy', r: 30 },
+	library: { type: 'library', state: 'healthy', r: 30 },
 	// Not ours: plain and powered down, so the eye reads it as outside the mesh.
-	external: { type: 'external', state: 'dormant', r: 20 }
+	external: { type: 'external', state: 'dormant', r: 28 }
 };
 
 const DATA_TYPES: DataType[] = ['query', 'config', 'feed', 'verdict', 'lifecycle', 'intercept'];
@@ -169,7 +175,7 @@ export function diagramScene(source: string): Scene {
 		label: hub?.label ?? 'diagram',
 		runMs: 1000,
 		layout: 'radial',
-		hub: { x: 0, y: 0, r: 40, label: hub?.label, hidden: !hub },
+		hub: { x: 0, y: 0, r: HUB_R, label: hub?.label, hidden: !hub, margin: HUB_MARGIN },
 		beats: [{ id: 'b1', at: 0, caption: '', spin: false, camera: { kind: 'fit' } }],
 		objects,
 		cues: []

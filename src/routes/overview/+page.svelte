@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Button from '$lib/primitives/actions/Button.svelte';
 	import LayoutHeader from '$lib/primitives/chrome/LayoutHeader.svelte';
-	import { base } from '$app/paths';
+	import { base } from '$lib/basePath.js';
 	import { componentIndex } from '$lib/dev/component-index.js';
 
 	const sections = componentIndex();
@@ -28,14 +28,14 @@
 		across every theme.
 	{/snippet}
 	{#snippet actions()}
-		<Button variant="primary" size="sm" href="{base}/design-patterns">Design patterns</Button>
-		<Button variant="ghost" size="sm" href="{base}/primitives">Browse components</Button>
-		<Button variant="ghost" size="sm" href="{base}/theme">Theme picker</Button>
+		<Button variant="primary" size="sm" href="{base()}/design-patterns">Design patterns</Button>
+		<Button variant="ghost" size="sm" href="{base()}/primitives">Browse components</Button>
+		<Button variant="ghost" size="sm" href="{base()}/theme">Theme picker</Button>
 	{/snippet}
 </LayoutHeader>
 
 <div class="px-3 sm:px-6 py-4 sm:py-5">
-	<a href="{base}/design-patterns" class="lead-card">
+	<a href="{base()}/design-patterns" class="lead-card">
 		<span class="lead-eyebrow">Start here</span>
 		<span class="lead-title">Design patterns</span>
 		<span class="lead-desc">
@@ -51,7 +51,7 @@
 	</p>
 	<div class="section-grid">
 		{#each sections as s (s.slug)}
-			<a href="{base}{s.href}" class="section-card">
+			<a href="{base()}{s.href}" class="section-card">
 				<span class="section-label">{s.label}</span>
 				{#if s.components.length}
 					<span class="section-desc">{summary(s.components)}</span>

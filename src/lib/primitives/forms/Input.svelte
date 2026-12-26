@@ -23,6 +23,12 @@
 		max?: number | string;
 		step?: number | string;
 		class?: string;
+		/** The accessible name, for a field with no visible <label>. */
+		label?: string;
+		maxlength?: number;
+		autocomplete?: 'off' | 'on';
+		/** Off for codes, keys and guesses a spellchecker would only underline. */
+		spellcheck?: boolean;
 		oninput?: (e: Event & { currentTarget: HTMLInputElement }) => void;
 		onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void;
 		onkeydown?: (e: KeyboardEvent & { currentTarget: HTMLInputElement }) => void;
@@ -48,6 +54,10 @@
 		max,
 		step,
 		class: cls = '',
+		label,
+		maxlength,
+		autocomplete,
+		spellcheck,
 		oninput,
 		onchange,
 		onkeydown,
@@ -91,6 +101,10 @@
 	{min}
 	{max}
 	{step}
+	aria-label={label}
+	{maxlength}
+	{autocomplete}
+	{spellcheck}
 	{oninput}
 	{onchange}
 	{onkeydown}

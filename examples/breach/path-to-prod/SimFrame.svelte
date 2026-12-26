@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The frame every simulation shares with Should This Install?: a title and
-	// meters along the top, a timer bar, a slim row of how to play, the game
+	// The frame every simulation is played in: a title and meters along the
+	// top, a timer bar, a slim row of how to play, the shared minigame round
 	// itself, and a result with what it taught. No start screen: the card on
 	// the board already explained the game, so it opens straight into play.
 	import type { Snippet } from 'svelte';
@@ -105,7 +105,7 @@
 		font-size: 0.7rem;
 		letter-spacing: 0.18em;
 		text-transform: uppercase;
-		color: color-mix(in srgb, var(--tone) 80%, white);
+		color: color-mix(in srgb, var(--tone) 80%, var(--fg));
 	}
 	.kicker::before {
 		content: '';
@@ -134,8 +134,8 @@
 		min-width: 76px;
 		padding: 8px 10px;
 		border-radius: 12px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
+		background: var(--surface-raised);
+		border: 1px solid var(--border);
 	}
 	.meters em {
 		font-style: normal;
@@ -143,7 +143,7 @@
 		font-size: 0.58rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		color: #8fa0a8;
+		color: var(--fg-dim);
 		white-space: nowrap;
 	}
 	.meters b {
@@ -151,13 +151,13 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.meters .low b {
-		color: #fda4af;
+		color: var(--bad);
 	}
 	.bar {
 		grid-column: 1 / -1;
 		height: 4px;
 		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.08);
+		background: var(--border);
 		overflow: hidden;
 	}
 	.bar i {
@@ -177,7 +177,7 @@
 		margin: 0;
 		font-size: 1.05rem;
 		line-height: 1.5;
-		color: #e6eef1;
+		color: var(--fg);
 	}
 	/* How to play, as one slim row above the game. */
 	.how {
@@ -196,7 +196,7 @@
 		min-width: 220px;
 		font-size: 0.76rem;
 		line-height: 1.4;
-		color: #aab8bf;
+		color: var(--fg-muted);
 	}
 	.how li span {
 		display: grid;
@@ -215,7 +215,7 @@
 		flex: 0 0 auto;
 		min-width: 0;
 		align-items: center;
-		color: #f5c451;
+		color: var(--accent);
 	}
 	.go {
 		display: flex;

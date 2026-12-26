@@ -251,7 +251,7 @@ function shell(id: FloorId, windows: boolean): { props: Record<string, MapProp>;
 	add(cuboid(W - 0.02, W + 0.27, 0, 2.5, SHAFT.z1 - 0.08, SHAFT.z1), 'door-frame');
 	add(cuboid(W - 0.02, W + 0.27, 2.42, 2.5, SHAFT.z0, SHAFT.z1), 'door-frame');
 	const f = FLOOR[id];
-	p.sign = signProp(id === 'G' ? `G  LOBBY` : id === 'B1' ? 'B1  INFRASTRUCTURE' : `${id}  ${f.name.toUpperCase().replace('&', '&')}`);
+	p.sign = signProp(id === 'G' ? `G  LOBBY` : id === 'B1' ? 'B1  INFRASTRUCTURE' : `${id}  ${f.name.toUpperCase()}`);
 	puts.push({ prop: 'sign', x: 0, z: 0 });
 	return { props: p, puts };
 }
